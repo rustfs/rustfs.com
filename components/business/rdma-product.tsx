@@ -328,7 +328,7 @@ function ThroughputChart({
 
 function PeakTable() {
   return (
-        <div className="mt-8 w-full max-w-full overflow-x-auto border border-border bg-card">
+    <div className="mt-8 w-full max-w-full overflow-x-auto border border-border bg-card">
       <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
         <caption className="border-b border-border px-5 py-4 text-left text-base font-semibold text-foreground">
           Peak valid throughput (GiB/s)
@@ -518,7 +518,7 @@ export default function RdmaProductContent() {
             </tbody>
           </table>
           <p className="border-t border-border px-5 py-4 text-xs leading-6 text-muted-foreground">
-            {labSetup} Ratios use the matched-concurrency rows above. They are not a production commitment.
+            {labSetup} Each throughput ratio is the value reported for that row in the laboratory campaign. It is not recomputed from the rounded GiB/s cells. These ratios are not a production commitment.
           </p>
         </div>
       </Section>
