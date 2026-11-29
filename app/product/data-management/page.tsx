@@ -1,3 +1,4 @@
+import Migration from "@/components/business/product/migration";
 import FeaturePage, { type FeaturePageSection } from "@/components/business/feature-page";
 import type { Metadata } from "next";
 
@@ -81,6 +82,7 @@ const sections: FeaturePageSection[] = [
 export default function DataManagementPage() {
   return (
     <FeaturePage
+      demo={<Migration />}
       title="Data Management"
       description="Lifecycle management for bucket quotas, Object Lock, and versioning. Native S3 compatibility helps you migrate from any S3-compatible system to RustFS. On-demand migration pulls missing objects from an external source when they are read or backfilled."
       sections={sections}
@@ -101,8 +103,8 @@ export default function DataManagementPage() {
         },
       ]}
       links={[
-        { label: "Plan data workflows", href: "/contact-us/" },
-        { label: "Read docs", href: "/docs", variant: "outline" },
+        { label: "Contact RustFS", href: "/contact-us/" },
+        { label: "Documentation", href: "/docs", variant: "outline" },
       ]}
     />
   );

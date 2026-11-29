@@ -1,3 +1,4 @@
+import Protocols from "@/components/business/product/protocols";
 import FeaturePage, { type FeaturePageSection } from "@/components/business/feature-page";
 import type { Metadata } from "next";
 
@@ -140,7 +141,7 @@ const sections: FeaturePageSection[] = [
         href: "https://docs.rustfs.com/en/developer/mcp",
       },
       {
-        title: "Configure credentials first",
+        title: "S3 credential requirements",
         description: "Pass S3 credentials and the RustFS endpoint to the assistant. The docs say the rustfs-mcp crate may no longer be on the current main branch, so confirm the build location before compiling from source.",
       },
     ],
@@ -187,6 +188,7 @@ function ProtocolSetupTable() {
 export default function MultipleProtocolAccessPage() {
   return (
     <FeaturePage
+      demo={<Protocols />}
       title="Multi-protocol access"
       description="S3 is the primary object-storage API. WebDAV and FTP/FTPS are built-in gateways that stay disabled until you enable them. Swift requires an optional build. MCP is a separate server you point at the S3 endpoint. No separate third-party protocol gateway is required for the built-in WebDAV and FTP/FTPS gateways. Configure the endpoint, credentials, and protocol switch, then validate the operations your application uses."
       sections={sections}

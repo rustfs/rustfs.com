@@ -1,4 +1,6 @@
-import { Button } from "@/components/ui/button";
+import { productNavigation } from "@/data/navigation";
+import { labels, stories } from "./product/copy";
+import style from "./product/experience.module.css";
 import { cn } from "@/lib/utils";
 import AppleIcon from "@/public/svgs/brands/apple.svg";
 import LinuxIcon from "@/public/svgs/brands/linux.svg";
@@ -6,22 +8,17 @@ import WindowsIcon from "@/public/svgs/brands/windows.svg";
 import { DataFlowLine, DataFlowPulse, DiagramSurface } from "./data-flow-motion";
 import ProductSectionIllustration from "./product-section-illustration";
 import {
-  ActivityIcon,
   ArrowRightIcon,
   BotIcon,
   BracesIcon,
-  CheckIcon,
   CloudCogIcon,
   CloudIcon,
   DatabaseIcon,
   FolderIcon,
-  GitBranchIcon,
   LockIcon,
   MonitorCogIcon,
   NetworkIcon,
   ServerCogIcon,
-  ServerIcon,
-  ShieldCheckIcon,
   SquareTerminalIcon,
   TimerResetIcon,
   WorkflowIcon,
@@ -66,7 +63,8 @@ interface FeaturePageProps {
   description?: string;
   sections: FeaturePageSection[];
   links?: FeaturePageLink[];
-  variant?: FeaturePageVariant;
+  variant: FeaturePageVariant | "rdma";
+  demo: ReactNode;
   highlightsTitle?: string;
   highlights?: {
     title: string;
@@ -75,53 +73,18 @@ interface FeaturePageProps {
   children?: ReactNode;
 }
 
-const variantMeta: Record<
-  FeaturePageVariant,
-  {
-    Icon: LucideIcon;
-  }
-> = {
-  protocol: {
-    Icon: NetworkIcon,
-  },
-  data: {
-    Icon: DatabaseIcon,
-  },
-  scale: {
-    Icon: ServerIcon,
-  },
-  ops: {
-    Icon: ActivityIcon,
-  },
-  security: {
-    Icon: ShieldCheckIcon,
-  },
-  replication: {
-    Icon: GitBranchIcon,
-  },
-};
-
 function ProductLinks({ links }: { links?: FeaturePageLink[] }) {
   const productLinks = links ?? [
-    { label: "Talk to us", href: "/contact-us/" },
-    { label: "Read docs", href: "/docs", variant: "outline" as const },
+    { label: "Contact RustFS", href: "/contact-us/" },
+    { label: "Documentation", href: "/docs", variant: "outline" as const },
   ];
 
   return (
-    <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-      {productLinks.map((link, index) => (
-        <Button
-          key={link.href}
-          asChild
-          variant={link.variant ?? (index === 0 ? "default" : "outline")}
-          size="lg"
-          className="h-12 min-w-40 px-5 text-sm font-semibold"
-        >
-          <Link href={link.href}>
-            {link.label}
-            <ArrowRightIcon data-icon="inline-end" className="size-4" />
-          </Link>
-        </Button>
+    <div className={style.links}>
+      {productLinks.map(link => (
+        <Link key={link.href} href={link.href} data-block-hover={link.variant === "outline" ? "compact" : "cta"}>
+          {link.label}<ArrowRightIcon aria-hidden="true" />
+        </Link>
       ))}
     </div>
   );
@@ -360,57 +323,21 @@ function FeatureSection({
   sectionIndex: number;
   variant: FeaturePageVariant;
 }) {
-  const items = section.items ?? [];
-  const reverse = sectionIndex % 2 === 1;
-
   return (
-    <section
-      id={sectionId(section.title, section.id)}
-      className="scroll-mt-24 border-t border-border py-16 sm:py-20"
-    >
-      <div>
-        <h2 className="type-headline-md sm:type-headline-lg text-foreground">
-          {section.title}
-        </h2>
-        {section.description ? (
-          <p className="mt-4 text-base leading-8 text-muted-foreground">
-            {section.description}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="mt-10 grid gap-8 lg:grid-cols-2 lg:items-stretch lg:gap-12">
-        <div className={cn("h-full", reverse && "lg:order-2")}>
-          <SectionIllustration
-            variant={variant}
-            sectionIndex={sectionIndex}
-            section={section}
-          />
+    <section id={sectionId(section.title, section.id)} className={style.chapter}>
+      <header>
+        <h3 className="type-headline-sm">{section.title}</h3>
+        {section.description && <p>{section.description}</p>}
+      </header>
+      <div className={style.chapterBody}>
+        <div className={style.art}>
+          <SectionIllustration variant={variant} sectionIndex={sectionIndex} section={section} />
         </div>
-
-        <div className={cn("h-full divide-y divide-border border border-border bg-card", reverse && "lg:order-1")}>
-          {items.map((item) => (
-            <article key={item.title} className="grid gap-4 p-6 sm:grid-cols-[2.5rem_1fr]">
-              <span className="flex size-9 items-center justify-center bg-background text-brand">
-                <CheckIcon className="size-4" />
-              </span>
-              <div>
-                <h3 className="type-title text-foreground">
-                  {item.href ? (
-                    <Link
-                      href={item.href}
-                      className="underline-offset-4 transition-colors hover:text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                    >
-                      {item.title}
-                    </Link>
-                  ) : (
-                    item.title
-                  )}
-                </h3>
-                <p className="type-body-md mt-2 text-muted-foreground">
-                  {item.description}
-                </p>
-              </div>
+        <div className={style.facts}>
+          {section.items?.map(item => (
+            <article key={item.title}>
+              <h4>{item.href ? <Link href={item.href}>{item.title}</Link> : item.title}</h4>
+              <p>{item.description}</p>
             </article>
           ))}
         </div>
@@ -419,92 +346,64 @@ function FeatureSection({
   );
 }
 
-function ProductionReview({ variant }: { variant: FeaturePageVariant }) {
-  const Icon = variantMeta[variant].Icon;
-
-  return (
-    <div className="border border-border bg-card p-6 sm:p-8">
-      <Link
-        href="/contact-us/"
-        data-block-hover="cta"
-        className="group grid gap-6 bg-brand/5 p-5 transition-colors hover:bg-brand/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:grid-cols-[auto_1fr_auto] sm:items-center"
-      >
-        <span className="flex size-12 items-center justify-center bg-background text-brand">
-          <Icon className="size-5" />
-        </span>
-        <div>
-          <h2 className="type-headline-sm text-foreground sm:type-headline-md">
-            Plan your RustFS deployment
-          </h2>
-          <p className="mt-3 text-base leading-7 text-muted-foreground">
-            Share your topology, identity model, and operations constraints with the RustFS team.
-          </p>
-        </div>
-        <span className="flex size-12 items-center justify-center bg-brand text-brand-foreground">
-          <ArrowRightIcon className="motion-arrow size-5" />
-        </span>
-      </Link>
-    </div>
-  );
-}
-
 export default function FeaturePage({
-  title,
-  description,
-  sections,
-  links,
-  variant = "protocol",
-  highlightsTitle,
-  highlights,
-  children,
+  title, description, sections, links, variant, demo, highlightsTitle, highlights, children,
 }: FeaturePageProps) {
-  return (
-    <main className="relative z-10 flex-1 text-foreground">
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8 lg:py-28">
-        <h1 className="type-display-md sm:type-display-lg text-foreground">
-          {title}
-        </h1>
-        {description ? (
-          <p className="type-body-lg mt-6 max-w-3xl text-muted-foreground">
-            {description}
-          </p>
-        ) : null}
-        <ProductLinks links={links} />
-        {highlights?.length ? (
-          <div className="mt-12">
-            {highlightsTitle ? (
-              <h2 className="text-center type-headline-md sm:type-headline-lg text-foreground">
-                {highlightsTitle}
-              </h2>
-            ) : null}
-            <dl className="mt-8 grid gap-4 md:grid-cols-3">
-              {highlights.map((highlight) => (
-                <div
-                  key={highlight.title}
-                  className="border border-border bg-card p-5 sm:p-6"
-                >
-                  <dt className="font-semibold text-foreground">{highlight.title}</dt>
-                  <dd className="mt-3 text-base leading-7 text-muted-foreground">
-                    {highlight.description}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        ) : null}
-      </section>
+  const story = stories[variant];
+  const anchors = variant === "rdma"
+    ? productNavigation.find(page => page.href === "/product/rdma")?.features?.map(link => ({
+        title: link.title, id: link.href.split("#")[1],
+      })) ?? []
+    : sections.map(section => ({ title: section.title, id: sectionId(section.title, section.id) }));
 
-      <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6 lg:px-8">
-        {children}
-        {sections.map((section, sectionIndex) => (
-          <FeatureSection
-            key={section.title}
-            section={section}
-            sectionIndex={sectionIndex}
-            variant={variant}
-          />
-        ))}
-        <ProductionReview variant={variant} />
+  return (
+    <main className={cn(style.page, "relative z-10 flex-1")} data-kind={variant}>
+      <div className={style.frame}>
+        <section className={style.hero}>
+          <div className={style.lead}>
+            <div className={style.crumb}>{labels.product}<span aria-hidden="true" />{title}</div>
+            <h1 className="type-display-md">{story.headline.map(part => <span key={part}>{part}</span>)}</h1>
+            <div>
+              <p>{story.summary}</p>
+              <ProductLinks links={links} />
+            </div>
+          </div>
+          <div className={style.scene}>{demo}</div>
+        </section>
+
+        <div className={style.guide}>
+          <header className={style.guideHead}>
+            <h2 className="type-headline-md">{story.guide}</h2>
+            <nav aria-label={labels.index} className={style.sectionIndex}>
+              {anchors.map(link => <a key={link.id} href={`#${link.id}`}>{link.title}</a>)}
+            </nav>
+          </header>
+          <div className={style.guideContent}>
+            {variant === "rdma" ? children : (
+              <>
+                <div className={style.chapters}>
+                  {sections.map((section, index) => (
+                    <FeatureSection key={section.id ?? section.title} variant={variant} section={section} sectionIndex={index} />
+                  ))}
+                </div>
+                {children && <div className={style.referenceTable}>{children}</div>}
+              </>
+            )}
+          </div>
+        </div>
+        {(description || highlights?.length) && (
+          <details className={style.notes}>
+            <summary>{highlightsTitle ?? labels.reference}</summary>
+            {description && <p>{description}</p>}
+            {highlights && <dl>{highlights.map(item => (
+              <div key={item.title}><dt>{item.title}</dt><dd>{item.description}</dd></div>
+            ))}</dl>}
+          </details>
+        )}
+        <footer className={style.nextStep}>
+          <Link href={story.href} data-block-hover="cta">{story.next}<ArrowRightIcon aria-hidden="true" /></Link>
+          {story.href !== labels.contactHref && <Link href={labels.contactHref}>{labels.contact}</Link>}
+        </footer>
       </div>
     </main>
   );

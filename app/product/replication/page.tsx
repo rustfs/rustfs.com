@@ -1,3 +1,4 @@
+import Replication from "@/components/business/product/replication";
 import type { Metadata } from "next";
 
 import { SITE_CONFIG } from "@/app.config";
@@ -120,30 +121,31 @@ const sections: FeaturePageSection[] = [
 export default function ReplicationPage() {
   return (
     <FeaturePage
+      demo={<Replication />}
       title="Replication"
       description={heroDescription}
       sections={sections}
       variant="replication"
-      highlightsTitle="Why replication"
+      highlightsTitle="Replication use cases"
       highlights={[
         {
-          title: "Reduce single-site failure exposure",
+          title: "Site resilience",
           description:
             "Maintain another copy of object data in an independent location, reducing reliance on a single site when infrastructure or a location becomes unavailable.",
         },
         {
-          title: "Prepare for recovery and business continuity",
+          title: "Disaster recovery",
           description:
             "Build a secondary dataset for recovery workflows. Validate replication completeness and rehearse application and traffic cutover against your recovery objectives.",
         },
         {
-          title: "Protect the datasets that matter",
+          title: "Selective replication",
           description:
             "Replicate selected prefixes and object tags to prioritize critical data and control cross-site transfer and storage costs.",
         },
       ]}
       links={[
-        { label: "Talk to us", href: "/contact-us/" },
+        { label: "Contact RustFS", href: "/contact-us/" },
         { label: "Download", href: "/download", variant: "outline" },
       ]}
     />
