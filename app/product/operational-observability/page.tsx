@@ -1,3 +1,4 @@
+import Operations from "@/components/business/product/operations";
 import FeaturePage, { type FeaturePageSection } from "@/components/business/feature-page";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -128,6 +129,7 @@ const sections: FeaturePageSection[] = [
 export default function OperationalObservabilityPage() {
   return (
     <FeaturePage
+      demo={<Operations />}
       title="Operations & observability"
       description="RustFS gives operators practical control over storage operations with console workflows, OpenTelemetry support, cluster insights, and rc CLI automation."
       sections={sections}
@@ -149,7 +151,7 @@ export default function OperationalObservabilityPage() {
       ]}
       links={[
         { label: "Download", href: "/download" },
-        { label: "Read docs", href: "/docs", variant: "outline" },
+        { label: "Documentation", href: "/docs", variant: "outline" },
       ]}
     />
   );

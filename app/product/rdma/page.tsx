@@ -1,3 +1,4 @@
+import RdmaLab from "@/components/business/product/rdma";
 import { SITE_CONFIG } from "@/app.config";
 import FeaturePage, { type FeaturePageSection } from "@/components/business/feature-page";
 import RdmaProductContent from "@/components/business/rdma-product";
@@ -51,10 +52,11 @@ const sections: FeaturePageSection[] = [];
 export default function RdmaProductPage() {
   return (
     <FeaturePage
+      demo={<RdmaLab />}
       title="S3 Over RDMA"
       description="S3 HTTPS carries SigV4 authentication, authorization, object selection, and the final storage result. Object bytes move with one-sided RDMA started by the RustFS server. NIXL/UCX and cuObject are optional last-hop transports behind that pipeline. Both are enterprise-kernel capabilities, compiled out of the default build, and off at runtime until an operator enables them."
       sections={sections}
-      variant="protocol"
+      variant="rdma"
       highlightsTitle="Control plane and data path"
       highlights={[
         {
@@ -74,7 +76,7 @@ export default function RdmaProductPage() {
         },
       ]}
       links={[
-        { label: "Talk to us", href: "/contact-us/" },
+        { label: "Contact RustFS", href: "/contact-us/" },
         {
           label: "S3 protocol docs",
           href: "https://docs.rustfs.com/en/administration/protocols/s3",

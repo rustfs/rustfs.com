@@ -1,3 +1,4 @@
+import Security from "@/components/business/product/security";
 import FeaturePage, { type FeaturePageSection } from "@/components/business/feature-page";
 import type { Metadata } from "next";
 
@@ -103,11 +104,12 @@ const sections: FeaturePageSection[] = [
 export default function SecurityCompliancePage() {
   return (
     <FeaturePage
+      demo={<Security />}
       title="Security & Compliance"
       description="RustFS ships identity, encryption, audit, and transport controls. Built-in does not mean already configured for production. Change default credentials, define IAM policies, enable TLS, and turn on encryption or audit targets before you expose a cluster. The controls on this page are product features, not SOC 2, ISO, or HIPAA certifications."
       sections={sections}
       variant="security"
-      highlightsTitle="Configure before production"
+      highlightsTitle="Production configuration"
       highlights={[
         {
           title: "Least privilege",

@@ -1,3 +1,4 @@
+import Availability from "@/components/business/product/availability";
 import FeaturePage, { type FeaturePageSection } from "@/components/business/feature-page";
 import type { Metadata } from "next";
 
@@ -108,6 +109,7 @@ const sections: FeaturePageSection[] = [
 export default function HighAvailabilityScalePage() {
   return (
     <FeaturePage
+      demo={<Availability />}
       title="High Availability & Scale"
       description="Distributed deployment and erasure coding keep object storage available while a set still meets read and write quorum. Scale-out adds pools. It does not promise unlimited fault tolerance or zero-downtime expansion."
       sections={sections}
@@ -129,7 +131,7 @@ export default function HighAvailabilityScalePage() {
       ]}
       links={[
         { label: "Download", href: "/download" },
-        { label: "Plan scaling", href: "/contact-us/", variant: "outline" },
+        { label: "Deployment support", href: "/contact-us/", variant: "outline" },
       ]}
     />
   );
