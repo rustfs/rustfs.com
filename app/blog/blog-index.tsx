@@ -78,6 +78,7 @@ function TagFilter({ href, label, active }: { href: string; label: string; activ
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
+      data-block-hover="compact"
       className={`border px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] transition-colors ${
         active
           ? "border-brand bg-brand text-brand-foreground"

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import AppleIcon from "@/public/svgs/brands/apple.svg";
 import LinuxIcon from "@/public/svgs/brands/linux.svg";
 import WindowsIcon from "@/public/svgs/brands/windows.svg";
-import { DataFlowLine, DataFlowPulse } from "./data-flow-motion";
+import { DataFlowLine, DataFlowPulse, DiagramSurface } from "./data-flow-motion";
 import ProductSectionIllustration from "./product-section-illustration";
 import {
   ActivityIcon,
@@ -127,15 +127,11 @@ function ProductLinks({ links }: { links?: FeaturePageLink[] }) {
   );
 }
 
-function VisualFrame({ children }: { children: ReactNode }) {
+function VisualFrame({ children, label }: { children: ReactNode; label: string }) {
   return (
-    <div
-      aria-hidden="true"
-      className="relative flex h-full min-h-80 items-center overflow-hidden border border-border bg-card p-6 sm:p-8"
-    >
-      <div className="absolute inset-0 opacity-25 [background-image:linear-gradient(90deg,var(--border)_1px,transparent_1px),linear-gradient(0deg,var(--border)_1px,transparent_1px)] [background-size:32px_32px]" />
-      <div className="relative w-full">{children}</div>
-    </div>
+    <DiagramSurface label={label} className="flex h-full min-h-80 items-center overflow-hidden border border-border p-4 sm:p-8">
+      <div className="w-full">{children}</div>
+    </DiagramSurface>
   );
 }
 
@@ -163,7 +159,7 @@ function DiagramNode({
 
 function S3ProtocolVisual() {
   return (
-    <VisualFrame>
+    <VisualFrame label="S3 API compatibility">
       <div className="grid min-h-64 items-center gap-4 sm:grid-cols-[minmax(0,0.9fr)_auto_minmax(0,1.1fr)]">
         <div className="grid gap-3">
           <DataFlowPulse delay={0}>
@@ -210,7 +206,7 @@ function WebDavProtocolVisual() {
   ];
 
   return (
-    <VisualFrame>
+    <VisualFrame label="WebDAV">
       <div className="flex min-h-64 flex-col justify-center">
         <div className="grid grid-cols-3 gap-3">
           {platforms.map(({ label, Icon }, index) => (
@@ -239,7 +235,7 @@ function WebDavProtocolVisual() {
 
 function SwiftProtocolVisual() {
   return (
-    <VisualFrame>
+    <VisualFrame label="Swift API">
       <div className="mx-auto grid min-h-64 w-full max-w-md content-center">
         <DataFlowPulse accent>
           <DiagramNode icon={CloudCogIcon} label="OpenStack" accent />
@@ -264,7 +260,7 @@ function SwiftProtocolVisual() {
 
 function FtpProtocolVisual() {
   return (
-    <VisualFrame>
+    <VisualFrame label="FTP / FTPS">
       <div className="grid min-h-64 items-center gap-5 sm:grid-cols-[1fr_auto_1fr]">
         <div className="grid gap-3">
           <DataFlowPulse>
@@ -300,7 +296,7 @@ function FtpProtocolVisual() {
 
 function McpProtocolVisual() {
   return (
-    <VisualFrame>
+    <VisualFrame label="MCP">
       <div className="mx-auto flex min-h-64 w-full max-w-lg flex-col justify-center">
         <div className="grid grid-cols-3 gap-3">
           {[
@@ -430,6 +426,7 @@ function ProductionReview({ variant }: { variant: FeaturePageVariant }) {
     <div className="border border-border bg-card p-6 sm:p-8">
       <Link
         href="/contact-us/"
+        data-block-hover="cta"
         className="group grid gap-6 bg-brand/5 p-5 transition-colors hover:bg-brand/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:grid-cols-[auto_1fr_auto] sm:items-center"
       >
         <span className="flex size-12 items-center justify-center bg-background text-brand">

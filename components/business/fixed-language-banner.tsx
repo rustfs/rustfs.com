@@ -60,6 +60,7 @@ export default function FixedLanguageBanner() {
             <span>检测到您的浏览器语言为中文，</span>
             <button
               onClick={handleGoToChinese}
+              data-block-hover="outside"
               className="ml-1 font-medium text-foreground underline underline-offset-4 transition-colors hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               前往中文站点

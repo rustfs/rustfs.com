@@ -1,102 +1,86 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { motion, useReducedMotion } from "motion/react";
-import type { ReactNode } from "react";
+import { Pause, Play } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import styles from "./data-flow.module.css";
 
-interface DataFlowLineProps {
+export const flowDelay = (seconds: number) => ({ "--flow-delay": `${seconds}s` }) as CSSProperties;
+
+export function DiagramSurface({ children, label, className, id }: {
+  children: ReactNode;
+  label: string;
+  className?: string;
+  id?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let inView = false;
+    const update = () => { el.dataset.visible = String(inView && !document.hidden); };
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      update();
+    });
+    observer.observe(el);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
+
+  return (
+    <div ref={ref} id={id} role="group" aria-label={label} data-product-illustration={label}
+      data-paused={paused} className={cn(styles.surface, className)}>
+      {children}
+      <button className={styles.toggle} type="button" onClick={() => setPaused(p => !p)}
+        aria-label={`${paused ? "Play" : "Pause"} ${label} animation`}>
+        {paused ? <Play /> : <Pause />}
+      </button>
+    </div>
+  );
+}
+
+export function DataFlowLine({ direction, className, delay = 0, reverse = false, bus = false }: {
   direction: "horizontal" | "vertical";
   className?: string;
   delay?: number;
   reverse?: boolean;
-}
-
-export function DataFlowLine({
-  direction,
-  className,
-  delay = 0,
-  reverse = false,
-}: DataFlowLineProps) {
-  const reduceMotion = useReducedMotion();
+  bus?: boolean;
+}) {
   const horizontal = direction === "horizontal";
-  const travel = reverse ? ["200%", "-100%"] : ["-100%", "200%"];
-
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "relative block shrink-0 overflow-hidden bg-border",
-        horizontal ? "h-px w-10" : "h-8 w-px",
-        className
-      )}
-    >
-      <motion.span
-        className={cn(
-          "absolute block bg-brand shadow-[0_0_8px_var(--color-brand)]",
-          horizontal ? "inset-y-0 w-5" : "inset-x-0 h-5"
-        )}
-        animate={
-          reduceMotion
-            ? { opacity: 0.65 }
-            : horizontal
-              ? { x: travel, opacity: [0, 1, 1, 0] }
-              : { y: travel, opacity: [0, 1, 1, 0] }
-        }
-        transition={
-          reduceMotion
-            ? undefined
-            : {
-                duration: 1.8,
-                delay,
-                ease: "linear",
-                repeat: Infinity,
-                repeatDelay: 0.8,
-              }
-        }
-      />
+    <span aria-hidden="true" data-axis={direction} data-reverse={reverse || undefined} data-bus={bus || undefined}
+      className={cn(styles.line, "relative block shrink-0", horizontal ? "h-px w-10" : "h-8 w-px", className)}
+      style={flowDelay(delay)}>
+      <span className={styles.packet} data-flow-motion="" />
     </span>
   );
 }
 
-interface DataFlowPulseProps {
+export function DataFlowPulse({ children, className, delay = 0, accent = false }: {
   children: ReactNode;
   className?: string;
   delay?: number;
   accent?: boolean;
+}) {
+  return (
+    <div className={cn(styles.pulse, className)} data-accent={accent || undefined}
+      data-flow-motion="" style={flowDelay(delay)}>
+      {children}
+    </div>
+  );
 }
 
-export function DataFlowPulse({
-  children,
-  className,
-  delay = 0,
-  accent = false,
-}: DataFlowPulseProps) {
-  const reduceMotion = useReducedMotion();
-
+export function ShardCell({ label, index, className }: { label: string; index: number; className?: string }) {
   return (
-    <motion.div
-      className={className}
-      animate={
-        reduceMotion
-          ? undefined
-          : {
-              opacity: [0.88, 1, 0.88],
-              y: [0, -2, 0],
-              scale: accent ? [1, 1.01, 1] : [1, 1, 1],
-            }
-      }
-      transition={
-        reduceMotion
-          ? undefined
-          : {
-              duration: 2.6,
-              delay,
-              ease: "easeInOut",
-              repeat: Infinity,
-            }
-      }
-    >
-      {children}
-    </motion.div>
+    <span className={cn(styles.shard, className)} data-parity={label.startsWith("P") || undefined}
+      data-flow-motion="" style={flowDelay(0.72 + index * 0.13)}>
+      {label}
+    </span>
   );
 }

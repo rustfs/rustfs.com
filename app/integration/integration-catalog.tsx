@@ -183,6 +183,7 @@ export default function IntegrationCatalog({ categories }: IntegrationCatalogPro
                 {project.logo ? (
                   <a
                     href={project.projectUrl ?? project.docsUrl}
+                    data-block-hover=""
                     target="_blank"
                     rel="noreferrer noopener external"
                     aria-label={`${project.name} official website`}

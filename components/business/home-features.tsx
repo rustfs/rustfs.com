@@ -4,7 +4,7 @@ import features from '@/data/features';
 import { cn } from '@/lib/utils';
 import { ActivityIcon, BotIcon, BoxesIcon, CheckIcon, DatabaseIcon, ServerIcon, ShieldCheckIcon, TerminalIcon } from "lucide-react";
 import { useState, type KeyboardEvent } from 'react';
-import { DataFlowLine } from './data-flow-motion';
+import { DataFlowLine, DiagramSurface, ShardCell } from './data-flow-motion';
 import HomeSectionHeader from './home-section-header';
 
 function FeaturePreview({
@@ -17,33 +17,20 @@ function FeaturePreview({
   const variant = index % 8;
 
   return (
-    <div aria-hidden="true" className={cn("relative overflow-hidden bg-background/70", className)}>
-      <div className="relative h-full overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 opacity-45 [background-image:linear-gradient(90deg,var(--border)_1px,transparent_1px),linear-gradient(0deg,var(--border)_1px,transparent_1px)] [background-size:28px_28px]"
-        />
-
+    <DiagramSurface label={features[index].title} className={cn("overflow-hidden", className)}>
+      <div className="relative h-full">
         {variant === 0 && (
-          <div className="relative flex h-full items-center p-6 sm:p-8">
+          <div className="relative flex h-full items-center p-4 sm:p-8">
             <div className="w-full">
-              <div className="grid grid-cols-[5rem_auto_1fr] items-center gap-3">
+              <div className="grid grid-cols-[minmax(3.3rem,5rem)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
                 <div className="grid h-20 place-items-center border border-border bg-card">
                   <DatabaseIcon className="size-5 text-brand" />
                   <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">Object</span>
                 </div>
-                <DataFlowLine direction="horizontal" className="w-8 sm:w-12" />
+                <DataFlowLine direction="horizontal" className="w-4 sm:w-12" />
                 <div className="grid grid-cols-3 gap-2">
                   {["D1", "D2", "D3", "D4", "P1", "P2"].map((shard, shardIndex) => (
-                    <span
-                      key={shard}
-                      className={cn(
-                        "grid h-11 place-items-center border bg-card font-mono text-[10px] font-semibold",
-                        shardIndex > 3 ? "border-brand/60 bg-brand/15 text-brand" : "border-border text-foreground"
-                      )}
-                    >
-                      {shard}
-                    </span>
+                    <ShardCell key={shard} label={shard} index={shardIndex} className="h-11" />
                   ))}
                 </div>
               </div>
@@ -57,10 +44,10 @@ function FeaturePreview({
         )}
 
         {variant === 1 && (
-          <div className="relative flex h-full flex-col justify-center p-6 sm:p-8">
+          <div className="relative flex h-full flex-col justify-center p-4 sm:p-8">
             <div className="relative grid grid-cols-4 gap-2 pt-5 sm:gap-3">
               <div className="absolute left-[12.5%] right-[12.5%] top-0 h-px bg-border" />
-              <DataFlowLine direction="horizontal" className="absolute left-[12.5%] right-[12.5%] top-0 w-auto" />
+              <DataFlowLine direction="horizontal" bus className="absolute left-[12.5%] right-[12.5%] top-0 w-auto" />
               {[1, 2, 3, 4].map((node) => (
                 <div key={node} className="relative border border-border bg-card p-2 before:absolute before:-top-5 before:left-1/2 before:h-5 before:w-px before:bg-border">
                   <div className="flex h-10 items-center justify-center gap-2 border border-border bg-background">
@@ -83,7 +70,7 @@ function FeaturePreview({
         )}
 
         {variant === 2 && (
-          <div className="relative flex h-full items-center p-6 sm:p-8">
+          <div className="relative flex h-full items-center p-4 sm:p-8">
             <div className="w-full">
               <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
                 {["Pool A", "Pool B"].map((pool, poolIndex) => (
@@ -112,10 +99,10 @@ function FeaturePreview({
         )}
 
         {variant === 3 && (
-          <div className="relative flex h-full items-center p-6 sm:p-8">
+          <div className="relative flex h-full items-center p-4 sm:p-8">
             <div className="relative w-full">
               <div className="absolute left-[18%] right-[18%] top-1/2 h-px bg-border" />
-              <DataFlowLine direction="horizontal" className="absolute left-[18%] right-[18%] top-1/2 w-auto" />
+              <DataFlowLine direction="horizontal" bus className="absolute left-[18%] right-[18%] top-1/2 w-auto" />
               <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-4">
                 <div className="grid gap-2">
                   {["S3", "Swift", "MCP"].map((protocol) => (
@@ -137,7 +124,7 @@ function FeaturePreview({
         )}
 
         {variant === 4 && (
-          <div className="relative flex h-full items-center p-6 sm:p-8">
+          <div className="relative flex h-full items-center p-4 sm:p-8">
             <div className="mx-auto w-full max-w-md border border-border bg-card p-3">
               <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">Audit boundary</span>
               <div className="mt-3 border border-border bg-background/80 p-3">
@@ -158,7 +145,7 @@ function FeaturePreview({
         )}
 
         {variant === 5 && (
-          <div className="relative flex h-full items-center p-6 sm:p-8">
+          <div className="relative flex h-full items-center p-4 sm:p-8">
             <div className="grid w-full grid-cols-[1.35fr_0.65fr] gap-3">
               <div className="flex h-full flex-col border border-border bg-card p-4">
                 <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
@@ -184,7 +171,7 @@ function FeaturePreview({
         )}
 
         {variant === 6 && (
-          <div className="relative flex h-full items-center p-6 sm:p-8">
+          <div className="relative flex h-full items-center p-4 sm:p-8">
             <div className="w-full">
               <div className="mx-auto flex max-w-xs items-center justify-center gap-3 border border-border bg-card px-4 py-3">
                 <BoxesIcon className="size-4 text-brand" />
@@ -207,7 +194,7 @@ function FeaturePreview({
         )}
 
         {variant === 7 && (
-          <div className="relative flex h-full items-center p-6 sm:p-8">
+          <div className="relative flex h-full items-center p-4 sm:p-8">
             <div className="w-full">
               <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
                 <div className="border border-border bg-card p-3">
@@ -235,7 +222,7 @@ function FeaturePreview({
           </div>
         )}
       </div>
-    </div>
+    </DiagramSurface>
   );
 }
 

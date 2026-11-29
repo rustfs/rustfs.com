@@ -10,6 +10,7 @@ import {
   type PeakSizeRow,
 } from "@/data/rdma-performance";
 import { cn } from "@/lib/utils";
+import { DataFlowLine, DiagramSurface } from "./data-flow-motion";
 
 const docsLinkClassName =
   "text-brand underline decoration-brand/40 underline-offset-4 transition-colors hover:decoration-brand";
@@ -53,32 +54,28 @@ function CheckList({
   );
 }
 
-function DiagramFrame({ children }: { children: ReactNode }) {
+function DiagramFrame({ children, label }: { children: ReactNode; label: string }) {
   return (
-    <div className="relative mt-10 overflow-hidden border border-border bg-card p-5 sm:p-7">
-      <div className="absolute inset-0 opacity-25 [background-image:linear-gradient(90deg,var(--border)_1px,transparent_1px),linear-gradient(0deg,var(--border)_1px,transparent_1px)] [background-size:32px_32px]" />
-      <div className="relative">{children}</div>
-    </div>
+    <DiagramSurface label={label} className="mt-10 overflow-hidden border border-border p-5 sm:p-7">
+      {children}
+    </DiagramSurface>
   );
 }
 
-function PathChip({
-  kind,
-  children,
-}: {
+function PathChip({ kind, direction, children }: {
   kind: "control" | "data" | "backend";
+  direction?: "send" | "return";
   children: ReactNode;
 }) {
   return (
-    <p
-      className={cn(
-        "px-3 py-2 text-center font-mono text-[10px] font-semibold uppercase leading-4 tracking-[0.12em]",
-        kind === "control" && "border border-dashed border-muted-foreground/50 bg-background text-muted-foreground",
-        kind === "data" && "border border-brand/60 bg-brand/5 text-foreground",
-        kind === "backend" && "border border-warning/70 bg-warning/10 text-foreground"
-      )}
-    >
+    <p data-path={kind} className={cn(
+      "border px-3 py-2 text-center font-mono text-[10px] font-semibold uppercase leading-4 tracking-[0.1em] [overflow-wrap:anywhere]",
+      kind === "control" && "border-dashed border-muted-foreground/60 bg-background text-muted-foreground",
+      kind === "data" && "border-brand/60 bg-brand/5 text-foreground",
+      kind === "backend" && "border-warning/70 bg-warning/10 text-foreground"
+    )}>
       {children}
+      {direction && <DataFlowLine direction="horizontal" className="mx-auto mt-2 w-10" reverse={direction === "return"} delay={direction === "return" ? 0.8 : 0} />}
     </p>
   );
 }
@@ -107,7 +104,7 @@ function LegendItem({
 
 function S3PathDiagram() {
   return (
-    <DiagramFrame>
+    <DiagramFrame label="S3 HTTPS and one-sided RDMA">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,1fr)] lg:items-stretch">
         <div className="border border-border bg-background p-4">
           <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -121,8 +118,8 @@ function S3PathDiagram() {
         </div>
         <div className="grid content-center gap-3">
           <PathChip kind="control">S3 HTTPS :9000 · auth / object selection / storage result</PathChip>
-          <PathChip kind="data">PUT / UploadPart · server RDMA read →</PathChip>
-          <PathChip kind="data">← GET · server RDMA write</PathChip>
+          <PathChip kind="data" direction="send">PUT / UploadPart · server RDMA read →</PathChip>
+          <PathChip kind="data" direction="return">← GET · server RDMA write</PathChip>
         </div>
         <div className="border border-brand/60 bg-brand/5 p-4">
           <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-brand">
@@ -155,7 +152,7 @@ function S3PathDiagram() {
 
 function IoFlowDiagram() {
   return (
-    <DiagramFrame>
+    <DiagramFrame label="I/O flow">
       <div className="grid gap-3 lg:grid-cols-[minmax(0,0.85fr)_9.5rem_minmax(0,1.35fr)_9.5rem_minmax(0,0.85fr)] lg:items-stretch">
         <div className="border border-border bg-background p-4">
           <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
