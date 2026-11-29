@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDownIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { sameConcurrency } from "@/data/rdma-performance";
 import { rdmaLab as t } from "./copy";
@@ -18,13 +19,20 @@ export default function RdmaLab() {
     <div className={s.lab} data-example="rdma">
       <div className={s.labHeader}>
         <label htmlFor={id}>{t.run}</label>
-        <select id={id} value={index} onChange={(e) => setIndex(Number(e.target.value))}>
-          {sameConcurrency.map((row, i) => (
-            <option key={row.operation + row.sizeMiB} value={i}>
-              {row.operation} · {row.sizeMiB} MiB · {row.concurrency} {t.unit}
-            </option>
-          ))}
-        </select>
+        <span className="relative inline-flex min-w-0 max-w-full items-center">
+          <select id={id} value={index} onChange={(e) => setIndex(Number(e.target.value))}>
+            {sameConcurrency.map((row, i) => (
+              <option key={row.operation + row.sizeMiB} value={i}>
+                {row.operation} · {row.sizeMiB} MiB · {row.concurrency} {t.unit}
+              </option>
+            ))}
+          </select>
+          <ChevronDownIcon
+            aria-hidden="true"
+            className="pointer-events-none absolute end-3 size-4"
+            strokeWidth={1.5}
+          />
+        </span>
       </div>
       <div className={s.labReadout} aria-live="polite">
         <div className={s.dialTitle}>{t.label}</div>

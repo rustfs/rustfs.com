@@ -647,11 +647,14 @@
   flex-wrap: wrap;
 }
 .labHeader select {
+  appearance: none;
+  min-width: 0;
   max-width: 100%;
   font:
-    550 0.83rem/1.3 var(--font-mono),
+    550 clamp(0.75rem, 3.5vw, 0.83rem)/1.3 var(--font-mono),
     monospace;
-  padding: 0.42rem 0.55rem;
+  padding-block: 0.42rem;
+  padding-inline: 0.75rem 2.25rem;
   border: 1px solid var(--border);
   background: var(--background);
   color: var(--foreground);
