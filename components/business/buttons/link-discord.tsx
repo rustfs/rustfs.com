@@ -6,6 +6,7 @@ const DISCORD_URL = "https://discord.gg/NcKBCEJp6P";
 export default function LinkDiscord({ className, size = "size-4" }: { className?: string | string[], size?: string }) {
   return (
     <Link
+      data-block-hover="outside"
       className={cn("inline-block text-muted-foreground hover:text-primary", className)}
       href={DISCORD_URL}
       target="_blank"

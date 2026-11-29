@@ -336,7 +336,7 @@ export function CookieSettingsButton({ className }: { className?: string }) {
   }
 
   return (
-    <button className={className} onClick={context.openSettings} type="button">
+    <button data-block-hover="outside" className={className} onClick={context.openSettings} type="button">
       Cookie Settings
     </button>
   )

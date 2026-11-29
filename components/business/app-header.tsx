@@ -109,7 +109,7 @@ function NavigationMenu({ label, items, wide = false }: { label: string; items: 
       {({ close, open }) => (
         <>
           <ClosePopoverOnOutsideClick close={close} open={open} popoverRef={popoverRef} />
-          <Popover.Button className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 text-base text-primary transition-colors hover:text-brand motion-reduce:transition-none">
+          <Popover.Button data-block-hover="compact" className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 text-base text-primary transition-colors hover:text-brand motion-reduce:transition-none">
             <span>{label}</span>
             <ChevronDownIcon className="size-3" />
           </Popover.Button>
@@ -234,6 +234,7 @@ export default function AppHeader() {
                 return (
                   <a
                     key={index}
+                    data-block-hover="compact"
                     className={cn(`inline-block whitespace-nowrap px-2 py-1 text-base text-primary transition-colors hover:text-brand motion-reduce:transition-none`, item.classes)}
                     href={item.url}
                     onClick={() => {

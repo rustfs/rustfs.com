@@ -417,6 +417,77 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+
+  :where(button, [role="button"], .motion-button, [data-block-hover]) {
+    position: relative;
+    --block-size: 3px;
+    --block-inset: 4px;
+    --block-active: 0;
+
+    &:where([data-size="lg"], [data-block-hover="cta"]) {
+      --block-size: 4px;
+      --block-inset: 6px;
+    }
+
+    &:where(
+      button[aria-label], button[title], [data-size^="icon"], [data-size="xs"],
+      [data-size="sm"], [data-block-hover="compact"], [data-block-hover="outside"]
+    ) {
+      --block-size: 2px;
+      --block-inset: 2px;
+    }
+
+    &:where([data-block-hover="outside"]) {
+      --block-end: -10px;
+    }
+
+    &:not(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])) {
+      &::after {
+        /* One pixel and three shadows assemble into two layers. */
+        --step: calc(var(--block-size) + 1px);
+        --spread: calc((1 - var(--block-active)) * var(--step));
+        --offset: calc(0px - var(--step) - var(--spread));
+        content: "";
+        position: absolute;
+        inset-inline-end: var(--block-end, var(--block-inset));
+        inset-block-end: var(--block-inset);
+        width: var(--block-size);
+        height: var(--block-size);
+        pointer-events: none;
+        background: currentColor;
+        box-shadow:
+          var(--offset) 0 color-mix(in srgb, currentColor 80%, transparent),
+          0 var(--offset) color-mix(in srgb, currentColor 62%, transparent),
+          calc(2 * var(--offset)) calc(0px - var(--spread)) color-mix(in srgb, currentColor 44%, transparent);
+        opacity: var(--block-active);
+        translate: 0 calc(0px - var(--spread));
+      }
+
+      &:focus-visible {
+        --block-active: 1;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          --block-active: 1;
+        }
+      }
+
+      @media (hover: none) {
+        &:active {
+          --block-active: 1;
+        }
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        &::after {
+          transition: opacity var(--motion-duration-fast),
+            translate var(--motion-duration-standard) var(--motion-ease-standard),
+            box-shadow var(--motion-duration-standard) var(--motion-ease-standard);
+        }
+      }
+    }
+  }
 }
 
 /* Unlayered so these beat the typography plugin's prose utilities. */
@@ -482,40 +553,21 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .motion-button {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
     transition-duration: var(--motion-duration-fast);
     transition-property: transform, color, background-color, border-color, box-shadow;
     transition-timing-function: var(--motion-ease-standard);
-  }
 
-  .motion-button::after {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    z-index: -1;
-    pointer-events: none;
-    background: linear-gradient(
-      120deg,
-      transparent 0 42%,
-      color-mix(in oklch, var(--foreground) 10%, transparent) 48%,
-      transparent 54% 100%
-    );
-    transform: translateX(-130%);
-  }
+    &:where(:not(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"]))) {
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          transform: translateY(-1px);
+        }
+      }
 
-  .motion-button:hover {
-    transform: translateY(-1px);
-  }
-
-  .motion-button:hover::after {
-    transform: translateX(130%);
-    transition: transform var(--motion-duration-slow) var(--motion-ease-emphasized);
-  }
-
-  .motion-button:active {
-    transform: translateY(0) scale(0.985);
+      &:active {
+        transform: translateY(0) scale(0.985);
+      }
+    }
   }
 
   .motion-card {

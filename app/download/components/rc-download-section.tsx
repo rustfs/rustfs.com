@@ -69,6 +69,7 @@ function CliPackageCard({
   return (
     <a
       href={asset.url}
+      data-block-hover=""
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`${title} package: ${asset.filename}`}

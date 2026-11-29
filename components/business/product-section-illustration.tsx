@@ -1,6 +1,7 @@
 "use client";
 
-import { DataFlowLine } from "@/components/business/data-flow-motion";
+import { DataFlowLine, DataFlowPulse, DiagramSurface, ShardCell, flowDelay } from "./data-flow-motion";
+import styles from "./data-flow.module.css";
 import { cn } from "@/lib/utils";
 import AppleIcon from "@/public/svgs/brands/apple.svg";
 import DockerIcon from "@/public/svgs/brands/docker.svg";
@@ -12,7 +13,6 @@ import KafkaLogo from "@/public/svgs/softwares/kafka.svg";
 import PrometheusMark from "@/public/svgs/softwares/prometheus-mark.svg";
 import {
   ActivityIcon,
-  ArrowRightIcon,
   BlocksIcon,
   BoxIcon,
   CheckIcon,
@@ -50,19 +50,12 @@ interface ProductSectionIllustrationProps {
 
 function IllustrationFrame({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div
-      aria-hidden="true"
-      data-product-illustration={label}
-      className="relative h-full min-h-80 overflow-hidden border border-border bg-card p-5 sm:p-7"
-    >
-      <div className="absolute inset-0 opacity-25 [background-image:linear-gradient(90deg,var(--border)_1px,transparent_1px),linear-gradient(0deg,var(--border)_1px,transparent_1px)] [background-size:32px_32px]" />
-      <div className="relative flex h-full min-h-64 flex-col">
-        <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          {label}
-        </span>
+    <DiagramSurface label={label} className="h-full min-h-80 overflow-hidden border border-border p-4 sm:p-7">
+      <div className="flex h-full min-h-64 flex-col">
+        <span className={styles.caption}>{label}</span>
         <div className="flex flex-1 items-center justify-center py-5">{children}</div>
       </div>
-    </div>
+    </DiagramSurface>
   );
 }
 
@@ -90,7 +83,7 @@ function Tile({
       <Icon className={cn("size-4 text-muted-foreground", accent && "text-brand")} />
       <p className="mt-3 text-xs font-semibold text-foreground">{label}</p>
       {detail ? (
-        <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.14em] text-muted-foreground">
+        <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
           {detail}
         </p>
       ) : null}
@@ -124,14 +117,14 @@ function S3ManagementVisual() {
             <DatabaseIcon className="size-5 text-brand" />
             <div>
               <p className="text-sm font-semibold text-foreground">S3 bucket</p>
-              <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-muted-foreground">policy active</p>
+              <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">policy active</p>
             </div>
           </div>
           <div className="mt-5 grid grid-cols-3 gap-2">
             {["Hot", "Warm", "Archive"].map((tier, index) => (
               <Reveal key={tier} delay={index * 0.12}>
                 <div className="border border-border bg-background px-2 py-3 text-center">
-                  <span className="font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     {tier}
                   </span>
                 </div>
@@ -153,7 +146,7 @@ function S3TablesVisual() {
             <Reveal key={file} delay={index * 0.08}>
               <div className="border border-border bg-background p-3 text-center">
                 <FileTextIcon className="mx-auto size-4 text-muted-foreground" />
-                <span className="mt-2 block font-mono text-[8px] text-muted-foreground">PARQUET {file}</span>
+                <span className="mt-2 block font-mono text-[9px] text-muted-foreground">PARQUET {file}</span>
               </div>
             </Reveal>
           ))}
@@ -165,7 +158,7 @@ function S3TablesVisual() {
               <TablePropertiesIcon className="size-5 text-brand" />
               <p className="text-sm font-semibold text-foreground">Managed table</p>
             </div>
-            <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-brand">Iceberg</span>
+            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-brand">Iceberg</span>
           </div>
           <div className="mt-4 space-y-2">
             {[78, 58, 88].map((width) => (
@@ -206,7 +199,7 @@ function OnDemandMigrationVisual() {
         <div className="border border-border bg-background p-3">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-semibold text-foreground">Runtime status</p>
-            <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-muted-foreground">
+            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
               live counters
             </span>
           </div>
@@ -214,7 +207,7 @@ function OnDemandMigrationVisual() {
             {runtime.map((item, index) => (
               <Reveal key={item.label} delay={index * 0.05}>
                 <div className="border border-border bg-card px-2 py-2">
-                  <p className="font-mono text-[7px] font-semibold uppercase leading-tight tracking-[0.1em] text-muted-foreground">
+                  <p className="font-mono text-[9px] font-semibold uppercase leading-tight tracking-[0.1em] text-muted-foreground">
                     {item.label}
                   </p>
                   <p className="mt-1 text-sm font-semibold tabular-nums text-foreground">{item.value}</p>
@@ -224,15 +217,15 @@ function OnDemandMigrationVisual() {
           </div>
         </div>
         <span aria-hidden="true" className="mx-auto block h-px w-10 bg-border" />
-        <div className="border border-[#0062FF]/60 bg-[#0062FF]/5 p-3">
+        <div className="border border-brand/60 bg-brand/5 p-3">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-semibold text-foreground">Background backfill</p>
-              <p className="mt-1 font-mono text-[8px] uppercase tracking-[0.14em] text-muted-foreground">
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
                 latest job
               </p>
             </div>
-            <span className="border border-[#0062FF]/60 bg-background px-2 py-1 font-mono text-[8px] font-semibold uppercase tracking-[0.12em] text-[#0062FF]">
+            <span className="border border-brand/60 bg-background px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-brand">
               completed
             </span>
           </div>
@@ -240,7 +233,7 @@ function OnDemandMigrationVisual() {
             {backfill.map((item, index) => (
               <Reveal key={item.label} delay={0.2 + index * 0.05}>
                 <div className="border border-border bg-background px-2 py-2">
-                  <p className="font-mono text-[7px] font-semibold uppercase leading-tight tracking-[0.1em] text-muted-foreground">
+                  <p className="font-mono text-[9px] font-semibold uppercase leading-tight tracking-[0.1em] text-muted-foreground">
                     {item.label}
                   </p>
                   <p className="mt-1 text-sm font-semibold tabular-nums text-foreground">{item.value}</p>
@@ -276,24 +269,14 @@ function DistributedVisual({
             </Reveal>
           ))}
         </div>
-        <motion.span
-          className="absolute left-1/2 top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 bg-brand shadow-[0_0_18px_var(--color-brand)]"
-          animate={{ opacity: [0.45, 1, 0.45], scale: [0.8, 1.15, 0.8] }}
-          transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-        />
+        <span aria-hidden="true" data-flow-motion="" className={cn(styles.signal, "absolute left-1/2 top-1/2 size-2 -translate-1/2 bg-brand")} />
       </div>
     </IllustrationFrame>
   );
 }
 
 function ErasureCodingVisual() {
-  const blocks = [
-    { label: "D1", accent: false },
-    { label: "D2", accent: false },
-    { label: "D3", accent: false },
-    { label: "P1", accent: true },
-    { label: "P2", accent: true },
-  ];
+  const blocks = ["D1", "D2", "D3", "P1", "P2"];
 
   return (
     <IllustrationFrame label="Erasure set">
@@ -305,19 +288,10 @@ function ErasureCodingVisual() {
         <DataFlowLine direction="vertical" className="mx-auto h-8" />
         <div className="grid grid-cols-5 gap-2">
           {blocks.map((block, index) => (
-            <Reveal key={block.label} delay={index * 0.1}>
-              <div
-                className={cn(
-                  "flex aspect-square items-center justify-center border border-border bg-background font-mono text-xs font-semibold text-muted-foreground",
-                  block.accent && "border-brand/60 bg-brand/5 text-brand"
-                )}
-              >
-                {block.label}
-              </div>
-            </Reveal>
+            <ShardCell key={block} label={block} index={index} className="aspect-square" />
           ))}
         </div>
-        <div className="mt-3 flex justify-between font-mono text-[8px] uppercase tracking-[0.14em] text-muted-foreground">
+        <div className="mt-3 flex justify-between font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
           <span>data shards</span>
           <span>parity</span>
         </div>
@@ -343,7 +317,7 @@ function ScalingVisual() {
                   />
                 ))}
               </div>
-              <span className="mt-3 block font-mono text-[8px] uppercase tracking-[0.14em] text-muted-foreground">
+              <span className="mt-3 block font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
                 {groupIndex === 0 ? "PB" : groupIndex === 1 ? "PB+" : "EB ready"}
               </span>
             </div>
@@ -369,23 +343,17 @@ function HealingVisual() {
             >
               {block}
               {index === 2 ? (
-                <motion.span
-                  className="absolute inset-x-0 h-px bg-brand shadow-[0_0_10px_var(--color-brand)]"
-                  animate={{ top: ["15%", "85%", "15%"] }}
-                  transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-                />
+                <span aria-hidden="true" className={styles.scan} data-flow-motion="" />
               ) : null}
             </div>
           ))}
         </div>
         <div className="mt-4 flex items-center justify-between border border-brand/60 bg-brand/5 px-4 py-3">
           <div className="flex items-center gap-3">
-            <motion.span animate={{ rotate: 360 }} transition={{ duration: 3, repeat: Infinity, ease: "linear" }}>
-              <RefreshCwIcon className="size-4 text-brand" />
-            </motion.span>
+            <RefreshCwIcon className="size-4 shrink-0 text-brand" />
             <span className="text-xs font-semibold text-foreground">Reconstructing shard C</span>
           </div>
-          <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-brand">verified</span>
+          <span className={cn(styles.verified, "font-mono text-[9px] uppercase tracking-wider")}>verified</span>
         </div>
       </div>
     </IllustrationFrame>
@@ -413,7 +381,7 @@ function ConsoleVisual() {
             ].map(([label, value], index) => (
               <Reveal key={label} delay={index * 0.1}>
                 <div className="border border-border bg-card p-2.5">
-                  <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-muted-foreground">{label}</span>
+                  <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">{label}</span>
                   <strong className="mt-2 block text-sm text-foreground">{value}</strong>
                 </div>
               </Reveal>
@@ -462,7 +430,7 @@ function OtelVisual() {
         </div>
         <div className="flex flex-col items-center gap-2">
           <DataFlowLine direction="horizontal" className="w-8 sm:w-10" />
-          <span className="font-mono text-[8px] font-semibold uppercase tracking-[0.14em] text-brand">OTel</span>
+          <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-brand">OTel</span>
         </div>
         <div className="grid gap-2">
           {targets.map((target, index) => (
@@ -497,7 +465,7 @@ function InsightsVisual() {
               />
             ))}
           </div>
-          <p className="mt-4 font-mono text-[8px] uppercase tracking-[0.14em] text-muted-foreground">30 days available</p>
+          <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">30 days available</p>
         </div>
         <div className="grid gap-3">
           <Tile icon={CircleGaugeIcon} label="84% used" detail="capacity" accent />
@@ -527,14 +495,10 @@ function MultiTenantVisual() {
         </div>
         <div className="flex flex-col items-center gap-2">
           <DataFlowLine direction="horizontal" className="w-8" />
-          <motion.span
-            className="flex size-11 items-center justify-center border border-brand/60 bg-brand/5"
-            animate={{ boxShadow: ["0 0 0px transparent", "0 0 18px var(--color-brand)", "0 0 0px transparent"] }}
-            transition={{ duration: 2.2, repeat: Infinity }}
-          >
+          <DataFlowPulse accent delay={0.7} className="flex size-11 items-center justify-center border border-brand/60 bg-brand/5">
             <BlocksIcon className="size-5 text-brand" />
-          </motion.span>
-          <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-brand">Operator</span>
+          </DataFlowPulse>
+          <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-brand">Operator</span>
         </div>
         <div className="grid gap-2">
           <Tile icon={DatabaseIcon} label="Pool 01" detail="auto-scaling" accent />
@@ -553,16 +517,12 @@ function CliVisual() {
           <div className="flex items-center gap-2 font-mono text-[10px] text-muted-foreground">
             <span className="text-brand">$</span>
             <span>rc admin info production</span>
-            <motion.span
-              className="h-3 w-px bg-brand"
-              animate={{ opacity: [0, 1, 0] }}
-              transition={{ duration: 1, repeat: Infinity }}
-            />
+            <span aria-hidden="true" className={cn(styles.signal, "h-3 w-px bg-brand")} data-flow-motion="" />
           </div>
           <div className="mt-4 grid grid-cols-3 gap-2">
             {["nodes 12", "drives 96", "status online"].map((item, index) => (
               <Reveal key={item} delay={0.3 + index * 0.1}>
-                <span className="block border border-border px-2 py-2 font-mono text-[8px] text-muted-foreground">{item}</span>
+                <span className="block border border-border px-2 py-2 font-mono text-[9px] text-muted-foreground">{item}</span>
               </Reveal>
             ))}
           </div>
@@ -576,7 +536,7 @@ function CliVisual() {
           ].map(({ label, Icon }) => (
             <div key={label} className="border border-border bg-background p-2 text-center">
               <Icon className="mx-auto size-4 text-muted-foreground" />
-              <span className="mt-2 block font-mono text-[7px] uppercase tracking-[0.1em] text-muted-foreground">{label}</span>
+              <span className="mt-2 block font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">{label}</span>
             </div>
           ))}
         </div>
@@ -598,7 +558,7 @@ function IamVisual() {
           <span className="flex size-10 items-center justify-center border border-brand/60 bg-brand/5">
             <ShieldCheckIcon className="size-4 text-brand" />
           </span>
-          <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-brand">allow</span>
+          <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-brand">allow</span>
         </div>
         <Tile icon={FolderKeyIcon} label="Scoped resources" detail="least privilege" accent />
       </div>
@@ -613,25 +573,20 @@ function EncryptionVisual() {
         <Tile icon={FileTextIcon} label="Plain object" detail="upload" />
         <div className="flex flex-col items-center gap-2">
           <DataFlowLine direction="horizontal" className="w-8" />
-          <motion.span
-            className="flex size-12 items-center justify-center border border-brand/60 bg-brand/5"
-            animate={{ boxShadow: ["0 0 0px transparent", "0 0 18px var(--color-brand)", "0 0 0px transparent"] }}
-            transition={{ duration: 2.2, repeat: Infinity }}
-          >
+          <DataFlowPulse accent delay={0.7} className="flex size-12 items-center justify-center border border-brand/60 bg-brand/5">
             <LockKeyholeIcon className="size-5 text-brand" />
-          </motion.span>
-          <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-brand">KMS key</span>
+          </DataFlowPulse>
+          <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-brand">KMS key</span>
         </div>
         <div className="border border-brand/60 bg-brand/5 p-4">
           <FileKeyIcon className="size-5 text-brand" />
           <p className="mt-3 text-xs font-semibold text-foreground">Encrypted object</p>
           <div className="mt-3 grid grid-cols-4 gap-1">
             {[0, 1, 2, 3, 4, 5, 6, 7].map((block) => (
-              <motion.span
+              <span data-flow-motion=""
                 key={block}
-                className="h-3 bg-brand/25"
-                animate={{ opacity: [0.3, 0.85, 0.3] }}
-                transition={{ delay: block * 0.08, duration: 1.8, repeat: Infinity }}
+                className={cn(styles.signal, "h-3 bg-brand/45")}
+                style={flowDelay(1 + block * 0.08)}
               />
             ))}
           </div>
@@ -652,7 +607,7 @@ function AuditVisual() {
             ["GET", "archive/object"],
           ].map(([verb, path], index) => (
             <Reveal key={path} delay={index * 0.08}>
-              <div className="border border-border bg-background p-2.5 font-mono text-[8px] text-muted-foreground">
+              <div className="border border-border bg-background p-2.5 font-mono text-[9px] text-muted-foreground">
                 <span className="mr-2 text-brand">{verb}</span>{path}
               </div>
             </Reveal>
@@ -680,7 +635,7 @@ function AuthenticationVisual() {
         <Tile icon={UserRoundCheckIcon} label="Identity provider" detail="SSO session" />
         <div className="flex flex-col items-center gap-2">
           <DataFlowLine direction="horizontal" className="w-8" />
-          <span className="font-mono text-[8px] font-semibold uppercase tracking-[0.14em] text-brand">OIDC</span>
+          <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-brand">OIDC</span>
         </div>
         <div className="grid gap-2">
           <Tile icon={CircleGaugeIcon} label="Console" accent />
@@ -708,7 +663,7 @@ function MtlsVisual() {
         </div>
         <div className="mt-4 flex items-center justify-center gap-2 text-brand">
           <CheckIcon className="size-4" />
-          <span className="font-mono text-[8px] font-semibold uppercase tracking-[0.14em]">mutual identity verified</span>
+          <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em]">mutual identity verified</span>
         </div>
       </div>
     </IllustrationFrame>
@@ -726,16 +681,16 @@ function BucketMultiTargetVisual() {
   return (
     <IllustrationFrame label="Bucket replication rule">
       <div className="w-full max-w-lg border border-border bg-background shadow-[0_12px_40px_-24px_rgba(0,0,0,0.45)]">
-        <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5">
           <div className="flex items-center gap-2">
             <GitBranchIcon className="size-3.5 text-brand" />
             <span className="text-[11px] font-semibold text-foreground">Add Replication Rule</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="border border-border bg-card px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.12em] text-muted-foreground">
+            <span className="border border-border bg-card px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
               priority 1
             </span>
-            <span className="border border-brand/50 bg-brand/10 px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.12em] text-brand">
+            <span className="border border-brand/50 bg-brand/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-brand">
               asynchronous
             </span>
           </div>
@@ -744,44 +699,44 @@ function BucketMultiTargetVisual() {
         <div className="grid gap-2 border-b border-border p-3 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
           <Reveal>
             <div className="flex h-full flex-col border border-brand/60 bg-brand/5 p-3">
-              <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-brand">Source bucket</span>
+              <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-brand">Source bucket</span>
               <div className="mt-2 flex items-center gap-2">
                 <DatabaseIcon className="size-4 text-brand" />
                 <span className="text-xs font-semibold text-foreground">source-bucket</span>
               </div>
-              <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.1em] text-muted-foreground">
+              <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
                 versioned · local
               </p>
               <div className="mt-auto flex flex-wrap gap-1 pt-3">
-                <span className="border border-border bg-background px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.1em] text-muted-foreground">
+                <span className="border border-border bg-background px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
                   prefix logs/
                 </span>
-                <span className="border border-border bg-background px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.1em] text-muted-foreground">
+                <span className="border border-border bg-background px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
                   tag env=prod
                 </span>
               </div>
             </div>
           </Reveal>
 
-          <div className="hidden flex-col items-center justify-center gap-1 sm:flex">
-            <DataFlowLine direction="horizontal" className="w-8" />
-            <ArrowRightIcon className="size-3.5 text-brand" />
-            <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-muted-foreground">replicate</span>
+          <div className="flex items-center justify-center gap-2 sm:flex-col">
+            <DataFlowLine direction="vertical" className="h-5 sm:hidden" />
+            <DataFlowLine direction="horizontal" className="hidden w-9 sm:block" />
+            <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">replicate</span>
           </div>
 
           <Reveal delay={0.1}>
             <div className="flex h-full flex-col border border-border bg-card p-3">
-              <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-muted-foreground">
+              <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
                 Destination bucket
               </span>
               <div className="mt-2 flex items-center gap-2">
                 <DatabaseIcon className="size-4 text-muted-foreground" />
                 <span className="text-xs font-semibold text-foreground">dest-bucket</span>
               </div>
-              <p className="mt-2 truncate font-mono text-[8px] text-muted-foreground">
+              <p className="mt-2 truncate font-mono text-[9px] text-muted-foreground">
                 https://site2.rustfs.com
               </p>
-              <p className="mt-auto pt-3 font-mono text-[7px] uppercase tracking-[0.1em] text-muted-foreground">
+              <p className="mt-auto pt-3 font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
                 region us-east-1 · standard
               </p>
             </div>
@@ -790,7 +745,7 @@ function BucketMultiTargetVisual() {
 
         <div className="grid gap-3 p-3 sm:grid-cols-2">
           <div>
-            <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-muted-foreground">Options</span>
+            <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">Options</span>
             <div className="mt-2 space-y-1.5">
               {toggles.map((item, index) => (
                 <Reveal key={item.label} delay={0.12 + index * 0.05}>
@@ -816,27 +771,27 @@ function BucketMultiTargetVisual() {
           </div>
 
           <div>
-            <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-muted-foreground">Limits</span>
+            <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">Limits</span>
             <div className="mt-2 grid gap-2">
               <Reveal delay={0.2}>
                 <div className="border border-border bg-card p-2.5">
-                  <p className="font-mono text-[7px] uppercase tracking-[0.1em] text-muted-foreground">
+                  <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
                     Health check interval
                   </p>
                   <p className="mt-1 text-[12px] font-semibold text-foreground">
-                    60 <span className="font-mono text-[8px] font-normal text-muted-foreground">seconds</span>
+                    60 <span className="font-mono text-[9px] font-normal text-muted-foreground">seconds</span>
                   </p>
                 </div>
               </Reveal>
               <Reveal delay={0.28}>
                 <div className="border border-border bg-card p-2.5">
-                  <p className="font-mono text-[7px] uppercase tracking-[0.1em] text-muted-foreground">Bandwidth limit</p>
+                  <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">Bandwidth limit</p>
                   <p className="mt-1 text-[12px] font-semibold text-foreground">
-                    100 <span className="font-mono text-[8px] font-normal text-muted-foreground">GiB/s</span>
+                    100 <span className="font-mono text-[9px] font-normal text-muted-foreground">GiB/s</span>
                   </p>
                 </div>
               </Reveal>
-              <div className="flex items-center justify-between px-0.5 font-mono text-[7px] uppercase tracking-[0.12em] text-muted-foreground">
+              <div className="flex items-center justify-between px-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
                 <span>multi-target ready</span>
                 <span className="text-brand">monitor replication</span>
               </div>
@@ -863,7 +818,7 @@ function FourSiteMeshVisual() {
             <GitBranchIcon className="size-3.5 text-brand" />
             <span className="text-[11px] font-semibold text-foreground">Site Replication</span>
           </div>
-          <span className="inline-flex items-center gap-1 border border-foreground/80 bg-foreground px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.12em] text-background">
+          <span className="inline-flex items-center gap-1 border border-foreground/80 bg-foreground px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-background">
             <PlusIcon className="size-2.5" />
             add site
           </span>
@@ -872,7 +827,7 @@ function FourSiteMeshVisual() {
         <div className="grid gap-2 border-b border-border p-3 sm:grid-cols-2">
           <Reveal>
             <div className="border border-brand/50 bg-brand/5 p-3">
-              <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-muted-foreground">
+              <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
                 Replication summary
               </span>
               <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-2.5">
@@ -884,7 +839,7 @@ function FourSiteMeshVisual() {
                 ].map(([label, value]) => (
                   <div key={label}>
                     <p className="text-[12px] font-semibold text-foreground">{value}</p>
-                    <p className="font-mono text-[7px] uppercase tracking-[0.1em] text-muted-foreground">{label}</p>
+                    <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">{label}</p>
                   </div>
                 ))}
               </div>
@@ -893,7 +848,7 @@ function FourSiteMeshVisual() {
 
           <Reveal delay={0.08}>
             <div className="border border-border bg-card p-3">
-              <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-muted-foreground">
+              <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
                 Replicated scope
               </span>
               <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-2.5 sm:grid-cols-3">
@@ -907,7 +862,7 @@ function FourSiteMeshVisual() {
                 ].map(([label, value]) => (
                   <div key={label}>
                     <p className="text-[12px] font-semibold text-foreground">{value}</p>
-                    <p className="font-mono text-[7px] uppercase tracking-[0.1em] text-muted-foreground">{label}</p>
+                    <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">{label}</p>
                   </div>
                 ))}
               </div>
@@ -918,11 +873,11 @@ function FourSiteMeshVisual() {
         <div className="p-3">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-foreground">Peer Sites</span>
-            <span className="font-mono text-[7px] uppercase tracking-[0.12em] text-muted-foreground">membership · sync</span>
+            <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">membership · sync</span>
           </div>
 
           <div className="mt-2 overflow-hidden border border-border">
-            <div className="grid grid-cols-[1.15fr_1.25fr_0.6fr] gap-1 border-b border-border bg-card px-2 py-1.5 font-mono text-[7px] uppercase tracking-[0.12em] text-muted-foreground">
+            <div className="grid grid-cols-[1.15fr_1.25fr_0.6fr] gap-1 border-b border-border bg-card px-2 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
               <span>Site</span>
               <span>Endpoint</span>
               <span className="text-right">Sync</span>
@@ -944,8 +899,8 @@ function FourSiteMeshVisual() {
                       </span>
                     ) : null}
                   </div>
-                  <span className="truncate font-mono text-[8px] text-muted-foreground">{peer.endpoint}</span>
-                  <span className="justify-self-end border border-foreground/80 bg-foreground px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.1em] text-background">
+                  <span className="truncate font-mono text-[9px] text-muted-foreground">{peer.endpoint}</span>
+                  <span className="justify-self-end border border-foreground/80 bg-foreground px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-background">
                     enabled
                   </span>
                 </div>
@@ -953,7 +908,7 @@ function FourSiteMeshVisual() {
             ))}
           </div>
 
-          <div className="mt-2 flex items-center justify-between font-mono text-[7px] uppercase tracking-[0.14em] text-muted-foreground">
+          <div className="mt-2 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <Link2Icon className="size-3 text-brand" />
               full mesh · bidirectional

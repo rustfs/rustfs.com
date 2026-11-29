@@ -1,0 +1,206 @@
+.surface {
+  --wire: color-mix(in srgb, var(--muted-foreground) 53%, var(--border));
+  --flow-cycle: 3.2s;
+  --flow-state: paused;
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  min-width: 0;
+  background-color: var(--card);
+}
+.surface::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--muted-foreground) 28%, transparent) 0.8px, transparent 1px);
+  background-size: 16px 16px;
+  mask-image: radial-gradient(ellipse at center, black 15%, transparent 90%);
+}
+.surface[data-visible="true"][data-paused="false"] { --flow-state: running; }
+.caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font: 600 10px/1.4 var(--font-mono);
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+.caption::before { content: ""; width: 14px; height: 2px; background: var(--brand); }
+.toggle { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .surface[data-visible]:has([data-flow-motion]) > .toggle {
+    position: absolute;
+    z-index: 2;
+    inset-inline-end: 3px;
+    inset-block-end: 3px;
+    display: grid;
+    place-content: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted-foreground);
+  }
+  .toggle svg { width: 12px; height: 12px; }
+  .toggle:is(:hover, :focus-visible) { color: var(--brand); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .surface:not(:hover, :focus-within) > .toggle { opacity: 0; }
+}
+
+/* The packet covers the full length of its connector, including responsive branch buses. */
+.line {
+  --from-x: -100%;
+  --from-y: 0%;
+  --arrow-angle: 45deg;
+  --departure: translate(var(--from-x), var(--from-y));
+  --arrival: translate(0, 0);
+  background-color: var(--wire);
+  color: var(--brand);
+}
+.line[data-axis="vertical"] { --from-x: 0%; --from-y: -100%; --arrow-angle: 135deg; }
+.line::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 4px;
+  height: 4px;
+  border-top: 1px solid var(--wire);
+  border-right: 1px solid var(--wire);
+  transform: translate(0, 40%) rotate(var(--arrow-angle));
+}
+.line[data-reverse] {
+  --departure: translate(0, 0);
+  --arrival: translate(var(--from-x), var(--from-y));
+}
+.line[data-reverse]::after {
+  inset: 0 auto auto 0;
+  transform: translate(-25%, -40%) rotate(calc(var(--arrow-angle) + 180deg));
+}
+.line[data-bus]::after { content: none; }
+.packet { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.packet::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 4px;
+  height: 4px;
+  transform: translate(50%, 50%);
+  background: currentColor;
+}
+.pulse, .shard { position: relative; min-width: 0; }
+.pulse::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  border: 1px solid var(--brand);
+  opacity: 0;
+}
+.pulse[data-accent]::after { border-inline-start-width: 3px; }
+.shard {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background-color: var(--background);
+  font: 600 12px/1 var(--font-mono);
+  color: var(--foreground);
+}
+.shard::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background-color: var(--brand);
+  opacity: 0.16;
+}
+.shard[data-parity] {
+  border-color: color-mix(in srgb, var(--brand) 52%, var(--border));
+  color: var(--foreground);
+  background-color: color-mix(in srgb, var(--brand) 9%, var(--card));
+}
+.shard[data-parity]::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: repeating-linear-gradient(-45deg, transparent 0 3px, color-mix(in srgb, var(--brand) 55%, transparent) 3px 4px);
+}
+.ioGrid {
+  display: grid;
+  grid-template-columns: minmax(49px, 0.78fr) minmax(12px, 0.28fr) minmax(68px, 1fr) minmax(8px, 0.16fr) minmax(94px, 1.64fr);
+  align-items: center;
+  width: 100%;
+}
+.ioNode {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 9px;
+  min-height: 76px;
+  padding: 9px 3px;
+  border: 1px solid var(--wire);
+  background-color: var(--card);
+  color: var(--foreground);
+  text-align: center;
+  font: 600 clamp(10px, 2.7cqi, 11px)/1.35 var(--font-mono);
+}
+.ioNode svg { width: 19px; height: 19px; color: var(--brand); }
+.scheduler {
+  min-height: 89px;
+  border-color: var(--brand);
+  box-shadow: inset 0 2px var(--brand);
+  background: color-mix(in srgb, var(--brand) 8%, var(--card));
+}
+.scheduler small { display: block; margin-top: 3px; font-size: 9px; color: var(--muted-foreground); }
+.disks {
+  --disk-height: 30px;
+  display: grid;
+  position: relative;
+  gap: 8px;
+}
+.riser { position: absolute; left: 0; top: 50%; height: calc(50% - var(--disk-height) / 2); }
+.riser[data-reverse] { top: auto; bottom: 50%; }
+.output { display: grid; grid-template-columns: minmax(8px, 0.15fr) 1fr; align-items: center; }
+.disk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: var(--disk-height);
+  padding: 0 clamp(4px, 1.5cqi, 10px);
+  border: 1px solid var(--border);
+  background-color: var(--card);
+  color: var(--foreground);
+  font: 500 10px/1 var(--font-mono);
+  white-space: nowrap;
+}
+.disk svg { width: 13px; height: 13px; color: var(--muted-foreground); flex-shrink: 0; }
+.diskLight { flex: none; margin-inline-start: auto; height: 4px; width: 7px; background: var(--brand); opacity: .48; }
+.arrival { position: absolute; inset: 0; pointer-events: none; background: var(--brand); opacity: 0; }
+.scan { position: absolute; inset: 0; pointer-events: none; transform-origin: bottom; background: color-mix(in srgb, var(--brand) 15%, transparent); border-top: 2px solid var(--brand); }
+.verified { color: var(--muted-foreground); }
+@media (prefers-reduced-motion: no-preference) {
+  .surface[data-visible] .packet { animation: send var(--flow-cycle) linear var(--flow-delay, 0s) infinite both var(--flow-state); }
+  .surface[data-visible] .pulse::after, .surface[data-visible] .shard::after { animation: receive var(--flow-cycle) ease-out var(--flow-delay, 0s) infinite var(--flow-state); }
+  .surface[data-visible] :is(.diskLight, .signal) { animation: light var(--flow-cycle) ease-out var(--flow-delay, 0s) infinite var(--flow-state); }
+  .surface[data-visible] .arrival { animation: tint var(--flow-cycle) ease-out var(--flow-delay, 0s) infinite var(--flow-state); }
+  .surface[data-visible] .scan { animation: rebuild var(--flow-cycle) ease-in-out infinite var(--flow-state); }
+  .surface[data-visible] .verified { animation: verify var(--flow-cycle) ease-out infinite var(--flow-state); }
+}
+@keyframes send {
+  0% { opacity: 0; transform: var(--departure); }
+  4%, 19% { opacity: 1; }
+  24%, 100% { opacity: 0; transform: var(--arrival); }
+}
+@keyframes receive { 0%, 35%, 100% { opacity: 0; } 7%, 15% { opacity: .8; } }
+@keyframes light { 0%, 38%, 100% { opacity: .38; } 8%, 19% { opacity: 1; } }
+@keyframes tint { 0%, 38%, 100% { opacity: 0; } 8%, 19% { opacity: .2; } }
+@keyframes rebuild { 0%, 12% { transform: scaleY(.05); } 64%, 92% { transform: scaleY(1); } 100% { transform: scaleY(.05); } }
+@keyframes verify { 0%, 60%, 100% { opacity: 0; } 68%, 92% { opacity: 1; color: var(--foreground); } }

@@ -48,6 +48,7 @@ export default function IntegrationContributionGuide() {
                 href={DOCS_REPO_URL}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-block-hover=""
                 className="inline-flex items-center gap-2 border border-brand bg-brand px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-foreground transition-opacity hover:opacity-90"
               >
                 <GitPullRequestIcon className="size-4" aria-hidden="true" />
@@ -57,6 +58,7 @@ export default function IntegrationContributionGuide() {
                 href={INTEGRATION_DOCS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-block-hover=""
                 className="inline-flex items-center gap-2 border border-border bg-card px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:border-brand hover:text-foreground"
               >
                 <BookOpenIcon className="size-4" aria-hidden="true" />

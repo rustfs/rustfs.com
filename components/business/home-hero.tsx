@@ -3,7 +3,7 @@
 import type { GitHubMetrics } from "@/lib/github"
 import ContactUsButton from "./buttons/contact-us"
 import DownloadLink from "./buttons/download-link"
-import GlobePanel from "./globe-panel"
+import ShardSculpture from "./shard-sculpture"
 import StatsStrip from "./stats-strip"
 
 interface HomeHeroProps {
@@ -22,21 +22,24 @@ const heroButtonClassName = "!h-14 !min-h-14 w-full !px-0 !py-0 leading-none sm:
 
 export default function HomeHero({ dockerPulls, metrics }: HomeHeroProps) {
   return (
-    <section className="relative overflow-hidden pt-10 pb-16 sm:pt-20 lg:pb-20">
+    <section className="relative isolate overflow-hidden pt-8 pb-16 sm:pt-12 lg:pb-20">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[78%] bg-[linear-gradient(115deg,transparent_36%,color-mix(in_srgb,var(--brand)_5%,transparent))] [mask-image:linear-gradient(to_bottom,black_72%,transparent)]" />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-8">
-          <div className="relative z-10">
-            <p className="type-label-md mb-5 text-brand">
-              Rust-native object storage
-            </p>
-            <h1 className="type-headline-lg w-full text-primary sm:type-display-md xl:type-display-lg">
-              Storage Built for the AI Era
-            </h1>
-            <p className="type-body-md mt-6 w-full text-muted-foreground md:type-body-lg">
+        <ShardSculpture>
+          <div className="contents lg:relative lg:z-10 lg:block">
+            <div className="order-1">
+              <p className="type-label-md mb-5 text-brand">
+                Rust-native object storage
+              </p>
+              <h1 className="type-headline-lg w-full text-primary sm:type-display-md xl:type-display-lg">
+                Storage Built for the AI Era
+              </h1>
+            </div>
+            <p className="type-body-md order-5 w-full text-muted-foreground md:type-body-lg lg:mt-6">
               RustFS is AI-native object storage — open source, built in Rust, and licensed under Apache 2.0. Production-ready and S3-compatible, it is designed for modern AI workloads.
             </p>
 
-            <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 text-sm xl:grid-cols-4">
+            <dl className="order-6 grid grid-cols-2 gap-x-6 gap-y-5 text-sm lg:mt-8 xl:grid-cols-4">
               {stackItems.map((item) => (
                 <div key={item.label} className="relative pl-4">
                   <span className="absolute left-0 top-1 h-8 w-px bg-border" />
@@ -46,14 +49,12 @@ export default function HomeHero({ dockerPulls, metrics }: HomeHeroProps) {
               ))}
             </dl>
 
-            <div className="mt-9 flex flex-col gap-4 sm:flex-row">
+            <div className="order-2 grid grid-cols-2 gap-3 sm:flex sm:gap-4 lg:mt-9">
               <DownloadLink className={`${heroButtonClassName} shadow-none focus-visible:outline-[#0062FF]`} />
               <ContactUsButton className={`${heroButtonClassName} bg-muted text-foreground shadow-none hover:bg-foreground hover:text-background active:bg-foreground active:text-background focus-visible:outline-border`} />
             </div>
           </div>
-
-          <GlobePanel className="min-h-0 sm:min-h-[28rem] lg:min-h-[34rem]" />
-        </div>
+        </ShardSculpture>
 
         <StatsStrip className="mt-10" dockerPulls={dockerPulls} metrics={metrics} />
       </div>

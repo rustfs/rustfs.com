@@ -1,0 +1,123 @@
+.poster {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("/images/hero/shards-light.webp") center / contain no-repeat;
+}
+
+.poster[data-ready="true"] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+:global(.dark) .poster {
+  background-image: url("/images/hero/shards-dark.webp");
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .poster {
+    background-image: url("/images/hero/shards-opening-light.webp");
+    transition:
+      opacity 220ms ease-out,
+      visibility 0s 220ms;
+  }
+  :global(.dark) .poster {
+    background-image: url("/images/hero/shards-opening-dark.webp");
+  }
+}
+
+.stage:fullscreen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: auto;
+  padding: clamp(12px, 3vh, 40px) clamp(12px, 5vw, 80px);
+  background-color: #0b0e14;
+  background-image:
+    linear-gradient(#69809f0a 1px, transparent 1px), linear-gradient(90deg, #69809f0a 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.stage:fullscreen .composition {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  justify-content: center;
+}
+
+.stage:fullscreen .composition > :first-child {
+  display: none;
+}
+
+.stage:fullscreen figure {
+  width: min(100%, (100dvh - 80px) * 4 / 3);
+  max-width: none;
+}
+
+.figure {
+  container-type: inline-size;
+  align-self: center;
+}
+
+.toolbar {
+  position: absolute;
+  inset: 0 2% auto auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted-foreground);
+}
+@container (max-width: 26rem) {
+  .toolbar {
+    top: -12px;
+  }
+}
+.chapters,
+.actions {
+  display: flex;
+  align-items: center;
+}
+.toolbar button {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  cursor: pointer;
+}
+.chapters button {
+  width: 18px;
+}
+.chapters span {
+  width: 8px;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.45;
+}
+.chapters [aria-pressed="true"] span {
+  background: var(--brand);
+  opacity: 1;
+}
+.actions button {
+  width: 28px;
+}
+.actions svg {
+  width: 14px;
+  height: 14px;
+}
+.toolbar button:is(:hover, :focus-visible) {
+  color: var(--foreground);
+}
+.figure > button[data-on-shard]:not(:active) {
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .figure:not(:hover, :focus-within) .toolbar {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toolbar {
+    transition: opacity 160ms ease-out;
+  }
+}
