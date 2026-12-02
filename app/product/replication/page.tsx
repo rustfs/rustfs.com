@@ -58,8 +58,6 @@ const sections: FeaturePageSection[] = [
   {
     id: "bucket-replication",
     title: "Bucket Replication",
-    description:
-      "Directional bucket replication copies objects from a versioned source bucket to one or more versioned targets. Filter by prefix or tags and use separate rules to keep selected datasets aligned without linking every site.",
     items: [
       {
         title: "Sync and async modes",
@@ -84,8 +82,6 @@ const sections: FeaturePageSection[] = [
   {
     id: "site-replication",
     title: "Site Replication",
-    description:
-      "Site replication links independent RustFS deployments so buckets, object versions, delete markers, and supported IAM data stay aligned across sites. It is broader than a single bucket rule and remains asynchronous.",
     items: [
       {
         title: "Bidirectional sync between sites",
