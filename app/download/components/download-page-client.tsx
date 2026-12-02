@@ -202,8 +202,8 @@ type ServerInstallPath = {
   summary: string;
   bestFor: string;
   Icon: ComponentType<{ className?: string }>;
-  commandTitle: string;
-  command: string[];
+  commandTitle?: string;
+  command?: string[];
   chips: string[];
   actions?: {
     href: string;
@@ -211,6 +211,111 @@ type ServerInstallPath = {
     icon: ReactNode;
   }[];
 };
+
+const windowsLauncherInstallerUrl = 'https://github.com/rustfs/launcher/releases/latest/download/rustfs-launcher-windows-x86_64-latest-setup.exe';
+const windowsLauncherRepositoryUrl = 'https://github.com/rustfs/launcher';
+const windowsLauncherReleasesUrl = 'https://github.com/rustfs/launcher/releases';
+const windowsLauncherChecksumsUrl = 'https://github.com/rustfs/launcher/releases/latest/download/SHA256SUMS';
+const windowsLauncherInstallerFilename = 'rustfs-launcher-windows-x86_64-latest-setup.exe';
+
+function WindowsLauncherInstall() {
+  const steps = [
+    {
+      title: 'Download and install',
+      body: 'Run the Windows installer. It installs for the current user and does not require administrator rights.',
+    },
+    {
+      title: 'Choose a data folder',
+      body: 'Pick a local folder for object data. Create the folder first; Launcher expects it to exist.',
+    },
+    {
+      title: 'Launch RustFS',
+      body: 'Click Launch RustFS. The app stays in the system tray and can update Launcher and the bundled server.',
+    },
+  ];
+
+  return (
+    <div className="grid gap-5">
+      <ol className="grid gap-3 sm:grid-cols-3">
+        {steps.map((step, index) => (
+          <li key={step.title} className="border border-border bg-background/50 p-5">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-brand">
+              {String(index + 1).padStart(2, '0')}
+            </p>
+            <h4 className="mt-3 text-base font-semibold text-foreground">{step.title}</h4>
+            <p className="mt-2 text-sm leading-7 text-muted-foreground">{step.body}</p>
+          </li>
+        ))}
+      </ol>
+
+      <dl className="grid gap-4 border border-border bg-background/50 p-5 sm:grid-cols-3 sm:p-6">
+        <div>
+          <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">S3 API</dt>
+          <dd className="mt-2 text-sm text-foreground">http://127.0.0.1:9000</dd>
+          <dd className="mt-1 text-xs leading-5 text-muted-foreground">Listens on 0.0.0.0:9000</dd>
+        </div>
+        <div>
+          <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Web Console</dt>
+          <dd className="mt-2 text-sm text-foreground">Port 9001</dd>
+        </div>
+        <div>
+          <dt className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Default credentials</dt>
+          <dd className="mt-2 text-sm text-foreground">rustfsadmin / rustfsadmin</dd>
+        </div>
+      </dl>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <Button asChild size="lg" className="h-11 px-4 text-sm font-semibold">
+          <a
+            href={windowsLauncherInstallerUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackDownloadClick(windowsLauncherInstallerUrl, "Download for Windows", "windows_launcher")}
+          >
+            <DownloadIcon data-icon="inline-start" className="size-4" />
+            Download for Windows
+          </a>
+        </Button>
+        <Button asChild variant="outline" size="lg" className="h-11 px-4 text-sm font-semibold">
+          <a
+            href={windowsLauncherReleasesUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackDownloadClick(windowsLauncherReleasesUrl, "Releases", "windows_launcher_releases")}
+          >
+            Releases
+            <ArrowUpRightIcon data-icon="inline-end" className="size-4" />
+          </a>
+        </Button>
+        <Button asChild variant="outline" size="lg" className="h-11 px-4 text-sm font-semibold">
+          <a
+            href={windowsLauncherChecksumsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackDownloadClick(windowsLauncherChecksumsUrl, "SHA256SUMS", "windows_launcher_checksums")}
+          >
+            SHA256SUMS
+            <DownloadIcon data-icon="inline-end" className="size-4" />
+          </a>
+        </Button>
+        <Button asChild variant="outline" size="lg" className="h-11 px-4 text-sm font-semibold">
+          <a
+            href={windowsLauncherRepositoryUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackDownloadClick(windowsLauncherRepositoryUrl, "GitHub", "windows_launcher_repo")}
+          >
+            GitHub
+            <ArrowUpRightIcon data-icon="inline-end" className="size-4" />
+          </a>
+        </Button>
+      </div>
+      <p className="font-mono text-[11px] leading-5 text-muted-foreground">
+        {windowsLauncherInstallerFilename}
+      </p>
+    </div>
+  );
+}
 
 type ReleaseDownloadAsset = ReturnType<typeof findReleaseAsset>;
 
@@ -544,9 +649,6 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
   const macX86Url = release
     ? getDownloadUrlForPlatform(release, 'macos', 'x86_64')
     : null;
-  const windowsUrl = release
-    ? getDownloadUrlForPlatform(release, 'windows', 'x86_64')
-    : null;
   const fallbackUrl = release?.html_url ?? 'https://github.com/rustfs/rustfs/releases/latest';
   const paths: ServerInstallPath[] = [
     {
@@ -607,7 +709,7 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
     },
     {
       id: 'workstation',
-      label: 'macOS / Windows',
+      label: 'macOS',
       title: 'Validate from a workstation',
       summary: 'Use workstation binaries for client testing, demos, and compatibility checks outside Linux servers.',
       bestFor: 'Client validation, isolated testing',
@@ -618,12 +720,20 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
         'brew install rustfs',
         'rustfs --version',
       ],
-      chips: ['macOS', 'Windows', 'Apple Silicon'],
+      chips: ['macOS', 'Apple Silicon', 'Intel'],
       actions: [
         { href: macArmUrl ?? fallbackUrl, label: 'Apple Silicon', icon: <AppleIcon className="size-4" /> },
         { href: macX86Url ?? fallbackUrl, label: 'macOS Intel', icon: <AppleIcon className="size-4" /> },
-        { href: windowsUrl ?? fallbackUrl, label: 'Windows x86_64', icon: <WindowsIcon className="size-4" /> },
       ],
+    },
+    {
+      id: 'windows',
+      label: 'Windows',
+      title: 'Start with RustFS Launcher',
+      summary: 'RustFS Launcher is a desktop app with the RustFS server bundled inside. Download the installer, choose a local data folder, and click Launch RustFS. There is no terminal and no config file to edit.',
+      bestFor: 'Windows 10 and 11, 64-bit. Windows on ARM runs the same installer through emulation.',
+      Icon: WindowsIcon,
+      chips: ['Per-user install', 'System tray', 'In-app updates'],
     },
   ];
   const [activePathId, setActivePathId] = useState(paths[0].id);
@@ -716,13 +826,15 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
             <LinuxServerInstall release={release} />
           ) : activePath.id === 'kubernetes' ? (
             <KubernetesInstallCommands />
-          ) : (
+          ) : activePath.id === 'windows' ? (
+            <WindowsLauncherInstall />
+          ) : activePath.command && activePath.commandTitle ? (
             <CodeBlock
               title={activePath.commandTitle}
               code={activePath.command}
               className="border-brand/60 shadow-[0_0_0_1px_rgba(39,112,246,0.18),0_18px_60px_rgba(39,112,246,0.12)]"
             />
-          )}
+          ) : null}
 
           {activePath.actions ? (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -902,7 +1014,7 @@ export function ServerDownloadPage({ release }: ServerDownloadPageProps) {
               <li>
                 Please change <code className="text-foreground">RUSTFS_ACCESS_KEY</code> and{' '}
                 <code className="text-foreground">RUSTFS_SECRET_KEY</code> immediately. Do not keep the default value{' '}
-                <code className="text-foreground">rustfsadmin</code>.
+                <code className="text-foreground">rustfsadmin</code>. On Windows, change these in RustFS Launcher after launch.
               </li>
               <li>
                 For step-by-step instructions, see the{' '}
