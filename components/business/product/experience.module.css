@@ -243,13 +243,20 @@
   grid-column: 1/-1;
 }
 .page[data-kind="data"] .chapter:first-child .chapterBody,
-.page[data-kind="ops"] .chapter:last-child .chapterBody {
+.page[data-kind="ops"] .chapter:last-child .chapterBody,
+.page[data-kind="replication"] .chapterBody {
   grid-template-columns: 1fr 1fr;
   align-items: center;
   gap: clamp(1rem, 4vw, 4rem);
 }
 .page[data-kind="ops"] .chapter:last-child {
   grid-column: 1/-1;
+}
+.page[data-kind="replication"] .chapters {
+  grid-template-columns: minmax(0, 1fr);
+}
+.page[data-kind="replication"] .chapter:nth-child(even) .art {
+  order: 2;
 }
 .page:is([data-kind="protocol"], [data-kind="security"]) .guide {
   display: grid;
@@ -1256,8 +1263,12 @@
   .chapters,
   .page[data-kind="scale"] .chapter,
   .page[data-kind="data"] .chapter:first-child .chapterBody,
-  .page[data-kind="ops"] .chapter:last-child .chapterBody {
+  .page[data-kind="ops"] .chapter:last-child .chapterBody,
+  .page[data-kind="replication"] .chapterBody {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .page[data-kind="replication"] .chapter:nth-child(even) .art {
+    order: 0;
   }
   .page[data-kind="scale"] .chapter {
     gap: 1rem;
