@@ -160,7 +160,7 @@ function DockerInstallCard() {
         <CodeBlock
           code={[
             'docker pull rustfs/rc:latest',
-            'docker run --rm rustfs/rc:latest rc --help',
+            'docker run --rm rustfs/rc:latest --help',
           ]}
           title="Container CLI"
           className="mt-5"
