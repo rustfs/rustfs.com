@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 
 const title = "S3 Over RDMA | Optional one-sided RDMA data path | RustFS";
 const description =
-  "S3 HTTPS carries SigV4 authentication, authorization, object selection, and the storage result. Object bytes can move on optional one-sided RDMA transports that stay off by default.";
+  "S3 HTTPS handles SigV4 auth and object selection while optional one-sided RDMA transports (NIXL/UCX, cuObject) accelerate object byte transfers.";
 
 export const metadata: Metadata = {
   alternates: { canonical: "product/rdma/" },

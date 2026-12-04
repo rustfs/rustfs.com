@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { SITE_CONFIG } from "@/app.config";
 import { getTagListing, toTagSlug } from "@/lib/blog-tags";
 import { getBlogPosts } from "@/lib/mdx-blog";
 import BlogIndex from "../../blog-index";
@@ -28,10 +29,26 @@ export async function generateMetadata({ params }: { params: Promise<{ tag: stri
   const postCount = posts.filter((post) => post.tags.some((postTag) => postTag.toLowerCase() === label.toLowerCase())).length;
   const listing = getTagListing(label, postCount);
 
+  const url = `${SITE_CONFIG.primaryDomain}/blog/tag/${tag}/`;
+
   return {
     title: `${listing.h1} | RustFS Blog`,
     description: listing.overview,
-    alternates: { canonical: `/blog/tag/${tag}/` },
+    alternates: { canonical: url },
+    openGraph: {
+      title: `${listing.h1} | RustFS Blog`,
+      description: listing.overview,
+      type: "website",
+      url,
+      images: [
+        {
+          url: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`,
+          width: 1200,
+          height: 630,
+          alt: "RustFS — High-Performance S3 Object Storage",
+        },
+      ],
+    },
     robots: listing.indexable
       ? { index: true, follow: true }
       : {

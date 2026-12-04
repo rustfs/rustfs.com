@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   const seoImage = resolveSeoImage(post.image);
 
   return {
-    title: `${post.title} | RustFS Blog`,
+    title: post.title.length > 55 ? post.title : `${post.title} | RustFS Blog`,
     description: post.description,
     alternates: {
       canonical: url,
@@ -171,24 +171,51 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             dangerouslySetInnerHTML={{
               __html: JSON.stringify({
                 "@context": "https://schema.org",
-                "@type": "BlogPosting",
-                headline: post.title,
-                description: post.description,
-                image: resolveSeoImage(post.image),
-                datePublished: post.date,
-                dateModified: post.date,
-                publisher: {
-                  "@type": "Organization",
-                  name: "RustFS",
-                  logo: {
-                    "@type": "ImageObject",
-                    url: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.logoPath}`
+                "@graph": [
+                  {
+                    "@type": "BlogPosting",
+                    headline: post.title,
+                    description: post.description,
+                    image: resolveSeoImage(post.image),
+                    datePublished: post.date,
+                    dateModified: post.date,
+                    publisher: {
+                      "@type": "Organization",
+                      name: "RustFS",
+                      logo: {
+                        "@type": "ImageObject",
+                        url: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.logoPath}`
+                      }
+                    },
+                    mainEntityOfPage: {
+                      "@type": "WebPage",
+                      "@id": `${SITE_CONFIG.primaryDomain}/blog/${post.slug}/`
+                    }
+                  },
+                  {
+                    "@type": "BreadcrumbList",
+                    itemListElement: [
+                      {
+                        "@type": "ListItem",
+                        position: 1,
+                        name: "Home",
+                        item: `${SITE_CONFIG.primaryDomain}/`
+                      },
+                      {
+                        "@type": "ListItem",
+                        position: 2,
+                        name: "Blog",
+                        item: `${SITE_CONFIG.primaryDomain}/blog/`
+                      },
+                      {
+                        "@type": "ListItem",
+                        position: 3,
+                        name: post.title,
+                        item: `${SITE_CONFIG.primaryDomain}/blog/${post.slug}/`
+                      }
+                    ]
                   }
-                },
-                mainEntityOfPage: {
-                  "@type": "WebPage",
-                  "@id": `${SITE_CONFIG.primaryDomain}/blog/${post.slug}/`
-                }
+                ]
               })
             }}
           />
