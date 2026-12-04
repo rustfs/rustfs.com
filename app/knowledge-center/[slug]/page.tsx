@@ -9,6 +9,18 @@ import {
   type KnowledgeArticleMeta,
 } from "@/lib/mdx-knowledge";
 
+const DEFAULT_OG_IMAGE_URL = `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`;
+
+function resolveSeoImage(image?: string): string {
+  if (!image || image.trim().endsWith(".svg") || !shouldShowImage(image)) {
+    return DEFAULT_OG_IMAGE_URL;
+  }
+  if (/^https?:\/\//i.test(image)) {
+    return image;
+  }
+  return `${SITE_CONFIG.primaryDomain}${image.startsWith("/") ? image : `/${image}`}`;
+}
+
 type KnowledgeArticlePageProps = {
   params: Promise<{
     slug: string;
@@ -32,6 +44,7 @@ export async function generateMetadata({ params }: KnowledgeArticlePageProps): P
   }
 
   const url = `${SITE_CONFIG.primaryDomain}/knowledge-center/${article.slug}/`;
+  const seoImage = resolveSeoImage(article.image);
 
   return {
     title: `${article.title} | RustFS Knowledge Center`,
@@ -46,13 +59,13 @@ export async function generateMetadata({ params }: KnowledgeArticlePageProps): P
       url,
       publishedTime: article.date,
       tags: article.tags,
-      images: shouldShowImage(article.image) ? [{ url: article.image!, alt: article.title }] : undefined,
+      images: [{ url: seoImage, alt: article.title }],
     },
     twitter: {
       card: "summary_large_image",
       title: article.title,
       description: article.description,
-      images: shouldShowImage(article.image) ? [article.image!] : undefined,
+      images: [seoImage],
     },
   };
 }
@@ -73,7 +86,7 @@ export default async function KnowledgeArticlePage({ params }: KnowledgeArticleP
         <header className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
           <div className="pt-8">
             <Link
-              href="/knowledge-center"
+              href="/knowledge-center/"
               className="inline-flex text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground hover:text-foreground"
             >
               ← Knowledge Center
@@ -103,7 +116,7 @@ export default async function KnowledgeArticlePage({ params }: KnowledgeArticleP
               <div className="mt-12 overflow-hidden border border-border bg-card">
                 <img
                   src={article.image}
-                  alt=""
+                  alt={article.title}
                   className="aspect-[16/7] w-full object-cover"
                   loading="lazy"
                 />
@@ -156,7 +169,7 @@ export default async function KnowledgeArticlePage({ params }: KnowledgeArticleP
                     Put it into practice
                   </div>
                   <Link
-                    href="/erasure-code-calculator"
+                    href="/erasure-code-calculator/"
                     className="group block border-b border-border px-5 py-5 last:border-b-0 hover:bg-muted/35"
                   >
                     <h2 className="text-base font-semibold leading-tight text-foreground">
@@ -184,7 +197,7 @@ export default async function KnowledgeArticlePage({ params }: KnowledgeArticleP
                 "@type": "Article",
                 headline: article.title,
                 description: article.description,
-                image: shouldShowImage(article.image) ? article.image : undefined,
+                image: resolveSeoImage(article.image),
                 datePublished: article.date,
                 dateModified: article.date,
                 publisher: {
@@ -192,7 +205,7 @@ export default async function KnowledgeArticlePage({ params }: KnowledgeArticleP
                   name: "RustFS",
                   logo: {
                     "@type": "ImageObject",
-                    url: "https://rustfs.com/images/rustfs-logo.png"
+                    url: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.logoPath}`
                   }
                 },
                 mainEntityOfPage: {

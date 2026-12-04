@@ -54,7 +54,7 @@ function FeaturedArticle({ article }: { article: KnowledgeArticleMeta }) {
           <div className="relative min-h-64 overflow-hidden border-b border-border bg-muted/30 lg:min-h-96 lg:border-r lg:border-b-0">
             <img
               src={article.image}
-              alt=""
+              alt={article.title}
               className="absolute inset-0 size-full object-contain transition duration-300 group-hover:scale-[1.02]"
               loading="eager"
             />
@@ -96,7 +96,7 @@ function ArticleGrid({ articles }: { articles: KnowledgeArticleMeta[] }) {
             <div className="relative aspect-[16/10] overflow-hidden border-b border-border bg-background">
               <img
                 src={article.image}
-                alt=""
+                alt={article.title}
                 className="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-[1.03]"
                 loading="lazy"
               />

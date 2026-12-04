@@ -1,3 +1,4 @@
+import { SITE_CONFIG } from "@/app.config";
 import ContactUsButton from "@/components/business/buttons/contact-us";
 import DownloadLink from "@/components/business/buttons/download-link";
 import { Badge } from "@/components/ui/badge";
@@ -9,8 +10,22 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   alternates: { canonical: "pricing/" },
-  title: "Pricing | RustFS",
+  title: "Pricing & Enterprise Support | RustFS",
   description: "RustFS is Apache 2.0 open-source object storage. Contact the RustFS team for enterprise support, migration, and deployment planning.",
+  openGraph: {
+    title: "Pricing & Enterprise Support | RustFS",
+    description: "RustFS is Apache 2.0 open-source object storage. Contact the RustFS team for enterprise support, migration, and deployment planning.",
+    type: "website",
+    url: `${SITE_CONFIG.primaryDomain}/pricing/`,
+    images: [
+      {
+        url: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`,
+        width: 1200,
+        height: 630,
+        alt: "RustFS — High-Performance S3 Object Storage",
+      },
+    ],
+  },
 };
 
 function PricingCard({

@@ -1,3 +1,6 @@
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
 # Immutable, content-hashed build assets: skip revalidation round trips.
 # Without this, Workers Assets defaults to `max-age=0, must-revalidate`, so
 # every revisit pays a full (and on cross-border routes, jittery) RTT per

@@ -59,14 +59,29 @@ const URL_SOURCE_MAP = {
 
 function urlToSourcePath(url) {
   if (URL_SOURCE_MAP[url]) return URL_SOURCE_MAP[url];
-  if (url.startsWith('/blog/') && url !== '/blog/' && !url.startsWith('/blog/tag/')) {
+  if (url.startsWith('/blog/tag/')) {
+    return ['app/blog/tag/[tag]/page.tsx', 'content/blog'];
+  }
+  if (url.startsWith('/blog/') && url !== '/blog/') {
     const slug = url.replace('/blog/', '').replace(/\/$/, '');
     // Blog dirs are content/blog/<date>-<slug>/index.mdx
-    const matchingDirs = fs.readdirSync('content/blog').filter(d => d.endsWith(slug));
+    const matchingDirs = fs.existsSync('content/blog')
+      ? fs.readdirSync('content/blog').filter(d => d.endsWith(slug))
+      : [];
     if (matchingDirs.length > 0) {
       return [`content/blog/${matchingDirs[0]}/index.mdx`];
     }
-    return [`content/blog/${slug}/index.mdx`];
+    return [`content/blog/${slug}/index.mdx`, `app${url}page.tsx`];
+  }
+  if (url.startsWith('/knowledge-center/') && url !== '/knowledge-center/') {
+    const slug = url.replace('/knowledge-center/', '').replace(/\/$/, '');
+    const matchingDirs = fs.existsSync('content/knowledge-center')
+      ? fs.readdirSync('content/knowledge-center').filter(d => d.endsWith(slug))
+      : [];
+    if (matchingDirs.length > 0) {
+      return [`content/knowledge-center/${matchingDirs[0]}/index.mdx`];
+    }
+    return [`content/knowledge-center/${slug}/index.mdx`];
   }
   if (url.startsWith('/product/')) {
     return [`app${url}page.tsx`];
@@ -76,13 +91,15 @@ function urlToSourcePath(url) {
 
 function getLastMod(url) {
   const sourcePaths = urlToSourcePath(url);
-  let latestDate = null;
+  let latestTimestamp = null;
   for (const src of sourcePaths) {
     if (!fs.existsSync(src)) continue;
-    const date = getGitLastMod(src);
-    if (!latestDate || date > latestDate) latestDate = date;
+    const parsed = Date.parse(getGitLastMod(src));
+    if (!Number.isNaN(parsed) && (latestTimestamp === null || parsed > latestTimestamp)) {
+      latestTimestamp = parsed;
+    }
   }
-  return latestDate || new Date().toISOString();
+  return new Date(latestTimestamp ?? Date.now()).toISOString();
 }
 
 // Scan directory and generate URL list
