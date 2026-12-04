@@ -1,3 +1,4 @@
+import { SITE_CONFIG } from '@/app.config'
 import ContactForm from '@/components/business/contact-form'
 import type { Metadata } from 'next'
 
@@ -10,6 +11,15 @@ export const metadata: Metadata = {
     description: 'Get in touch with the RustFS team. Contact us for questions, support, or partnership opportunities.',
     type: "website",
     locale: 'en_US',
+    url: `${SITE_CONFIG.primaryDomain}/contact-us/`,
+    images: [
+      {
+        url: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`,
+        width: 1200,
+        height: 630,
+        alt: "RustFS — High-Performance S3 Object Storage",
+      },
+    ],
   },
 }
 

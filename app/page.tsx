@@ -17,7 +17,14 @@ const HOME_DESCRIPTION = "RustFS is an open-source, Apache 2.0-licensed distribu
 const OG_IMAGE_URL = `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`;
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/" },
+  alternates: {
+    canonical: "/",
+    languages: {
+      "en-US": `${SITE_CONFIG.primaryDomain}/`,
+      "zh-CN": `${SITE_CONFIG.secondaryDomain}/`,
+      "x-default": `${SITE_CONFIG.primaryDomain}/`,
+    },
+  },
   title: HOME_TITLE,
   description: HOME_DESCRIPTION,
   openGraph: {
@@ -38,8 +45,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    site: "@rustfs",
-    creator: "@rustfs",
+    site: SITE_CONFIG.twitterHandle,
+    creator: SITE_CONFIG.twitterHandle,
     title: HOME_TITLE,
     description: HOME_DESCRIPTION,
     images: [OG_IMAGE_URL],
@@ -73,14 +80,14 @@ export default async function HomePage() {
             "@context": "https://schema.org",
             "@type": "Organization",
             name: "RustFS",
-            url: "https://rustfs.com",
-            logo: "https://rustfs.com/images/rustfs-logo.png",
+            url: `${SITE_CONFIG.primaryDomain}/`,
+            logo: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.logoPath}`,
             description: "RustFS is an open-source, Apache 2.0-licensed distributed object storage system built in Rust.",
             foundingDate: "2024",
             sameAs: [
               "https://github.com/rustfs/rustfs",
               "https://x.com/rustfsofficial",
-              "https://discord.gg/rustfs"
+              SITE_CONFIG.discordUrl
             ],
             contactPoint: {
               "@type": "ContactPoint",

@@ -4,6 +4,9 @@ export const SITE_CONFIG = {
   secondaryDomain: 'https://rustfs.com.cn',
   docsDomain: 'https://docs.rustfs.com',
   ogImagePath: '/images/og/rustfs-og.png',
+  logoPath: '/android-chrome-512x512.png',
+  twitterHandle: '@rustfsofficial',
+  discordUrl: 'https://discord.gg/NcKBCEJp6P',
 } as const
 
 // Site meta information

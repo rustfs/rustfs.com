@@ -60,7 +60,7 @@ export default function AppFooter() {
             <p>&copy; {new Date().getFullYear()} RustFS. All rights reserved.</p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <CookieSettingsButton className="transition-colors hover:text-foreground" />
-              <a href="/cookie-policy" className="transition-colors hover:text-foreground">
+              <a href="/cookie-policy/" className="transition-colors hover:text-foreground">
                 Cookie Policy
               </a>
               <LinkTwitter size="size-4" className="group inline-flex" />

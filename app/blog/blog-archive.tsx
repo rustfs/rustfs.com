@@ -118,7 +118,7 @@ function ArchiveRow({ post }: { post: BlogPostMeta }) {
         <div className="relative hidden aspect-[4/3] overflow-hidden border border-border bg-background md:block">
           <img
             src={post.image}
-            alt=""
+            alt={post.title}
             className="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-[1.03]"
             loading="lazy"
           />

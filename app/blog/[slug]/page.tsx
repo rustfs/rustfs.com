@@ -7,6 +7,17 @@ import { getBlogPost, getBlogPosts, type BlogPostMeta } from "@/lib/mdx-blog";
 
 const HISTORICAL_MINIO_MIGRATION_SLUG = "binary-replacement-a-simple-way-to-migrate-from-minio-to-rustfs";
 const EVERGREEN_MINIO_MIGRATION_PATH = "/blog/migrating-from-minio-to-rustfs-a-technical-guide/";
+const DEFAULT_OG_IMAGE_URL = `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`;
+
+function resolveSeoImage(image?: string): string {
+  if (!image || image.trim().endsWith(".svg") || !shouldShowImage(image)) {
+    return DEFAULT_OG_IMAGE_URL;
+  }
+  if (/^https?:\/\//i.test(image)) {
+    return image;
+  }
+  return `${SITE_CONFIG.primaryDomain}${image.startsWith("/") ? image : `/${image}`}`;
+}
 
 type BlogPostPageProps = {
   params: Promise<{
@@ -31,6 +42,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   }
 
   const url = `${SITE_CONFIG.primaryDomain}/blog/${post.slug}/`;
+  const seoImage = resolveSeoImage(post.image);
 
   return {
     title: `${post.title} | RustFS Blog`,
@@ -45,13 +57,13 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
       url,
       publishedTime: post.date,
       tags: post.tags,
-      images: shouldShowImage(post.image) ? [{ url: post.image!, alt: post.title }] : undefined,
+      images: [{ url: seoImage, alt: post.title }],
     },
     twitter: {
       card: "summary_large_image",
       title: post.title,
       description: post.description,
-      images: shouldShowImage(post.image) ? [post.image!] : undefined,
+      images: [seoImage],
     },
   };
 }
@@ -72,7 +84,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         <header className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
           <div className="pt-8">
             <Link
-              href="/blog"
+              href="/blog/"
               className="inline-flex text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground hover:text-foreground"
             >
               ← All posts
@@ -103,7 +115,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               <div className="mt-12 overflow-hidden border border-border bg-card">
                 <img
                   src={post.image}
-                  alt=""
+                  alt={post.title}
                   className="aspect-[16/7] w-full object-cover"
                   loading="lazy"
                 />
@@ -162,7 +174,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 "@type": "BlogPosting",
                 headline: post.title,
                 description: post.description,
-                image: shouldShowImage(post.image) ? post.image : undefined,
+                image: resolveSeoImage(post.image),
                 datePublished: post.date,
                 dateModified: post.date,
                 publisher: {
@@ -170,7 +182,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   name: "RustFS",
                   logo: {
                     "@type": "ImageObject",
-                    url: "https://rustfs.com/images/rustfs-logo.png"
+                    url: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.logoPath}`
                   }
                 },
                 mainEntityOfPage: {

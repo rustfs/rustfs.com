@@ -1,3 +1,4 @@
+import { SITE_CONFIG } from '@/app.config';
 import DownloadPageClient from './components/download-page-client';
 import type { Metadata } from 'next';
 
@@ -11,6 +12,15 @@ export const metadata: Metadata = {
     description: 'Download RustFS Server and native CLI (rc). Install seamlessly on Linux, macOS, Windows, and NixOS using pre-built binaries, Docker images, or Kubernetes.',
     type: "website",
     locale: 'en_US',
+    url: `${SITE_CONFIG.primaryDomain}/download/`,
+    images: [
+      {
+        url: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`,
+        width: 1200,
+        height: 630,
+        alt: "RustFS — High-Performance S3 Object Storage",
+      },
+    ],
   },
 };
 

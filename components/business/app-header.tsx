@@ -168,17 +168,17 @@ export default function AppHeader() {
   const navs = [
     {
       label: 'Integration',
-      url: '/integration',
+      url: '/integration/',
       classes: '',
     },
     {
       label: 'Download',
-      url: `/download`,
+      url: `/download/`,
       classes: '',
     },
     {
       label: 'Pricing',
-      url: '/pricing',
+      url: '/pricing/',
       classes: '',
     },
     {

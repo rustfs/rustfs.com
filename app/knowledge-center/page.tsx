@@ -13,6 +13,14 @@ export const metadata: Metadata = {
     description: "Object storage and RustFS concepts explained from first principles.",
     type: "website",
     url: `${SITE_CONFIG.primaryDomain}/knowledge-center/`,
+    images: [
+      {
+        url: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`,
+        width: 1200,
+        height: 630,
+        alt: "RustFS — High-Performance S3 Object Storage",
+      },
+    ],
   },
 };
 

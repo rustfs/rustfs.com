@@ -60,15 +60,14 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "RustFS",
     locale: "en_US",
-    url: `${SITE_CONFIG.primaryDomain}/`,
     title: SITE_METADATA.title,
     description: SITE_METADATA.description,
     images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    site: "@rustfs",
-    creator: "@rustfs",
+    site: SITE_CONFIG.twitterHandle,
+    creator: SITE_CONFIG.twitterHandle,
     images: [OG_IMAGE_URL],
   },
 };
@@ -102,10 +101,6 @@ export default async function RootLayout({
           href="/favicon-16x16.png"
         />
         <link rel="manifest" href="/site.webmanifest" />
-        {/* hreflang configuration */}
-        <link rel="alternate" hrefLang="zh-CN" href={SITE_CONFIG.secondaryDomain} />
-        <link rel="alternate" hrefLang="en-US" href={SITE_CONFIG.primaryDomain} />
-        <link rel="alternate" hrefLang="x-default" href={SITE_CONFIG.primaryDomain} />
       </head>
       <body
         className={`${archivo.variable} ${geistSans.variable} ${geistMono.variable} flex h-full flex-col overflow-x-clip antialiased`}

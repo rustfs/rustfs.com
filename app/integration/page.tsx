@@ -31,11 +31,20 @@ export const metadata: Metadata = {
     url: `${SITE_CONFIG.primaryDomain}/integration/`,
     siteName: "RustFS",
     type: "website",
+    images: [
+      {
+        url: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`,
+        width: 1200,
+        height: 630,
+        alt: "RustFS — High-Performance S3 Object Storage",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "RustFS Integration Directory",
     description: "Browse integration documentation by category with hash-shareable tabs.",
+    images: [`${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`],
   },
 };
 
@@ -62,7 +71,9 @@ export default function IntegrationPage() {
           "@type": "ListItem",
           position: categoryIndex * 100 + projectIndex + 1,
           name: `${category.label}: ${project.name}`,
-          url: project.docsUrl,
+          url: /^https?:\/\//i.test(project.docsUrl)
+            ? project.docsUrl
+            : `${SITE_CONFIG.primaryDomain}${project.docsUrl.endsWith("/") ? project.docsUrl : `${project.docsUrl}/`}`,
         })),
       ),
     },
