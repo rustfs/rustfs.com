@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" role="img" aria-labelledby="svg2-title svg2-desc">
+  <title id="svg2-title">AI workload I/O profiles under HTTP/TCP versus S3 Over RDMA</title>
+  <desc id="svg2-desc">Four-column technical matrix comparing object size, access pattern, HTTP/TCP bottleneck, and S3 Over RDMA mechanism across checkpointing, model weight cold-starts, multimodal dataloading, and KV Cache offloading.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    </style>
+  </defs>
+
+  <!-- Canvas background & outer hairline frame -->
+  <rect x="0" y="0" width="1200" height="620" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="619" fill="none" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="40" y="34" class="mono" font-size="11" font-weight="600" letter-spacing="1" fill="#5A616D">WORKLOAD MATRIX · AI STORAGE ACCESS PROFILES</text>
+  <text x="40" y="61" class="sans" font-size="22" font-weight="700" fill="#0B0E14">Four AI workloads reshaped by S3 Over RDMA</text>
+  <line x1="40" y1="78" x2="1160" y2="78" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- ===================================================================== -->
+  <!-- MATRIX GRID: x=40..1160 (Label: 40..208 [168], 4 Cols: 238 each)      -->
+  <!-- ===================================================================== -->
+
+  <!-- Row fills -->
+  <!-- Header row: y=96..168 (h=72) -->
+  <rect x="40" y="96" width="1120" height="72" fill="#F4F6F9"/>
+  <rect x="40" y="96" width="168" height="3" fill="#0B0E14"/>
+  <rect x="208" y="96" width="952" height="3" fill="#0062FF"/>
+
+  <!-- Row 1 (Object size): y=168..252 (h=84) -->
+  <rect x="40" y="168" width="1120" height="84" fill="#FFFFFF"/>
+
+  <!-- Row 2 (Access pattern): y=252..344 (h=92) -->
+  <rect x="40" y="252" width="1120" height="92" fill="#F4F6F9"/>
+
+  <!-- Row 3 (HTTP/TCP bottleneck): y=344..450 (h=106) -->
+  <rect x="40" y="344" width="1120" height="106" fill="#FFFFFF"/>
+
+  <!-- Row 4 (S3 Over RDMA mechanism): y=450..568 (h=118) -->
+  <rect x="40" y="450" width="168" height="118" fill="#FFF3EC"/>
+  <rect x="40" y="450" width="4" height="118" fill="#FF5E14"/>
+  <rect x="208" y="450" width="952" height="118" fill="#EFF4FF"/>
+
+  <!-- Outer border and internal grid hairlines -->
+  <rect x="40" y="96" width="1120" height="472" fill="none" stroke="#C4C9D2" stroke-width="1"/>
+  <!-- Horizontal dividers -->
+  <line x1="40" y1="168" x2="1160" y2="168" stroke="#C4C9D2" stroke-width="1"/>
+  <line x1="40" y1="252" x2="1160" y2="252" stroke="#DCE0E6" stroke-width="1"/>
+  <line x1="40" y1="344" x2="1160" y2="344" stroke="#DCE0E6" stroke-width="1"/>
+  <line x1="40" y1="450" x2="1160" y2="450" stroke="#0062FF" stroke-width="1"/>
+  <!-- Vertical dividers -->
+  <line x1="208" y1="96" x2="208" y2="568" stroke="#C4C9D2" stroke-width="1"/>
+  <line x1="446" y1="96" x2="446" y2="568" stroke="#DCE0E6" stroke-width="1"/>
+  <line x1="684" y1="96" x2="684" y2="568" stroke="#DCE0E6" stroke-width="1"/>
+  <line x1="922" y1="96" x2="922" y2="568" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- ================= HEADER ROW TEXT ================= -->
+  <text x="56" y="138" class="mono" font-size="10.5" font-weight="700" letter-spacing="1" fill="#5A616D">DIMENSION</text>
+
+  <text x="224" y="124" class="mono" font-size="10" font-weight="700" letter-spacing="0.9" fill="#014FDD">01 · TRAINING</text>
+  <text x="224" y="149" class="sans" font-size="15.5" font-weight="700" fill="#0B0E14">Checkpointing</text>
+
+  <text x="462" y="124" class="mono" font-size="10" font-weight="700" letter-spacing="0.9" fill="#014FDD">02 · SERVING COLD START</text>
+  <text x="462" y="149" class="sans" font-size="15.5" font-weight="700" fill="#0B0E14">Weight cold-start</text>
+
+  <text x="700" y="124" class="mono" font-size="10" font-weight="700" letter-spacing="0.9" fill="#014FDD">03 · EPOCH INGEST</text>
+  <text x="700" y="149" class="sans" font-size="15.5" font-weight="700" fill="#0B0E14">Multimodal dataloading</text>
+
+  <text x="938" y="124" class="mono" font-size="10" font-weight="700" letter-spacing="0.9" fill="#014FDD">04 · LLM INFERENCE</text>
+  <text x="938" y="149" class="sans" font-size="15.5" font-weight="700" fill="#0B0E14">KV Cache offload</text>
+
+  <!-- ================= ROW 1: OBJECT SIZE ================= -->
+  <text x="56" y="206" class="mono" font-size="10.5" font-weight="700" letter-spacing="0.9" fill="#0B0E14">OBJECT SIZE</text>
+  <text x="56" y="225" class="sans" font-size="11.5" fill="#5A616D">Typical shard payload</text>
+
+  <text x="224" y="198" class="mono" font-size="13" font-weight="700" fill="#0B0E14">64 MiB – 4 GiB+</text>
+  <text x="224" y="219" class="sans" font-size="12" fill="#424853">Sharded optimizer and</text>
+  <text x="224" y="236" class="sans" font-size="12" fill="#424853">model state per rank</text>
+
+  <text x="462" y="198" class="mono" font-size="13" font-weight="700" fill="#0B0E14">128 MiB – 5 GiB</text>
+  <text x="462" y="219" class="sans" font-size="12" fill="#424853">Safetensors weight shards</text>
+  <text x="462" y="236" class="sans" font-size="12" fill="#424853">(140–640 GiB per model)</text>
+
+  <text x="700" y="198" class="mono" font-size="13" font-weight="700" fill="#0B0E14">16 MiB – 256 MiB</text>
+  <text x="700" y="219" class="sans" font-size="12" fill="#424853">WebDataset .tar, Parquet</text>
+  <text x="700" y="236" class="sans" font-size="12" fill="#424853">row groups, video chunks</text>
+
+  <text x="938" y="198" class="mono" font-size="13" font-weight="700" fill="#0B0E14">4 MiB – 64 MiB</text>
+  <text x="938" y="219" class="sans" font-size="12" fill="#424853">Prefix KV Cache blocks</text>
+  <text x="938" y="236" class="sans" font-size="12" fill="#424853">per layer or context span</text>
+
+  <!-- ================= ROW 2: ACCESS PATTERN ================= -->
+  <text x="56" y="293" class="mono" font-size="10.5" font-weight="700" letter-spacing="0.9" fill="#0B0E14">ACCESS PATTERN</text>
+  <text x="56" y="312" class="sans" font-size="11.5" fill="#5A616D">Direction &amp; cadence</text>
+
+  <text x="224" y="276" class="mono" font-size="10" font-weight="700" letter-spacing="0.8" fill="#014FDD">BURST WRITE / RECOVERY READ</text>
+  <text x="224" y="296" class="sans" font-size="12" fill="#424853">All-rank collective flush</text>
+  <text x="224" y="313" class="sans" font-size="12" fill="#424853">at checkpoint barriers;</text>
+  <text x="224" y="330" class="sans" font-size="12" fill="#424853">full restore after failure</text>
+
+  <text x="462" y="276" class="mono" font-size="10" font-weight="700" letter-spacing="0.8" fill="#014FDD">ELASTIC READ BURST</text>
+  <text x="462" y="296" class="sans" font-size="12" fill="#424853">Autoscaled GPU pods pull</text>
+  <text x="462" y="313" class="sans" font-size="12" fill="#424853">entire weight set once</text>
+  <text x="462" y="330" class="sans" font-size="12" fill="#424853">on replica cold start</text>
+
+  <text x="700" y="276" class="mono" font-size="10" font-weight="700" letter-spacing="0.8" fill="#014FDD">SUSTAINED STREAM READ</text>
+  <text x="700" y="296" class="sans" font-size="12" fill="#424853">Continuous sequential</text>
+  <text x="700" y="313" class="sans" font-size="12" fill="#424853">shard prefetch across</text>
+  <text x="700" y="330" class="sans" font-size="12" fill="#424853">every training epoch</text>
+
+  <text x="938" y="276" class="mono" font-size="10" font-weight="700" letter-spacing="0.8" fill="#014FDD">MIXED PUT / LATENCY GET</text>
+  <text x="938" y="296" class="sans" font-size="12" fill="#424853">Prefill pool writes prefix</text>
+  <text x="938" y="313" class="sans" font-size="12" fill="#424853">blocks; subsequent turns</text>
+  <text x="938" y="330" class="sans" font-size="12" fill="#424853">read inside TTFT budget</text>
+
+  <!-- ================= ROW 3: HTTP/TCP BOTTLENECK ================= -->
+  <text x="56" y="391" class="mono" font-size="10.5" font-weight="700" letter-spacing="0.9" fill="#0B0E14">HTTP/TCP LIMIT</text>
+  <text x="56" y="410" class="sans" font-size="11.5" fill="#5A616D">Why standard S3 stalls</text>
+
+  <text x="224" y="372" class="sans" font-size="12" fill="#424853">TCP incast drops and TLS</text>
+  <text x="224" y="390" class="sans" font-size="12" fill="#424853">CPU overhead stretch the</text>
+  <text x="224" y="408" class="sans" font-size="12" fill="#424853">slowest rank P99, idling</text>
+  <text x="224" y="426" class="sans" font-size="12" fill="#424853">all GPUs at the barrier.</text>
+
+  <text x="462" y="372" class="sans" font-size="12" fill="#424853">CPU-bound HTTP pulls cap</text>
+  <text x="462" y="390" class="sans" font-size="12" fill="#424853">node ingest at a few GiB/s;</text>
+  <text x="462" y="408" class="sans" font-size="12" fill="#424853">minute-scale starts force</text>
+  <text x="462" y="426" class="sans" font-size="12" fill="#424853">warm GPU overprovisioning.</text>
+
+  <text x="700" y="372" class="sans" font-size="12" fill="#424853">Kernel socket copies and</text>
+  <text x="700" y="390" class="sans" font-size="12" fill="#424853">TLS framing burn host CPU</text>
+  <text x="700" y="408" class="sans" font-size="12" fill="#424853">cores needed for decoding</text>
+  <text x="700" y="426" class="sans" font-size="12" fill="#424853">and data augmentation.</text>
+
+  <text x="938" y="372" class="sans" font-size="12" fill="#424853">Socket-stack latency and</text>
+  <text x="938" y="390" class="sans" font-size="12" fill="#424853">long P99 tails violate</text>
+  <text x="938" y="408" class="sans" font-size="12" fill="#424853">interactive time-to-first-</text>
+  <text x="938" y="426" class="sans" font-size="12" fill="#424853">token (TTFT) latency goals.</text>
+
+  <!-- ================= ROW 4: S3 OVER RDMA MECHANISM ================= -->
+  <text x="56" y="502" class="mono" font-size="10.5" font-weight="700" letter-spacing="0.9" fill="#B33A10">S3 OVER RDMA</text>
+  <text x="56" y="521" class="sans" font-size="11.5" fill="#424853">Mechanism &amp; payoff</text>
+
+  <text x="224" y="474" class="mono" font-size="10" font-weight="700" letter-spacing="0.8" fill="#014FDD">ONE-SIDED PUT / GET</text>
+  <text x="224" y="495" class="sans" font-size="12" fill="#0B0E14">Server RDMA READ pulls</text>
+  <text x="224" y="512" class="sans" font-size="12" fill="#0B0E14">registered shard buffers;</text>
+  <text x="224" y="529" class="sans" font-size="12" fill="#0B0E14">cuts P99 tail at barriers</text>
+  <text x="224" y="546" class="sans" font-size="12" fill="#0B0E14">and removes POSIX scratch.</text>
+
+  <text x="462" y="474" class="mono" font-size="10" font-weight="700" letter-spacing="0.8" fill="#014FDD">CUOBJECT / NIXL WRITE</text>
+  <text x="462" y="495" class="sans" font-size="12" fill="#0B0E14">Server RDMA WRITE lands</text>
+  <text x="462" y="512" class="sans" font-size="12" fill="#0B0E14">safetensors straight into</text>
+  <text x="462" y="529" class="sans" font-size="12" fill="#0B0E14">GPU or pinned host RAM</text>
+  <text x="462" y="546" class="sans" font-size="12" fill="#0B0E14">without local NVMe images.</text>
+
+  <text x="700" y="474" class="mono" font-size="10" font-weight="700" letter-spacing="0.8" fill="#014FDD">CPU-OFFLOADED INGEST</text>
+  <text x="700" y="495" class="sans" font-size="12" fill="#0B0E14">NIC DMA bypasses kernel</text>
+  <text x="700" y="512" class="sans" font-size="12" fill="#0B0E14">sockets, keeping CPU cores</text>
+  <text x="700" y="529" class="sans" font-size="12" fill="#0B0E14">free for media decode</text>
+  <text x="700" y="546" class="sans" font-size="12" fill="#0B0E14">directly from S3 buckets.</text>
+
+  <text x="938" y="474" class="mono" font-size="10" font-weight="700" letter-spacing="0.8" fill="#014FDD">TIER-3 CONTEXT POOL</text>
+  <text x="938" y="495" class="sans" font-size="12" fill="#0B0E14">One-sided RDMA cuts</text>
+  <text x="938" y="512" class="sans" font-size="12" fill="#0B0E14">mid-size block P99 latency,</text>
+  <text x="938" y="529" class="sans" font-size="12" fill="#0B0E14">making shared S3 viable for</text>
+  <text x="938" y="546" class="sans" font-size="12" fill="#0B0E14">cluster-wide prefix reuse.</text>
+
+  <!-- Footer -->
+  <text x="40" y="598" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D">RUSTFS KNOWLEDGE CENTER · ILLUSTRATIVE WORKLOAD TAXONOMY</text>
+  <text x="1160" y="598" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D" text-anchor="end">ONE S3 NAMESPACE · SIGV4 IAM · ERASURE-CODED DURABILITY</text>
+</svg>

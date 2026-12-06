@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620">
+  <defs>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#424853"/>
+    </marker>
+    <marker id="arrow-oxide" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#FF5E14"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0062FF"/>
+    </marker>
+  </defs>
+
+  <style>
+    .sans { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 1px; }
+    .title { font-size: 22px; font-weight: 700; fill: #0B0E14; }
+    .layer-num { font-size: 10px; font-weight: 600; letter-spacing: 1px; }
+    .layer-name { font-size: 14px; font-weight: 700; fill: #FFFFFF; }
+    .layer-sub { font-size: 11px; }
+    .tile-title { font-size: 12.5px; font-weight: 700; fill: #0B0E14; }
+    .tile-line { font-size: 11px; fill: #424853; }
+    .threat-title { font-size: 12.5px; font-weight: 700; }
+    .threat-body { font-size: 11px; fill: #5A616D; }
+  </style>
+
+  <!-- Outer Canvas -->
+  <rect x="0.5" y="0.5" width="1199" height="619" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="48" y="42" class="mono eyebrow" fill="#014FDD">COMPLIANCE ARCHITECTURE · FOUR-LAYER DEFENSE IN DEPTH</text>
+  <text x="48" y="72" class="sans title">Why software WORM requires access, integrity, and host controls</text>
+  <line x1="48" y1="90" x2="1152" y2="90" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Column Eyebrows -->
+  <text x="48" y="108" class="mono" font-size="10" font-weight="600" letter-spacing="1" fill="#5A616D">STORAGE &amp; INFRASTRUCTURE STACK</text>
+  <text x="904" y="108" class="mono" font-size="10" font-weight="600" letter-spacing="1" fill="#5A616D">THREAT BOUNDARY ADDRESSED</text>
+
+  <!-- ==================== LAYER 1: ACCESS & AUTH (y=118..208) ==================== -->
+  <g id="layer-1">
+    <rect x="48" y="118" width="816" height="90" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+    <rect x="48" y="118" width="160" height="90" rx="0" fill="#0B0E14"/>
+    <text x="64" y="143" class="mono layer-num" fill="#9AA0AC">LAYER 01</text>
+    <text x="64" y="164" class="sans layer-name">Access &amp; Auth</text>
+    <text x="64" y="185" class="sans layer-sub" fill="#C4C9D2">API Perimeter</text>
+
+    <!-- Tiles -->
+    <rect x="224" y="130" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+    <text x="238" y="150" class="sans tile-title">IAM &amp; STS Tokens</text>
+    <text x="238" y="168" class="sans tile-line">Least-privilege policies</text>
+    <text x="238" y="184" class="sans tile-line">No shared root credentials</text>
+
+    <rect x="438" y="130" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+    <text x="452" y="150" class="sans tile-title">mTLS &amp; OIDC SSO</text>
+    <text x="452" y="168" class="sans tile-line">Mutual TLS client certs</text>
+    <text x="452" y="184" class="sans tile-line">Central identity mapping</text>
+
+    <rect x="652" y="130" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+    <text x="666" y="150" class="sans tile-title">External Audit Logs</text>
+    <text x="666" y="168" class="sans tile-line">Webhook, Kafka, Pulsar</text>
+    <text x="666" y="184" class="sans tile-line">Request-level access trail</text>
+
+    <!-- Arrow & Threat Box -->
+    <path d="M 864 163 L 902 163" fill="none" stroke="#424853" stroke-width="1.5" marker-end="url(#arrow-ink)"/>
+    <rect x="904" y="118" width="248" height="90" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+    <text x="920" y="142" class="sans threat-title" fill="#0B0E14">Unauthorized access &amp;</text>
+    <text x="920" y="159" class="sans threat-title" fill="#0B0E14">unattributed mutations</text>
+    <text x="920" y="179" class="sans threat-body">Limits blast radius and creates</text>
+    <text x="920" y="194" class="sans threat-body">forensic actor attribution.</text>
+  </g>
+
+  <!-- Vertical flow 1 -> 2 -->
+  <path d="M 128 208 L 128 228" fill="none" stroke="#424853" stroke-width="1.5" marker-end="url(#arrow-ink)"/>
+
+  <!-- ==================== LAYER 2: LOGICAL IMMUTABILITY (y=230..320) FOCAL OXIDE ==================== -->
+  <g id="layer-2">
+    <rect x="48" y="230" width="816" height="90" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
+    <rect x="48" y="230" width="160" height="90" rx="0" fill="#FF5E14"/>
+    <text x="64" y="255" class="mono layer-num" fill="#FFFFFF">LAYER 02 · WORM</text>
+    <text x="64" y="276" class="sans layer-name">Logical Lock</text>
+    <text x="64" y="297" class="sans layer-sub" fill="#FFF3EC">S3 Object Lock Gate</text>
+
+    <!-- Tiles -->
+    <rect x="224" y="242" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#FF5E14" stroke-width="1"/>
+    <text x="238" y="262" class="sans tile-title">Bucket Versioning</text>
+    <text x="238" y="280" class="sans tile-line">Version-scoped retention</text>
+    <text x="238" y="296" class="sans tile-line">Cannot be suspended</text>
+
+    <rect x="438" y="242" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#FF5E14" stroke-width="1"/>
+    <text x="452" y="262" class="sans tile-title">Compliance Mode</text>
+    <text x="452" y="280" class="sans tile-line">Locked until UTC deadline</text>
+    <text x="452" y="296" class="sans tile-line">No root or admin bypass</text>
+
+    <rect x="652" y="242" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#FF5E14" stroke-width="1"/>
+    <text x="666" y="262" class="sans tile-title">Legal Hold &amp; Fail-Closed</text>
+    <text x="666" y="280" class="sans tile-line">Indefinite ON / OFF flag</text>
+    <text x="666" y="296" class="sans tile-line">Blocks malformed lock purges</text>
+
+    <!-- Arrow & Threat Box -->
+    <path d="M 864 275 L 902 275" fill="none" stroke="#FF5E14" stroke-width="1.5" marker-end="url(#arrow-oxide)"/>
+    <rect x="904" y="230" width="248" height="90" rx="0" fill="#FFFFFF" stroke="#FF5E14" stroke-width="1.5"/>
+    <text x="920" y="254" class="sans threat-title" fill="#B33A10">Ransomware, rogue admin</text>
+    <text x="920" y="271" class="sans threat-title" fill="#B33A10">&amp; lifecycle bugs (S3 API)</text>
+    <text x="920" y="291" class="sans threat-body">Rejects purges even when</text>
+    <text x="920" y="306" class="sans threat-body">privileged S3 keys are stolen.</text>
+  </g>
+
+  <!-- Vertical flow 2 -> 3 -->
+  <path d="M 128 320 L 128 340" fill="none" stroke="#0062FF" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+
+  <!-- ==================== LAYER 3: PHYSICAL DATA INTEGRITY (y=342..432) ==================== -->
+  <g id="layer-3">
+    <rect x="48" y="342" width="816" height="90" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>
+    <rect x="48" y="342" width="160" height="90" rx="0" fill="#0062FF"/>
+    <text x="64" y="367" class="mono layer-num" fill="#EFF4FF">LAYER 03</text>
+    <text x="64" y="388" class="sans layer-name">Data Integrity</text>
+    <text x="64" y="409" class="sans layer-sub" fill="#EFF4FF">RustFS Storage Core</text>
+
+    <!-- Tiles -->
+    <rect x="224" y="354" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
+    <text x="238" y="374" class="sans tile-title">Reed-Solomon EC</text>
+    <text x="238" y="392" class="sans tile-line">1 MiB stripes, 2–16 drives</text>
+    <text x="238" y="408" class="sans tile-line">Survives drive failures</text>
+
+    <rect x="438" y="354" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
+    <text x="452" y="374" class="sans tile-title">HighwayHash-256</text>
+    <text x="452" y="392" class="sans tile-line">Per-block bitrot checksum</text>
+    <text x="452" y="408" class="sans tile-line">Verified on every read</text>
+
+    <rect x="652" y="354" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
+    <text x="666" y="374" class="sans tile-title">Self-Healing &amp; SSE/KMS</text>
+    <text x="666" y="392" class="sans tile-line">Rebuilds degraded shards</text>
+    <text x="666" y="408" class="sans tile-line">KMS-wrapped object keys</text>
+
+    <!-- Arrow & Threat Box -->
+    <path d="M 864 387 L 902 387" fill="none" stroke="#0062FF" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+    <rect x="904" y="342" width="248" height="90" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
+    <text x="920" y="366" class="sans threat-title" fill="#014FDD">Silent bitrot &amp; hardware</text>
+    <text x="920" y="383" class="sans threat-title" fill="#014FDD">decay over multi-year lock</text>
+    <text x="920" y="403" class="sans threat-body">Keeps locked compliance data</text>
+    <text x="920" y="418" class="sans threat-body">byte-identical years later.</text>
+  </g>
+
+  <!-- Vertical flow 3 -> 4 -->
+  <path d="M 128 432 L 128 452" fill="none" stroke="#424853" stroke-width="1.5" marker-end="url(#arrow-ink)"/>
+
+  <!-- ==================== LAYER 4: HOST & GEO RESILIENCE (y=454..544) ==================== -->
+  <g id="layer-4">
+    <rect x="48" y="454" width="816" height="90" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+    <rect x="48" y="454" width="160" height="90" rx="0" fill="#424853"/>
+    <text x="64" y="479" class="mono layer-num" fill="#DCE0E6">LAYER 04</text>
+    <text x="64" y="500" class="sans layer-name">Host &amp; Geo</text>
+    <text x="64" y="521" class="sans layer-sub" fill="#DCE0E6">Infra &amp; Site Boundary</text>
+
+    <!-- Tiles -->
+    <rect x="224" y="466" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+    <text x="238" y="486" class="sans tile-title">Hardened OS &amp; Duties</text>
+    <text x="238" y="504" class="sans tile-line">Split S3 vs Linux root</text>
+    <text x="238" y="520" class="sans tile-line">Blocks raw disk wipefs</text>
+
+    <rect x="438" y="466" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+    <text x="452" y="486" class="sans tile-title">Authenticated NTP / NTS</text>
+    <text x="452" y="504" class="sans tile-line">Chrony + step limits</text>
+    <text x="452" y="520" class="sans tile-line">Stops clock-jump attacks</text>
+
+    <rect x="652" y="466" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+    <text x="666" y="486" class="sans tile-title">Site Replication</text>
+    <text x="666" y="504" class="sans tile-line">WORM-aware cross-site sync</text>
+    <text x="666" y="520" class="sans tile-line">Isolated failure domain</text>
+
+    <!-- Arrow & Threat Box -->
+    <path d="M 864 499 L 902 499" fill="none" stroke="#424853" stroke-width="1.5" marker-end="url(#arrow-ink)"/>
+    <rect x="904" y="454" width="248" height="90" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+    <text x="920" y="478" class="sans threat-title" fill="#0B0E14">Bare-metal wipe, NTP</text>
+    <text x="920" y="495" class="sans threat-title" fill="#0B0E14">spoofing &amp; site outage</text>
+    <text x="920" y="515" class="sans threat-body">Closes attack surfaces below</text>
+    <text x="920" y="530" class="sans threat-body">and outside the S3 API layer.</text>
+  </g>
+
+  <!-- Footer -->
+  <line x1="48" y1="568" x2="1152" y2="568" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="48" y="586" width="8" height="8" rx="0" fill="#FF5E14"/>
+  <text x="64" y="594" class="mono" font-size="10" fill="#5A616D">PRODUCT CONTROLS SUPPORT COMPLIANCE REVIEWS; THEY ARE NOT STANDALONE REGULATORY CERTIFICATIONS.</text>
+  <text x="1152" y="594" class="mono" font-size="10.5" fill="#014FDD" text-anchor="end">RUSTFS ARCHITECTURE</text>
+</svg>

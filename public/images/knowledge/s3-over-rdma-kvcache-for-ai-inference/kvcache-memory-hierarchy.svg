@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="svg1-title svg1-desc">
+  <title id="svg1-title">Four-tier KV cache memory hierarchy from GPU HBM to shared S3 Over RDMA</title>
+  <desc id="svg1-desc">Diagram comparing Tier 0 GPU HBM, Tier 1 Host DRAM, Tier 2 Local NVMe SSD, and Tier 3 Shared S3 Over RDMA Pool in RustFS, showing a direct one-sided RDMA WRITE path from Tier 3 into registered GPU HBM and Host DRAM.</desc>
+  <defs>
+    <marker id="arrow-oxide" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#FF5E14"/>
+    </marker>
+  </defs>
+  <style>
+    .sans { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .eyebrow { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 600; letter-spacing: 1px; fill: #5A616D; }
+    .title { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 24px; font-weight: 700; fill: #0B0E14; }
+    .tier-eyebrow { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 600; letter-spacing: 1px; fill: #5A616D; }
+    .tier-title { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 16px; font-weight: 700; fill: #0B0E14; }
+    .tier-sub { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; font-weight: 400; fill: #424853; }
+    .col-hdr { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 600; letter-spacing: 1px; fill: #5A616D; }
+    .col-val { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 700; fill: #0B0E14; }
+    .col-sub { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; font-weight: 400; fill: #5A616D; }
+    .card-body { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; font-weight: 400; fill: #424853; }
+    .legend { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; font-weight: 500; fill: #424853; }
+  </style>
+
+  <!-- Canvas background & outer 1px frame -->
+  <rect x="0" y="0" width="1200" height="640" rx="0" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="639" rx="0" fill="none" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="40" y="38" class="eyebrow">ARCHITECTURE · FOUR-TIER KV CACHE MEMORY HIERARCHY</text>
+  <text x="40" y="70" class="title">From node-local GPU HBM to cluster-wide S3 Over RDMA</text>
+  <line x1="40" y1="90" x2="1160" y2="90" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Column headers above tier stack -->
+  <text x="64" y="109" class="col-hdr">MEMORY TIER &amp; ROLE</text>
+  <text x="478" y="109" class="col-hdr">TYPICAL CAPACITY</text>
+  <text x="628" y="109" class="col-hdr">LATENCY / SCOPE</text>
+
+  <!-- TIER 0: GPU HBM -->
+  <g>
+    <rect x="40" y="120" width="736" height="94" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1.5"/>
+    <rect x="40" y="120" width="6" height="94" rx="0" fill="#0B0E14"/>
+    <line x1="464" y1="132" x2="464" y2="202" stroke="#EAEDF2" stroke-width="1"/>
+    <line x1="614" y1="132" x2="614" y2="202" stroke="#EAEDF2" stroke-width="1"/>
+
+    <text x="64" y="143" class="tier-eyebrow">TIER 0 · GPU HBM</text>
+    <text x="64" y="168" class="tier-title">Active decode batches &amp; hottest prefix blocks</text>
+    <text x="64" y="193" class="tier-sub">Shares HBM with model weights · Highest cost per GiB</text>
+
+    <text x="478" y="164" class="col-val">80–192 GiB</text>
+    <text x="478" y="185" class="col-sub">per GPU</text>
+
+    <text x="628" y="164" class="col-val">ns – µs</text>
+    <text x="628" y="185" class="col-sub">GPU-local (volatile)</text>
+  </g>
+
+  <!-- TIER 1: Host DRAM -->
+  <g>
+    <rect x="40" y="228" width="736" height="94" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1.5"/>
+    <rect x="40" y="228" width="6" height="94" rx="0" fill="#424853"/>
+    <line x1="464" y1="240" x2="464" y2="310" stroke="#DCE0E6" stroke-width="1"/>
+    <line x1="614" y1="240" x2="614" y2="310" stroke="#DCE0E6" stroke-width="1"/>
+
+    <text x="64" y="251" class="tier-eyebrow">TIER 1 · HOST DRAM</text>
+    <text x="64" y="276" class="tier-title">Warm KV offload buffer on the inference host</text>
+    <text x="64" y="301" class="tier-sub">PCIe / NVLink-C2C staging · Evicted on pod restart</text>
+
+    <text x="478" y="272" class="col-val">512 GiB–2 TiB</text>
+    <text x="478" y="293" class="col-sub">per node</text>
+
+    <text x="628" y="272" class="col-val">10s–100s µs</text>
+    <text x="628" y="293" class="col-sub">Node-local (volatile)</text>
+  </g>
+
+  <!-- TIER 2: Local NVMe -->
+  <g>
+    <rect x="40" y="336" width="736" height="94" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1.5"/>
+    <rect x="40" y="336" width="6" height="94" rx="0" fill="#9AA0AC"/>
+    <line x1="464" y1="348" x2="464" y2="418" stroke="#DCE0E6" stroke-width="1"/>
+    <line x1="614" y1="348" x2="614" y2="418" stroke="#DCE0E6" stroke-width="1"/>
+
+    <text x="64" y="359" class="tier-eyebrow">TIER 2 · LOCAL NVME SSD</text>
+    <text x="64" y="384" class="tier-title">Per-node scratch &amp; local prefix spill</text>
+    <text x="64" y="409" class="tier-sub">Unreachable by other replicas · Wiped on scale-down</text>
+
+    <text x="478" y="380" class="col-val">10–60 TiB</text>
+    <text x="478" y="401" class="col-sub">per node</text>
+
+    <text x="628" y="380" class="col-val">Sub-ms</text>
+    <text x="628" y="401" class="col-sub">Node-local (ephemeral)</text>
+  </g>
+
+  <!-- TIER 3: Shared S3 Over RDMA Pool (RustFS) -->
+  <g>
+    <rect x="40" y="446" width="736" height="114" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="2"/>
+    <rect x="40" y="446" width="8" height="114" rx="0" fill="#0062FF"/>
+    <line x1="464" y1="458" x2="464" y2="548" stroke="#C4C9D2" stroke-width="1"/>
+    <line x1="614" y1="458" x2="614" y2="548" stroke="#C4C9D2" stroke-width="1"/>
+
+    <text x="64" y="471" class="tier-eyebrow" style="fill:#014FDD">TIER 3 · SHARED S3 OVER RDMA POOL (RUSTFS)</text>
+    <text x="64" y="497" class="tier-title">Cluster-wide disaggregated context memory</text>
+    <text x="64" y="520" class="tier-sub">Immutable prefix chunks · Erasure-coded · S3 TTL &amp; IAM</text>
+    <text x="64" y="544" class="tier-eyebrow" style="fill:#014FDD">NIXL/UCX OR CUOBJECT · ONE-SIDED RDMA DATA PLANE</text>
+
+    <text x="478" y="496" class="col-val" style="fill:#014FDD">100s TiB–PiB</text>
+    <text x="478" y="517" class="col-sub">horizontal scale</text>
+
+    <text x="628" y="496" class="col-val" style="fill:#014FDD">ms-class</text>
+    <text x="628" y="517" class="col-sub">Cluster-wide (durable)</text>
+  </g>
+
+  <!-- Direct RDMA Transfer Path (Oxide #FF5E14), cleanly separated from Tier 3 Signal Blue border -->
+  <g>
+    <!-- Origin square marker cleanly outside Tier 3 right border (x=776) -->
+    <rect x="780" y="499" width="8" height="8" rx="0" fill="#FF5E14"/>
+    <!-- Main orthogonal riser from Tier 3 up to Tier 0 GPU HBM -->
+    <path d="M 788 503 L 834 503 L 834 167 L 784 167" fill="none" stroke="#FF5E14" stroke-width="2.5" marker-end="url(#arrow-oxide)"/>
+    <!-- Secondary branch into Tier 1 Host DRAM -->
+    <path d="M 834 275 L 784 275" fill="none" stroke="#FF5E14" stroke-width="2" marker-end="url(#arrow-oxide)"/>
+    <!-- Junction square at branch -->
+    <rect x="830" y="271" width="8" height="8" rx="0" fill="#FF5E14"/>
+    <!-- Vertical path annotation -->
+    <text x="822" y="392" class="mono" font-size="10" font-weight="700" letter-spacing="1" fill="#B33A10" transform="rotate(-90 822 392)" text-anchor="middle">ONE-SIDED RDMA WRITE</text>
+  </g>
+
+  <!-- Right Side Callout Stack -->
+  <!-- Card 1: Direct RDMA focal explanation -->
+  <g>
+    <rect x="866" y="120" width="294" height="170" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
+    <text x="884" y="145" class="tier-eyebrow" style="fill:#B33A10">DIRECT RDMA BYPASS PATH</text>
+    <text x="884" y="170" class="tier-title" style="font-size:15px">No HTTP body or CPU copies</text>
+
+    <rect x="884" y="191" width="6" height="6" rx="0" fill="#FF5E14"/>
+    <text x="898" y="198" class="card-body">Server writes KV blocks directly</text>
+    <text x="898" y="216" class="card-body">into registered VRAM or DRAM.</text>
+
+    <rect x="884" y="237" width="6" height="6" rx="0" fill="#FF5E14"/>
+    <text x="898" y="244" class="card-body">Eliminates kernel socket hops,</text>
+    <text x="898" y="262" class="card-body">TLS CPU burn, and bounce buffers.</text>
+  </g>
+
+  <!-- Card 2: Why Tiers 0-2 alone fail -->
+  <g>
+    <rect x="866" y="306" width="294" height="124" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1.5"/>
+    <text x="884" y="331" class="tier-eyebrow">WHY LOCAL TIERS FRACTURE</text>
+    <text x="884" y="355" class="card-body">Tiers 0–2 are siloed per host. Sticky</text>
+    <text x="884" y="374" class="card-body">routing skews load; autoscaling or</text>
+    <text x="884" y="393" class="card-body">preemption wipes warm prefixes</text>
+    <text x="884" y="412" class="card-body">across multi-turn agent sessions.</text>
+  </g>
+
+  <!-- Card 3: Strategic outcome -->
+  <g>
+    <rect x="866" y="446" width="294" height="114" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1.5"/>
+    <text x="884" y="471" class="tier-eyebrow" style="fill:#014FDD">DECOUPLED CONTEXT TIER</text>
+    <text x="884" y="495" class="card-body">Any replica inherits warm prefixes.</text>
+    <text x="884" y="514" class="card-body">Scale context capacity on NVMe</text>
+    <text x="884" y="533" class="card-body">object nodes, not idle GPU HBM.</text>
+  </g>
+
+  <!-- Footer Legend -->
+  <line x1="40" y1="582" x2="1160" y2="582" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="40" y="598" width="10" height="10" rx="0" fill="#0062FF"/>
+  <text x="58" y="608" class="legend">Shared S3 Over RDMA object tier (RustFS)</text>
+
+  <rect x="366" y="598" width="10" height="10" rx="0" fill="#FF5E14"/>
+  <text x="384" y="608" class="legend">Direct one-sided RDMA data path (bypasses local NVMe &amp; HTTP stack)</text>
+
+  <rect x="850" y="598" width="10" height="10" rx="0" fill="#C4C9D2"/>
+  <text x="868" y="608" class="legend">Node-local volatile or ephemeral tiers</text>
+</svg>

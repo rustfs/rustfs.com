@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620">
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0062FF"/>
+    </marker>
+    <marker id="arrow-oxide" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#FF5E14"/>
+    </marker>
+    <style>
+      .eyebrow { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 600; letter-spacing: 1px; }
+      .title { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 22px; font-weight: 700; }
+      .card-title { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14.5px; font-weight: 700; }
+      .card-body { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; }
+      .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+      .mono-b { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 700; }
+      .caption { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; }
+    </style>
+  </defs>
+
+  <!-- Canvas & 1px frame -->
+  <rect x="0" y="0" width="1200" height="620" rx="0" fill="#FFFFFF"/>
+  <rect x="1" y="1" width="1198" height="618" rx="0" fill="none" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="40" y="38" class="eyebrow" fill="#014FDD">QUERY PATH // OPEN LAKEHOUSE ON S3</text>
+  <text x="40" y="68" class="title" fill="#0B0E14">How DuckDB and Spark read Apache Iceberg tables without ETL copies</text>
+  <line x1="40" y1="86" x2="1160" y2="86" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Left Column: Compute Engine -->
+  <rect x="40" y="106" width="244" height="432" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <rect x="40" y="106" width="244" height="30" rx="0" fill="#EAEDF2" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="54" y="125" class="eyebrow" fill="#424853">QUERY ENGINE</text>
+  <text x="54" y="160" class="card-title" fill="#0B0E14">DuckDB / Spark / Polars</text>
+
+  <!-- SQL Snippet Card -->
+  <rect x="54" y="174" width="216" height="148" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="64" y="194" class="eyebrow" fill="#5A616D">PINNED SNAPSHOT QUERY</text>
+  <line x1="64" y1="202" x2="260" y2="202" stroke="#EAEDF2" stroke-width="1"/>
+  <text x="64" y="222" class="mono-b" fill="#014FDD">SELECT</text>
+  <text x="112" y="222" class="mono" fill="#0B0E14">doc_id, text, score</text>
+  <text x="64" y="241" class="mono-b" fill="#014FDD">FROM</text>
+  <text x="98" y="241" class="mono" fill="#0B0E14">gold.corpus</text>
+  <text x="64" y="260" class="mono-b" fill="#014FDD">AT</text>
+  <text x="84" y="260" class="mono" fill="#0B0E14">(VERSION =&gt; 4182)</text>
+  <text x="64" y="279" class="mono-b" fill="#014FDD">WHERE</text>
+  <text x="106" y="279" class="mono" fill="#0B0E14">lang = 'en'</text>
+  <text x="64" y="298" class="mono-b" fill="#014FDD">AND</text>
+  <text x="92" y="298" class="mono" fill="#0B0E14">score &gt;= 0.85;</text>
+
+  <!-- Execution steps summary -->
+  <rect x="54" y="338" width="216" height="184" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="64" y="358" class="eyebrow" fill="#014FDD">EXECUTION STEPS</text>
+  <line x1="64" y1="366" x2="260" y2="366" stroke="#EAEDF2" stroke-width="1"/>
+  <text x="64" y="388" class="mono-b" fill="#0B0E14">01</text>
+  <text x="86" y="388" class="card-body" fill="#424853">Resolve snapshot #4182</text>
+  <text x="64" y="416" class="mono-b" fill="#0B0E14">02</text>
+  <text x="86" y="416" class="card-body" fill="#424853">Prune manifests via min/max</text>
+  <text x="64" y="444" class="mono-b" fill="#0B0E14">03</text>
+  <text x="86" y="444" class="card-body" fill="#424853">Read Parquet footer offsets</text>
+  <text x="64" y="472" class="mono-b" fill="#B33A10">04</text>
+  <text x="86" y="472" class="card-body" fill="#B33A10">Range GET 3 columns only</text>
+  <line x1="64" y1="488" x2="260" y2="488" stroke="#EAEDF2" stroke-width="1"/>
+  <text x="64" y="508" class="mono" font-size="10.5" fill="#5A616D">No warehouse ETL copy</text>
+
+  <!-- Right Top: Metadata Layer (Iceberg REST Catalog + S3 Manifests) -->
+  <rect x="348" y="106" width="812" height="162" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>
+  <text x="364" y="128" class="eyebrow" fill="#014FDD">METADATA LAYER // ICEBERG REST CATALOG (:9000 /iceberg) + S3 MANIFESTS</text>
+
+  <!-- Card 1: Snapshot Pointer (REST Catalog) -->
+  <rect x="364" y="144" width="220" height="108" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
+  <text x="378" y="166" class="eyebrow" fill="#014FDD">STEP 01 · REST CATALOG</text>
+  <text x="378" y="188" class="card-title" fill="#0B0E14">Snapshot pointer (CAS)</text>
+  <text x="378" y="210" class="mono" fill="#424853">snap_id = 4182</text>
+  <text x="378" y="228" class="mono" fill="#424853">v42.metadata.json</text>
+  <text x="378" y="244" class="card-body" fill="#5A616D">Atomic commits, no races</text>
+
+  <!-- Card 2: Manifest List (S3 Object) -->
+  <rect x="644" y="144" width="220" height="108" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
+  <text x="658" y="166" class="eyebrow" fill="#014FDD">STEP 02A · S3 MANIFEST</text>
+  <text x="658" y="188" class="card-title" fill="#0B0E14">Manifest list (.avro)</text>
+  <text x="658" y="210" class="mono" fill="#424853">lang='en' =&gt; keep</text>
+  <text x="658" y="228" class="mono" fill="#424853">lang!='en' =&gt; drop</text>
+  <text x="658" y="244" class="card-body" fill="#5A616D">Skips unrelated partitions</text>
+
+  <!-- Card 3: Manifest Files (S3 Object) -->
+  <rect x="924" y="144" width="220" height="108" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
+  <text x="938" y="166" class="eyebrow" fill="#014FDD">STEP 02B · S3 MANIFEST</text>
+  <text x="938" y="188" class="card-title" fill="#0B0E14">Manifest file stats</text>
+  <text x="938" y="210" class="mono" fill="#424853">score_max &gt;= 0.85</text>
+  <text x="938" y="228" class="mono" fill="#424853">Keep: part-00184.parquet</text>
+  <text x="938" y="244" class="card-body" fill="#5A616D">Drops non-matching files</text>
+
+  <!-- Metadata layer orthogonal arrows -->
+  <polyline points="284,198 362,198" fill="none" stroke="#0062FF" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <text x="316" y="190" class="mono-b" fill="#014FDD" text-anchor="middle">REST</text>
+  <polyline points="584,198 642,198" fill="none" stroke="#0062FF" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <text x="614" y="189" class="mono-b" font-size="10" fill="#014FDD" text-anchor="middle">S3 GET</text>
+  <polyline points="864,198 922,198" fill="none" stroke="#0062FF" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <text x="894" y="189" class="mono-b" font-size="10" fill="#014FDD" text-anchor="middle">S3 GET</text>
+
+  <!-- Right Bottom: Data Plane (Parquet Object on S3) -->
+  <rect x="348" y="302" width="812" height="236" rx="0" fill="#FFFFFF" stroke="#0B0E14" stroke-width="1.5"/>
+  <text x="364" y="324" class="eyebrow" fill="#0B0E14">DATA PLANE // DIRECT S3 OBJECT READ — s3://gold/part-00184.parquet (256 MiB)</text>
+
+  <!-- Row Group 0 (Skipped) -->
+  <rect x="364" y="342" width="196" height="132" rx="0" fill="#EAEDF2" stroke="#C4C9D2" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="378" y="364" class="eyebrow" fill="#5A616D">ROW GROUP 0</text>
+  <text x="378" y="386" class="card-title" fill="#5A616D">Skipped via footer</text>
+  <text x="378" y="410" class="mono" fill="#5A616D">score: 0.12 .. 0.61</text>
+  <text x="378" y="432" class="card-body" fill="#5A616D">0 bytes transferred</text>
+  <text x="378" y="454" class="card-body" fill="#5A616D">over the network</text>
+
+  <!-- Row Group 1 (Matched, Column-pruned) -->
+  <rect x="574" y="342" width="358" height="132" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1.5"/>
+  <text x="588" y="364" class="eyebrow" fill="#014FDD">ROW GROUP 1 · MATCH (score: 0.40 .. 0.98)</text>
+
+  <!-- Column Chunk 1: doc_id (OXIDE FOCAL) -->
+  <rect x="584" y="378" width="62" height="84" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
+  <text x="615" y="404" class="mono-b" fill="#B33A10" text-anchor="middle">doc_id</text>
+  <text x="615" y="424" class="mono" font-size="10" fill="#B33A10" text-anchor="middle">2 MiB</text>
+  <text x="615" y="448" class="mono-b" font-size="9" fill="#B33A10" text-anchor="middle">FETCHED</text>
+
+  <!-- Column Chunk 2: score (OXIDE FOCAL — needed for WHERE score >= 0.85 & SELECT) -->
+  <rect x="653" y="378" width="62" height="84" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
+  <text x="684" y="404" class="mono-b" fill="#B33A10" text-anchor="middle">score</text>
+  <text x="684" y="424" class="mono" font-size="10" fill="#B33A10" text-anchor="middle">2 MiB</text>
+  <text x="684" y="448" class="mono-b" font-size="9" fill="#B33A10" text-anchor="middle">FETCHED</text>
+
+  <!-- Column Chunk 3: text (OXIDE FOCAL) -->
+  <rect x="722" y="378" width="62" height="84" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
+  <text x="753" y="404" class="mono-b" fill="#B33A10" text-anchor="middle">text</text>
+  <text x="753" y="424" class="mono" font-size="10" fill="#B33A10" text-anchor="middle">14 MiB</text>
+  <text x="753" y="448" class="mono-b" font-size="9" fill="#B33A10" text-anchor="middle">FETCHED</text>
+
+  <!-- Column Chunk 4: embed (skipped) -->
+  <rect x="791" y="378" width="62" height="84" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="822" y="404" class="mono" fill="#5A616D" text-anchor="middle">embed</text>
+  <text x="822" y="424" class="mono" font-size="10" fill="#5A616D" text-anchor="middle">88 MiB</text>
+  <text x="822" y="448" class="mono-b" font-size="9" fill="#5A616D" text-anchor="middle">SKIPPED</text>
+
+  <!-- Column Chunk 5: html (skipped) -->
+  <rect x="860" y="378" width="62" height="84" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="891" y="404" class="mono" fill="#5A616D" text-anchor="middle">html</text>
+  <text x="891" y="424" class="mono" font-size="10" fill="#5A616D" text-anchor="middle">42 MiB</text>
+  <text x="891" y="448" class="mono-b" font-size="9" fill="#5A616D" text-anchor="middle">SKIPPED</text>
+
+  <!-- Parquet Footer -->
+  <rect x="946" y="342" width="198" height="132" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>
+  <text x="960" y="364" class="eyebrow" fill="#014FDD">STEP 03 · FOOTER</text>
+  <text x="960" y="386" class="card-title" fill="#0B0E14">Parquet footer</text>
+  <text x="960" y="410" class="mono" fill="#014FDD">bytes=-65536</text>
+  <text x="960" y="432" class="card-body" fill="#424853">Row-group min/max</text>
+  <text x="960" y="454" class="card-body" fill="#424853">Column byte offsets</text>
+
+  <!-- Arrow from Manifest Stats down to Parquet Footer -->
+  <polyline points="1045,252 1045,340" fill="none" stroke="#0062FF" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <rect x="966" y="274" width="160" height="20" rx="0" fill="#FFFFFF"/>
+  <text x="1046" y="288" class="mono-b" fill="#014FDD" text-anchor="middle">Range GET footer</text>
+
+  <!-- Focal Path (Oxide #FF5E14): Targeted HTTP Range GET of selected column chunks back to engine -->
+  <polyline points="615,462 615,512" fill="none" stroke="#FF5E14" stroke-width="2"/>
+  <polyline points="684,462 684,512" fill="none" stroke="#FF5E14" stroke-width="2"/>
+  <polyline points="753,462 753,512 286,512" fill="none" stroke="#FF5E14" stroke-width="2" marker-end="url(#arrow-oxide)"/>
+  <rect x="356" y="498" width="242" height="24" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1"/>
+  <text x="477" y="514" class="mono-b" fill="#B33A10" text-anchor="middle">STEP 04: Range GET 3 needed cols</text>
+
+  <!-- Bottom Summary Strip -->
+  <rect x="40" y="556" width="1120" height="44" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="58" y="574" width="8" height="8" rx="0" fill="#0062FF"/>
+  <text x="74" y="582" class="caption" fill="#424853">Reproducible snapshots pinned by ID</text>
+  <rect x="372" y="574" width="8" height="8" rx="0" fill="#0062FF"/>
+  <text x="388" y="582" class="caption" fill="#424853">Parquet data written straight over S3 (no catalog proxy)</text>
+  <rect x="780" y="574" width="8" height="8" rx="0" fill="#FF5E14"/>
+  <text x="796" y="582" class="caption" fill="#424853">Illustrative read: 18 MiB fetched of 256 MiB (~7%)</text>
+</svg>

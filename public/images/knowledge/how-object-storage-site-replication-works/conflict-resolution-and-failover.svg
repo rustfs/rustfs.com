@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640">
+  <defs>
+    <style>
+      .sans { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 1px; fill: #5A616D; }
+      .title { font-size: 24px; font-weight: 700; fill: #0B0E14; }
+      .band-hdr { font-size: 11px; font-weight: 700; letter-spacing: 0.9px; }
+      .site-hdr { font-size: 11px; font-weight: 700; letter-spacing: 0.7px; }
+      .body { font-size: 11.5px; fill: #424853; }
+      .body-ink { font-size: 12px; font-weight: 600; fill: #0B0E14; }
+      .code { font-size: 10.5px; font-weight: 600; letter-spacing: 0.2px; }
+      .tag { font-size: 9.5px; font-weight: 700; letter-spacing: 0.7px; }
+    </style>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0062FF"/>
+    </marker>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#424853"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas and Frame -->
+  <rect x="0" y="0" width="1200" height="640" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="639" fill="none" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="40" y="32" class="mono eyebrow">ACTIVE-ACTIVE CONSISTENCY // PARTITION, CONVERGENCE &amp; FAILOVER BOUNDARY</text>
+  <text x="40" y="61" class="sans title">Concurrent Writes Across a WAN Partition and Deterministic Convergence</text>
+  <line x1="40" y1="78" x2="1160" y2="78" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- ========================================================= -->
+  <!-- BAND 1: EXTERNAL TRAFFIC LAYER (SEPARATE RESPONSIBILITY)  -->
+  <!-- ========================================================= -->
+  <rect x="40" y="92" width="1120" height="68" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1" stroke-dasharray="5 3"/>
+  <text x="56" y="114" class="mono" font-size="10" font-weight="700" letter-spacing="0.9px" fill="#5A616D">EXTERNAL TRAFFIC LAYER</text>
+  <text x="56" y="132" class="sans body">Operated separately from storage</text>
+  <text x="56" y="148" class="sans body">replication (not automatic failover).</text>
+
+  <!-- External DNS / GSLB Center Box -->
+  <rect x="356" y="102" width="488" height="48" fill="#FFFFFF" stroke="#0B0E14" stroke-width="1.5"/>
+  <text x="600" y="122" class="sans body-ink" text-anchor="middle">DNS / GSLB + Load Balancers (External Failover Boundary)</text>
+  <text x="600" y="140" class="sans body" text-anchor="middle">Health probes · Endpoint cutover · Split-brain write fencing</text>
+
+  <!-- Right Operational Note -->
+  <text x="866" y="116" class="sans body-ink">During a WAN partition:</text>
+  <text x="866" y="133" class="sans body">Regional clients keep writing locally</text>
+  <text x="866" y="148" class="sans body">until external traffic routing cuts over.</text>
+
+  <!-- Clean short arrows from External Layer to Band 2 top edge (never crossing header text) -->
+  <line x1="274" y1="160" x2="274" y2="182" stroke="#424853" stroke-width="1.5" marker-end="url(#arr-ink)"/>
+  <text x="284" y="175" class="mono" font-size="9.5" font-weight="600" fill="#424853">CLIENT 1 -&gt; SITE A</text>
+  <line x1="926" y1="160" x2="926" y2="182" stroke="#424853" stroke-width="1.5" marker-end="url(#arr-ink)"/>
+  <text x="936" y="175" class="mono" font-size="9.5" font-weight="600" fill="#424853">CLIENT 2 -&gt; SITE B</text>
+
+  <!-- ========================================================= -->
+  <!-- BAND 2: PHASE 1 — WAN PARTITION                           -->
+  <!-- ========================================================= -->
+  <rect x="40" y="184" width="1120" height="186" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <rect x="40" y="184" width="1120" height="30" fill="#EAEDF2" stroke="#C4C9D2" stroke-width="1"/>
+  <rect x="56" y="195" width="8" height="8" fill="#FF5E14"/>
+  <text x="72" y="203" class="mono band-hdr" fill="#0B0E14">PHASE 1 // WAN PARTITION — BOTH SITES COMMIT LOCALLY WITH UNIQUE IMMUTABLE VERSION IDS</text>
+
+  <!-- Site A During Partition -->
+  <rect x="64" y="232" width="420" height="122" fill="#F4F6F9" stroke="#0062FF" stroke-width="1.5"/>
+  <text x="80" y="253" class="mono site-hdr" fill="#014FDD">SITE A · CLIENT 1 PUT @ 10:00:01Z</text>
+  <rect x="80" y="264" width="388" height="76" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.2"/>
+  <text x="94" y="285" class="mono code" fill="#0B0E14">key: config.json    |    versionId: V_A</text>
+  <text x="94" y="305" class="mono" font-size="10" fill="#424853">mod_time: 10:00:01.000Z | status: FAILED (retried on heal)</text>
+  <text x="94" y="326" class="sans" font-size="11.5" font-weight="600" fill="#014FDD">Local EC quorum OK · Client 1 receives 200 OK</text>
+
+  <!-- Center WAN Partition Barrier (OXIDE FOCAL HIGHLIGHT) -->
+  <line x1="484" y1="293" x2="540" y2="293" stroke="#9AA0AC" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <line x1="660" y1="293" x2="716" y2="293" stroke="#9AA0AC" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <rect x="540" y="254" width="120" height="78" fill="#FFF3EC" stroke="#FF5E14" stroke-width="2"/>
+  <text x="600" y="278" class="mono" font-size="11" font-weight="700" letter-spacing="0.8px" fill="#B33A10" text-anchor="middle">WAN LINK</text>
+  <text x="600" y="295" class="mono" font-size="11" font-weight="700" letter-spacing="0.8px" fill="#B33A10" text-anchor="middle">PARTITIONED</text>
+  <text x="600" y="317" class="sans" font-size="11" fill="#424853" text-anchor="middle">Sites isolated</text>
+
+  <!-- Site B During Partition -->
+  <rect x="716" y="232" width="420" height="122" fill="#F4F6F9" stroke="#0062FF" stroke-width="1.5"/>
+  <text x="732" y="253" class="mono site-hdr" fill="#014FDD">SITE B · CLIENT 2 PUT @ 10:00:02Z</text>
+  <rect x="732" y="264" width="388" height="76" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.2"/>
+  <text x="746" y="285" class="mono code" fill="#0B0E14">key: config.json    |    versionId: V_B</text>
+  <text x="746" y="305" class="mono" font-size="10" fill="#424853">mod_time: 10:00:02.000Z | status: FAILED (retried on heal)</text>
+  <text x="746" y="326" class="sans" font-size="11.5" font-weight="600" fill="#014FDD">Local EC quorum OK · Client 2 receives 200 OK</text>
+
+  <!-- ========================================================= -->
+  <!-- TRANSITION: WAN HEALS                                     -->
+  <!-- ========================================================= -->
+  <line x1="274" y1="370" x2="274" y2="404" stroke="#0062FF" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+  <line x1="926" y1="370" x2="926" y2="404" stroke="#0062FF" stroke-width="1.8" marker-end="url(#arr-blue)"/>
+  <rect x="380" y="376" width="440" height="24" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <text x="600" y="392" class="mono tag" fill="#014FDD" text-anchor="middle">WAN HEALS · HEAL &amp; MRF WORKERS EXCHANGE V_A AND V_B AS REPLICAS</text>
+
+  <!-- ========================================================= -->
+  <!-- BAND 3: PHASE 2 — POST-HEAL CONVERGENCE                   -->
+  <!-- ========================================================= -->
+  <rect x="40" y="406" width="1120" height="214" fill="#FFFFFF" stroke="#0062FF" stroke-width="1.5"/>
+  <rect x="40" y="406" width="1120" height="30" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>
+  <rect x="56" y="417" width="8" height="8" fill="#0062FF"/>
+  <text x="72" y="425" class="mono band-hdr" fill="#014FDD">PHASE 2 // POST-HEAL CONVERGENCE — IDENTICAL VERSION HISTORY &amp; DETERMINISTIC CURRENT VERSION</text>
+
+  <!-- Site A Converged Stack -->
+  <rect x="64" y="450" width="404" height="118" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="80" y="470" class="mono site-hdr" fill="#0B0E14">SITE A · CONVERGED XL.META VERSION STACK</text>
+
+  <rect x="80" y="480" width="372" height="36" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.4"/>
+  <rect x="88" y="488" width="56" height="20" fill="#0062FF"/>
+  <text x="116" y="502" class="mono tag" fill="#FFFFFF" text-anchor="middle">LATEST</text>
+  <text x="154" y="502" class="mono code" fill="#0B0E14">V_B · 10:00:02Z · REPLICA</text>
+  <text x="442" y="502" class="mono" font-size="10" font-weight="700" fill="#014FDD" text-anchor="end">GET -&gt; V_B</text>
+
+  <rect x="80" y="524" width="372" height="32" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="88" y="530" width="56" height="20" fill="#EAEDF2"/>
+  <text x="116" y="544" class="mono tag" fill="#424853" text-anchor="middle">PRIOR</text>
+  <text x="154" y="544" class="mono" font-size="10" fill="#424853">V_A · 10:00:01Z · COMPLETED</text>
+  <text x="442" y="544" class="sans" font-size="11" fill="#5A616D" text-anchor="end">Preserved</text>
+
+  <!-- Center Total-Order Rule Box -->
+  <rect x="484" y="450" width="232" height="118" fill="#FFFFFF" stroke="#0B0E14" stroke-width="1.5"/>
+  <rect x="484" y="450" width="232" height="24" fill="#0B0E14"/>
+  <text x="600" y="466" class="mono tag" fill="#FFFFFF" text-anchor="middle">TOTAL ORDER (SORTS_BEFORE)</text>
+  <text x="498" y="492" class="mono" font-size="10" font-weight="700" fill="#014FDD">1. mod_time DESC (newest)</text>
+  <text x="498" y="511" class="mono" font-size="10" fill="#424853">2. version_type ASC (obj beats DM)</text>
+  <text x="498" y="530" class="mono" font-size="10" fill="#424853">3. signature DESC (local)</text>
+  <text x="498" y="549" class="mono" font-size="10" fill="#424853">4. version_id DESC, flags (local)</text>
+
+  <!-- Site B Converged Stack -->
+  <rect x="732" y="450" width="404" height="118" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="748" y="470" class="mono site-hdr" fill="#0B0E14">SITE B · CONVERGED XL.META VERSION STACK</text>
+
+  <rect x="748" y="480" width="372" height="36" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.4"/>
+  <rect x="756" y="488" width="56" height="20" fill="#0062FF"/>
+  <text x="784" y="502" class="mono tag" fill="#FFFFFF" text-anchor="middle">LATEST</text>
+  <text x="822" y="502" class="mono code" fill="#0B0E14">V_B · 10:00:02Z · COMPLETED</text>
+  <text x="1110" y="502" class="mono" font-size="10" font-weight="700" fill="#014FDD" text-anchor="end">GET -&gt; V_B</text>
+
+  <rect x="748" y="524" width="372" height="32" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="756" y="530" width="56" height="20" fill="#EAEDF2"/>
+  <text x="784" y="544" class="mono tag" fill="#424853" text-anchor="middle">PRIOR</text>
+  <text x="822" y="544" class="mono" font-size="10" fill="#424853">V_A · 10:00:01Z · REPLICA</text>
+  <text x="1110" y="544" class="sans" font-size="11" fill="#5A616D" text-anchor="end">Preserved</text>
+
+  <!-- Bottom Result Strip inside Phase 2 -->
+  <rect x="64" y="578" width="1072" height="30" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="600" y="597" class="sans body" text-anchor="middle"><tspan font-weight="600" fill="#0B0E14">Result:</tspan> No silent overwrites. Both sites serve <tspan class="mono" font-size="10.5" fill="#014FDD">V_B</tspan> on unversioned GET, retain <tspan class="mono" font-size="10.5" fill="#0B0E14">V_A</tspan> via <tspan class="mono" font-size="10.5" fill="#0B0E14">?versionId=V_A</tspan>, and require NTP/PTP clock sync.</text>
+</svg>

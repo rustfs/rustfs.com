@@ -1,0 +1,169 @@
+---
+title: "Why S3 Over RDMA Is the Future of AI Storage"
+slug: why-s3-over-rdma-is-the-future-of-ai-storage
+description: >-
+  Why GPU clusters outgrew HTTP/TCP object storage, how S3 Over RDMA eliminates
+  the painful two-tier tax between parallel POSIX filesystems and S3 data lakes,
+  how S3 Over RDMA changes checkpoints, weight cold-starts, dataloading, and KV
+  cache offloading, and what RustFS laboratory S3 PUT/GET measurements actually
+  show.
+date: '2026-12-06T06:00:00.000Z'
+tags:
+  - S3 Over RDMA
+  - AI Storage
+  - GPU Infrastructure
+  - Performance
+  - RustFS
+image: /images/knowledge/why-s3-over-rdma-is-the-future-of-ai-storage/cover.png
+---
+
+GPU clusters did not outgrow the S3 object model. They outgrew the transport underneath it.
+
+Standard S3 over HTTP/TCP was designed in 2006 for `1–10 Gbps` WAN links, where round-trip latency dominated and host CPUs had spare cycles for header parsing, TLS, and kernel socket copies. Put that transport on an 8-GPU server with multi-hundred-gigabit storage rails and host CPUs saturate long before NVMe drives or switch ports hit capacity.
+
+To keep GPU fleets fed anyway, AI teams fell back on two parallel storage systems: an S3 object store as the durable source of truth, plus an expensive parallel POSIX filesystem as a high-speed scratch tier. Paying for both systems (and the staging pipelines shuffling petabytes between them) adds one of the heaviest avoidable capex and operational taxes in AI infrastructure.
+
+S3 Over RDMA fixes the bottleneck at the transport layer instead of duplicating storage. It keeps the signed S3 HTTPS control plane, IAM policies, erasure coding, and bucket namespace intact while moving object payloads over server-initiated, one-sided RDMA directly with registered host or GPU memory. Here is the hardware math behind the shift, the concrete cost of the two-tier split, the four AI workloads where it changes cluster economics, what RustFS laboratory measurements actually show, and where POSIX filesystems and HTTP still belong.
+
+## The hardware mismatch: multi-terabit GPU nodes on a 2006 transport
+
+Count the NICs on an 8-GPU training node (NVIDIA H100, H200, or Blackwell class). Eight `400 GbE` or `400 Gbps` / `800 Gbps` InfiniBand ports drive `3.2 Tbps` to `6.4 Tbps` of east-west compute traffic, while dedicated `200 GbE` to `400 GbE` storage rails feed PCIe Gen5 x16 links (`~63 GB/s` unidirectional) and Gen5 NVMe drives (`12–14 GB/s` each). Everything in the server scaled by two to three orders of magnitude since 2006 — except the kernel HTTP/TCP path carrying S3 objects.
+
+Pushing `200–400 Gbps` of S3 HTTPS/TCP traffic through Linux sockets stacks four bottlenecks inside the CPU and memory bus:
+
+1. **Multi-hop memory copies.** Packets DMA from the NIC into kernel `sk_buff` rings, walk TCP/IP, copy into user-space TLS/HTTP buffers, and cross PCIe again into pinned buffers for GPU HBM. Moving `40 GB/s` through those hops consumes `160+ GB/s` of host DDR bandwidth before a tensor reaches a GPU.
+2. **TLS and HTTP CPU overhead.** User-space TLS encryption and HTTP framing burn dozens of cores at line rate. Even with kernel TLS (`kTLS`) and GRO/TSO offloads, hundreds of concurrent HTTPS streams and interrupt handling chew through host CPU capacity.
+3. **TCP incast at collective barriers.** When 512 or 2,048 training ranks write checkpoints or fetch batches in lockstep, microbursts overflow top-of-rack switch buffers. TCP collapses congestion windows and falls into retransmit timeouts (RTOs); a single straggler rank stalls the entire collective.
+4. **CPU starvation on GPU hosts.** Host cores already run PyTorch `DataLoader` workers, JPEG/video decoding, tokenization, and augmentation. At `200–400 Gbps` of TLS-encrypted HTTP traffic, socket copies and crypto framing absorb dozens of host cores and directly starve GPU compute.
+
+The bottleneck is inverted: NVMe arrays and switch optics still have headroom while client and server CPUs spin at 100% pushing TCP sockets.
+
+## The two-tier tax AI teams are tired of paying
+
+To keep GPU fleets busy despite HTTP/TCP limits, most large AI organizations run two storage systems side by side: an **S3 object store** as the canonical source of truth (raw crawls, Iceberg/Parquet data lakes, archived checkpoints, model registry) and a **parallel POSIX filesystem** (Lustre, IBM Storage Scale / GPFS, WEKA, or BeeGFS) mounted onto GPU nodes purely as a fast scratch tier.
+
+At petabyte scale, that split imposes five compounding costs:
+
+- **Duplicate petabytes and double capex.** Hydrating `2 PiB` of training shards and active checkpoints onto flash POSIX while keeping canonical copies in S3 doubles flash spend, rack footprint, and power draw.
+- **Brittle staging and hydration pipelines.** Custom Slurm, Ray, or Airflow sync jobs copy datasets into POSIX before training and drain checkpoints back afterward. Stalled hydration idles reserved GPUs; a scratch outage before drain completes loses training progress.
+- **Broken IAM and tenancy boundaries.** S3 enforces SigV4 signing, IAM policies, STS tokens, and WORM Object Lock; parallel POSIX relies on host mounts, UIDs, GIDs, and ACLs. Bridging the two usually degrades into shared service accounts and wide-open group permissions.
+- **Metadata storms on shared directories.** Thousands of ranks calling `stat()`, `open()`, and `create()` in shared checkpoint directories saturate POSIX metadata server (MDS) locks and add step-time jitter even when data channels are idle.
+- **Kernel-module coupling and double ops toil.** GPU mounts often depend on out-of-tree kernel modules (`LNet`, vendor FS drivers, or `nvidia-fs` for classic POSIX GDS), turning every Linux kernel patch or CUDA update into a storage qualification bottleneck.
+
+![Architecture comparison between legacy two-tier storage and unified S3 Over RDMA](/images/knowledge/why-s3-over-rdma-is-the-future-of-ai-storage/two-tier-vs-unified-s3-rdma.svg)
+
+Operating two distributed storage engines and a custom copy layer between them is not a requirement of AI compute. It is a workaround for a 2006 transport.
+
+## Collapsing the split without breaking the S3 ecosystem
+
+Object storage became the anchor for AI data for structural reasons (covered in [Why Object Storage Won the AI Infrastructure Stack](/knowledge-center/why-object-storage-won-the-ai-era/)): a flat `{bucket}/{key}` namespace has no directory lock tree, binds metadata to immutable objects, relies on Reed-Solomon erasure coding instead of 3x replication, and exposes one universal HTTP API.
+
+S3 Over RDMA preserves that namespace and splits the **control plane** from the **data plane** on the exact same buckets. (For queue-pair, memory-registration, and verb mechanics, read [What Are RDMA and S3 Over RDMA?](/knowledge-center/what-is-rdma-and-s3-over-rdma/).)
+
+In RustFS, the unified design enforces three boundaries (documented on the [RustFS S3 Over RDMA product page](/product/rdma/)):
+
+1. **Control plane stays signed S3 HTTPS.** Clients send SigV4-signed requests to `RUSTFS_ADDRESS` (default `:9000`). Authentication, IAM authorization, object selection, versioning, Object Lock checks, and the final storage result stay on HTTPS; object bytes never enter the HTTP body.
+2. **Server-initiated, one-sided RDMA moves object bytes.** The client registers a host or GPU memory buffer and sends its descriptor with the signed request. For `PUT` and `UploadPart`, RustFS executes a one-sided RDMA `READ` from the client buffer and erasure-codes the bytes into shards. For `GET`, RustFS reconstructs the object and executes a one-sided RDMA `WRITE` straight into registered client memory. Window notifications and acknowledgments use the native transport channel, bypassing kernel sockets and intermediate CPU copies.
+3. **Two optional enterprise-kernel last-hop transports, off by default.** Neither transport ships in the community default build, and both runtime switches default to `false`:
+   - **NIXL/UCX** (`--features nixl`, `RUSTFS_NIXL_ENABLE=false`): server-issued UCX one-sided read and write for the client last hop. Inter-node shard traffic can separately enable NIXL via `RUSTFS_INTERNODE_DATA_TRANSPORT=nixl`.
+   - **cuObject** (`--features cuobject`, `RUSTFS_CUOBJECT_ENABLE=false`): NVIDIA's GPUDirect Storage for Objects transport targeting GPU memory on the object path. `cuObject` is *not* classic POSIX GDS (`cuFile` / `nvidia-fs`): RustFS does not implement classic filesystem GDS here, and `cuObject` is strictly a client last-hop transport, not an inter-node path. See [What Are GPUDirect Storage (GDS), cuFile, and cuObject?](/knowledge-center/what-is-gds-cufile-and-cuobject/).
+
+*(Backend block devices can separately use NVMe over RDMA; that physical storage path is independent of S3 Over RDMA.)*
+
+| Dimension | Legacy two-tier (S3 + POSIX) | Unified S3 Over RDMA (RustFS) |
+| --- | --- | --- |
+| Active dataset footprint | `2x` (S3 + hydrated POSIX) | `1x` (erasure-coded directly in S3) |
+| GPU host kernel modules | Out-of-tree FS drivers (`LNet`, `nvidia-fs`) | Zero POSIX mounts or kernel FS modules |
+| Identity & governance | SigV4 IAM vs. POSIX UID/GID drift | Single SigV4 IAM, STS, Object Lock boundary |
+| Analytics, CI & GPU access | Split across HTTP lake and POSIX scratch | Same buckets: HTTPS for analytics, RDMA for GPUs |
+| Unavailable RDMA fallback | Manual staging workaround | Standard HTTPS S3 fallback (when `x-amz-rdma-reply` is absent or `501`) |
+
+Apache Iceberg tables, DuckDB queries, CI jobs, and laptops continue hitting the exact same buckets over unmodified HTTPS while GPU pods hit those same keys over RDMA, with zero staging copies and zero POSIX mount tables.
+
+## Four AI workloads where S3 Over RDMA changes cluster economics
+
+Storage speed only matters in AI infrastructure when it improves GPU goodput, serving elasticity, or cluster cost. Four core workloads hit the exact ceiling where HTTP/TCP stalls and S3 Over RDMA changes the math.
+
+![I/O profiles of four AI workloads comparing HTTP/TCP bottlenecks with S3 Over RDMA mechanisms](/images/knowledge/why-s3-over-rdma-is-the-future-of-ai-storage/ai-workload-io-profiles.svg)
+
+### Training checkpointing and failure recovery
+
+Multi-hundred- and multi-thousand-GPU jobs hit hardware faults routinely: GPU XID errors, uncorrectable HBM ECC faults, or link flaps. Distributed checkpoints (weights plus optimizer state across FSDP, ZeRO, tensor-parallel, and pipeline-parallel shards) span hundreds of GiB to tens of TiB, typically written as `64 MiB` to `4 GiB+` shard objects per rank.
+
+Even with asynchronous host-memory staging, checkpoint flush windows and full-cluster recovery reads after a failure hit Model FLOPs Utilization (MFU) directly. As an illustrative example on a 1,024-GPU job saving or restoring a `2 TiB` checkpoint:
+
+- At `50 GiB/s` aggregate throughput, the barrier idles all 1,024 GPUs for `~41 s`.
+- At `200 GiB/s` aggregate throughput, that stall drops to `~10 s`.
+
+Average throughput still hides the real killer: the **slowest-rank straggler**. Synchronous collectives wait for the final rank to finish. Under HTTP/TCP, incast packet drops and TLS CPU spikes push P99 completion times far past the median, holding every healthy GPU idle. One-sided RDMA removes kernel socket contention, compresses P99 tails, and persists checkpoints straight into durable erasure-coded S3 with no scratch-to-S3 drain pipeline.
+
+### Elastic inference model-weight cold starts
+
+Autoscaling `70B` to `671B+` parameter models means loading `140 GiB` (FP16 70B) up to `~640 GiB` (FP8 671B MoE) of `safetensors` shards (`128 MiB` to `5 GiB`) onto newly scheduled GPU replicas. Over HTTP, a host client capped at `2–4 GiB/s` takes `35–70 s` for `140 GiB` and minutes for frontier MoE weights, forcing teams to keep idle warm GPUs or bake giant weights into local node NVMe images. On properly sized RDMA fabrics, S3 Over RDMA streams `safetensors` via server-initiated RDMA `WRITE` straight into registered GPU HBM (`cuObject`, or `NIXL/UCX` targeting `vram`) or pinned host DRAM (`NIXL/UCX` targeting `dram`) in seconds directly from the canonical S3 registry.
+
+### High-throughput multimodal data loading
+
+Vision-language, audio, and video training streams `WebDataset` `.tar` archives, Parquet row groups, and video chunks (`16 MiB` to `256 MiB`) across every epoch. Under HTTP/TCP, the hidden bottleneck is **host CPU contention**: at multi-hundred-gigabit ingest rates, socket buffer copies and TLS framing steal host cores needed for image/video decoding and augmentation, starving `DataLoader` queues. One-sided RDMA offloads bulk byte movement to NIC DMA engines, keeping CPU cores focused on decoding directly from canonical S3 buckets.
+
+### Distributed KV Cache offloading
+
+Disaggregated LLM serving separates prefill and decode pools, generating multi-GiB KV caches chunked into `4 MiB` to `64 MiB` prefix blocks across long-context prompts and multi-turn agents. GPU HBM fills rapidly and host DRAM stays siloed per node. Shared S3 object storage is the natural Tier-3 context pool, but HTTP/TCP adds too much CPU overhead and P99 jitter for interactive time-to-first-token (TTFT) budgets. By compressing mid-sized object P99 latency, S3 Over RDMA makes shared S3 viable as a cluster-wide Tier-3 context pool, explored in full in [Why S3 Over RDMA Matters for Distributed KV Cache in LLM Inference](/knowledge-center/s3-over-rdma-kvcache-for-ai-inference/).
+
+## What RustFS laboratory measurements actually show
+
+Between `2026-11-18` and `2026-11-19` (Asia/Shanghai), RustFS executed an internal laboratory benchmark campaign comparing S3 Over RDMA against standard S3 HTTP on a controlled rig: **2 clients, 2 RustFS servers, 6 SSDs, configured with `EC:3` erasure coding**.
+
+Three caveats apply directly to these figures and should be read before interpreting any ratio:
+
+1. **Different measurement windows:** RDMA scans ran for `100 s` per window; HTTP scans ran for `60 s`.
+2. **Different server builds:** The RDMA and HTTP test rounds did not run on identical server builds.
+3. **Single laboratory campaign:** These figures are not a production SLA and will shift with NIC generation, drive count, erasure geometry, and client concurrency.
+
+### Matched-concurrency comparison
+
+Comparing RDMA and HTTP at identical client concurrency isolates transport overhead across five object sizes and operations:
+
+| Object size | Operation | Concurrency | RDMA throughput | HTTP throughput | Throughput ratio | RDMA P99 | HTTP P99 | P99 change |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `4 MiB` | `PUT` | `64` | `1.190 GiB/s` | `0.823 GiB/s` | `1.45x` | `290.1 ms` | `438.2 ms` | `-33.8%` |
+| `4 MiB` | `GET` | `256` | `7.097 GiB/s` | `3.462 GiB/s` | `2.05x` | `182.0 ms` | `389.4 ms` | `-53.3%` |
+| `8 MiB` | `PUT` | `64` | `1.811 GiB/s` | `1.066 GiB/s` | `1.70x` | `386.9 ms` | `716.8 ms` | `-46.0%` |
+| `8 MiB` | `GET` | `16` | `7.895 GiB/s` | `4.038 GiB/s` | `1.95x` | `21.8 ms` | `42.6 ms` | `-48.8%` |
+| `64 MiB` | `PUT` | `8` | `1.762 GiB/s` | `1.006 GiB/s` | `1.75x` | `325.1 ms` | `527.6 ms` | `-38.4%` |
+
+*Source: RustFS laboratory campaign (`2026-11-18` to `2026-11-19`, Asia/Shanghai), 2 clients, 2 servers, 6 SSDs, `EC:3`. Each throughput ratio is reported directly from the campaign rather than recomputed from rounded GiB/s cells.*
+
+![RustFS laboratory throughput comparison of S3 Over RDMA versus HTTP at matched concurrency](/images/knowledge/why-s3-over-rdma-is-the-future-of-ai-storage/rustfs-rdma-vs-http-lab.svg)
+
+### Peak valid throughput scaling and what the numbers prove
+
+Across the broader object-size scan on that same 2-client, 2-server, 6-SSD `EC:3` rig (each size running at its highest valid scan concurrency rather than the fixed concurrencies above), RDMA `PUT` scaled from `1.19 GiB/s` (`4 MiB`) and `3.25 GiB/s` (`64 MiB`) to a peak of `3.78 GiB/s` at `256 MiB`, while RDMA `GET` scaled from `7.20 GiB/s` (`4 MiB`) and `11.29 GiB/s` (`64 MiB`) to a peak of `11.77 GiB/s` at `256 MiB`. (In this campaign, HTTP peak scans were not captured for `16 MiB`, `128 MiB`, or `256 MiB`, nor for `64 MiB` `GET`.)
+
+Two physical takeaways matter more than any single headline ratio:
+
+1. **Writes reflect `EC:3` media overhead while reads expose the HTTP transport ceiling.** On six SSDs with `EC:3` (`3` data + `3` parity shards), every `PUT` pays parity computation and `2x` raw write amplification across a small drive set; RDMA still lifted matched-concurrency `PUT` by `1.45x` to `1.75x` and scaled to `3.78 GiB/s` at `256 MiB`. On healthy `GET` reads (where RustFS concatenates data shards without parity math), HTTP plateaued around `3.46–4.04 GiB/s` on the measured sizes, consistent with kernel socket and HTTP framing overhead, while RDMA reached `7.097–7.895 GiB/s` at matched concurrency (`1.95x` to `2.05x`) and climbed to `11.77 GiB/s` at `256 MiB`.
+2. **P99 latency compression matters as much as peak bandwidth.** At identical concurrency, S3 Over RDMA cut P99 latency by **34% to 53%** (`33.8%` to `53.3%`) across all five matched rows — dropping `8 MiB` `GET` P99 from `42.6 ms` to `21.8 ms` and `4 MiB` `GET` P99 from `389.4 ms` to `182.0 ms`. Removing kernel socket queues, TLS framing, and redundant copies removes the scheduling jitter that stalls synchronous checkpoint barriers and blows past KV Cache TTFT budgets.
+
+## Honest limits: why POSIX filesystems and HTTP are not disappearing
+
+S3 Over RDMA replaces the two-tier split for bulk AI objects, not every storage pattern in a datacenter. Be honest about where it does not fit:
+
+- **Small-file random POSIX workloads still need POSIX.** Interactive code checkouts (`git`), C++/Rust build trees, shared Python virtual environments full of tiny `.py`/`.so` files, and legacy HPC MPI-IO codes expecting byte-range file locking or atomic directory renames perform poorly on immutable object semantics. Keep a small POSIX or local NVMe volume for code and mutable workspaces.
+- **WAN, cross-region, and edge traffic stays on HTTPS/TCP.** RDMA operates on datacenter fabrics (InfiniBand, RoCEv2, AWS EFA), not across the public internet or corporate WANs. That is why **dual-protocol S3** — HTTPS control plane plus optional RDMA data plane, falling back to standard HTTPS when RDMA is disabled or declined (`x-amz-rdma-reply` absent or `501`) — wins over an RDMA-only silo.
+- **RDMA fabrics require real network engineering.** InfiniBand and AWS EFA simplify transport management, but RoCEv2 over Ethernet demands disciplined switch configuration: end-to-end MTU hygiene, Priority Flow Control (PFC), Explicit Congestion Notification (ECN), and DCQCN tuning. A misconfigured RoCEv2 rail can suffer PFC pause-frame storms worse than TCP drops.
+- **Client libraries and memory pools must adopt RDMA.** Standard `boto3` over TCP will not gain RDMA speed automatically. Clients must integrate `NIXL/UCX`, `cuObject`, or RDMA-aware S3 SDKs and reuse pre-registered pinned/GPU memory pools, because per-object `ibv_reg_mr` registration ruins latency. And for tiny objects (`< 256 KiB`), HTTPS control-plane setup and metadata overhead dominate regardless of bulk transport.
+- **Deliberate opt-in in RustFS.** Because fabric readiness matters, `NIXL/UCX` (`--features nixl`, `RUSTFS_NIXL_ENABLE`) and `cuObject` (`--features cuobject`, `RUSTFS_CUOBJECT_ENABLE`) remain feature-gated enterprise-kernel options, off by default and excluded from the community default build.
+
+## One namespace at fabric speed
+
+AI storage never suffered from slow flash or a broken S3 API. It suffered from forcing multi-terabit GPU hosts through a 2006 kernel socket stack, and paying for that mismatch with duplicate petabytes, fragile staging pipelines, and kernel-coupled POSIX scratch tiers.
+
+S3 Over RDMA removes that compromise: one erasure-coded, SigV4-governed S3 namespace serving analytics and WAN clients over standard HTTPS, while feeding GPU clusters on the exact same buckets over one-sided RDMA.
+
+Continue exploring the stack across the Knowledge Center and product documentation:
+
+- Review the transport architecture, build switches, and full lab data on the [RustFS S3 Over RDMA product page](/product/rdma/).
+- Read how object storage became the foundation for AI datasets in [Why Object Storage Won the AI Infrastructure Stack](/knowledge-center/why-object-storage-won-the-ai-era/).
+- Inspect queue pairs, memory registration, and server-initiated verbs in [What Are RDMA and S3 Over RDMA?](/knowledge-center/what-is-rdma-and-s3-over-rdma/).
+- Compare object-path GPU transfers with classic filesystem GDS in [What Are GPUDirect Storage (GDS), cuFile, and cuObject?](/knowledge-center/what-is-gds-cufile-and-cuobject/).
+- Explore Tier-3 prefix caching for disaggregated LLM serving in [Why S3 Over RDMA Matters for Distributed KV Cache in LLM Inference](/knowledge-center/s3-over-rdma-kvcache-for-ai-inference/).

@@ -1,0 +1,220 @@
+---
+title: "What Are RDMA and S3 Over RDMA?"
+slug: what-is-rdma-and-s3-over-rdma
+description: >-
+  A first-principles breakdown of Remote Direct Memory Access (RDMA) — Queue
+  Pairs, Memory Regions, one-sided verbs, InfiniBand vs RoCEv2 vs EFA — and how
+  S3 Over RDMA decouples the S3 HTTPS control plane from a zero-copy RDMA data
+  plane.
+date: '2026-12-06T08:00:00.000Z'
+tags:
+  - RDMA
+  - S3 Over RDMA
+  - Networking
+  - Object Storage
+  - RustFS
+image: /images/knowledge/what-is-rdma-and-s3-over-rdma/cover.png
+---
+
+When an AI training cluster stalls while streaming shards or writing checkpoints over a 400 Gbps link, the bottleneck is rarely the optical fiber or the NVMe drives. Most of the time, it is the Linux kernel networking stack.
+
+**Remote Direct Memory Access (RDMA)** takes the kernel off the hot data path: specialized Network Interface Cards (RNICs) move bytes directly between pinned memory buffers on remote hosts using hardware transport offload, zero kernel copies, and zero syscalls. **S3 Over RDMA** brings that transport to object storage without breaking the S3 contract. SigV4 authentication, IAM authorization, bucket and key lookup, Object Lock checks, and status codes stay on S3 HTTPS; only the bulk object bytes move over server-initiated, one-sided RDMA.
+
+This guide works from the wire up: why TCP/IP hits a CPU wall past 100 Gbps, how RDMA primitives operate inside an RNIC, how InfiniBand, RoCEv2, iWARP, and AWS EFA compare, how RustFS implements S3 Over RDMA, and when plain HTTPS still wins.
+
+## Why TCP/IP hits a wall at 100–800 Gbps
+
+At 10 Gbps (about 1.16 GiB/s raw line rate), a modern server absorbs TCP/IP and TLS overhead on one or two CPU cores. That math breaks once NIC ports reach 200 Gbps, 400 Gbps, or 800 Gbps. An eight-GPU node commonly carries four to eight high-speed NICs, pushing aggregate fabric bandwidth into the multi-terabit range.
+
+Trace a single S3 object through standard HTTPS/TCP to see where host cycles go:
+
+1. **User-space buffer.** The application fills a heap buffer with object bytes.
+2. **TLS encryption.** The TLS library encrypts the stream into 16 KiB records on host CPUs. AES-NI and kernel offload (`kTLS`) trim crypto cost, but record framing and buffer handoffs still spend CPU and memory bandwidth.
+3. **Syscalls and context switches.** Calling `write()` or `sendmsg()` traps from user space into kernel mode, flushing pipelines and pressuring caches and TLB entries under concurrency.
+4. **Kernel `sk_buff` allocation and copy.** The kernel allocates `sk_buff` descriptors and copies user bytes into socket buffers so TCP can retransmit them if packets drop.
+5. **TCP/IP state machine.** The kernel drives segmentation (TSO/GSO), sequence tracking, ACK handling, and congestion control (CUBIC or BBR).
+6. **Interrupts and NIC DMA.** The NIC DMAs TX rings onto the wire. Hardware interrupts (batched by interrupt coalescing and drained by NAPI softirqs), `sk_buff` reassembly, another kernel-to-user copy on `read()`, and TLS decryption execute in reverse on the receive path.
+
+![Traditional TCP/HTTPS kernel I/O stack compared with the RDMA kernel-bypass zero-copy data path](/images/knowledge/what-is-rdma-and-s3-over-rdma/tcp-vs-rdma-datapath.svg)
+
+Every copy burns DRAM bandwidth and evicts L3 cache lines that storage or compute threads need. Saturating 200–400 Gbps per NIC over TLS/TCP commonly consumes dozens of CPU cores on both ends while softirq scheduling jitter stretches p99 tail latency. If the target buffer lives in GPU VRAM, TCP forces another staging hop across PCIe from host DRAM into GPU memory.
+
+TCP/IP was engineered for lossy wide-area networks. Inside a controlled cluster fabric, paying that per-byte software tax on host CPUs does not scale.
+
+## RDMA from first principles
+
+RDMA bypasses the kernel TCP stack entirely instead of trying to tune it. Three properties define the architecture:
+
+- **Kernel bypass.** User-space libraries (`libibverbs`, UCX, `libfabric`) map RNIC queue memory into the process address space during setup. On the hot path, the application writes descriptors into user-space rings and rings the RNIC doorbell over memory-mapped I/O (MMIO) with zero syscalls.
+- **Zero-copy DMA.** The RNIC transfers bytes directly between pinned host DRAM (or GPU VRAM via GPUDirect RDMA) and the wire without staging through kernel socket memory.
+- **Hardware transport offload.** Packetization, ordering, CRC checks, ACKs, and retransmission run in RNIC silicon instead of kernel softirq threads.
+
+Four abstractions make up the RDMA programming model.
+
+### Protection Domains (PD) and Memory Regions (MR)
+
+RNICs address physical PCIe memory, whereas applications use virtual addresses that the OS can swap or migrate. Before registering buffers or creating queues, a process allocates a **Protection Domain (PD)**: an isolation container that scopes which Queue Pairs are allowed to access which registered buffers.
+
+When the process registers a buffer inside a PD (`ibv_reg_mr`), the kernel pins the backing physical pages (or maps GPU BAR memory via `nvidia-peermem` / `dmabuf`), loads translations into the RNIC's Memory Translation Table (MTT), and returns two 32-bit authorization keys:
+
+- **`lkey` (local key):** referenced in local Work Requests so the RNIC verifies PD ownership and resolves physical addresses.
+- **`rkey` (remote key):** sent out-of-band to a remote peer alongside the buffer's virtual address (`vaddr`) and length. Every incoming remote DMA packet must match the PD, `rkey`, bounds, and access flags (read/write), or the RNIC rejects the transfer and faults the connection.
+
+### Queue Pairs (QP), transport modes, and Completion Queues (CQ)
+
+Instead of file descriptors, RDMA endpoints are **Queue Pairs (QPs)** bundling a **Send Queue (SQ)** for outbound Work Requests and a **Receive Queue (RQ)** for pre-posted receive buffers. QPs operate in specific hardware transport modes: **Reliable Connected (RC)** pairs two QPs one-to-one with ordered delivery and full RDMA verbs; **Unreliable Datagram (UD)** sends connectionless datagrams without one-sided verbs; and NVIDIA's **Dynamically Connected (DC)** transport multiplexes reliable one-sided operations across many targets without allocating `O(N)` per-peer QPs, addressing each target by its Dynamic Connected Target Number (`dctn`), which appears in the cuObject wire token described below.
+
+Every QP binds to one send **Completion Queue (CQ)** and one receive CQ (often the same shared CQ, so one or two CQs per QP). When the RNIC finishes a Work Request and receives the remote hardware ACK, it writes a **Work Completion (WC)** entry to the CQ. Software either polls the CQ in user space for microsecond latency or waits on a completion channel (`ibv_comp_channel` via `epoll` / Tokio `AsyncFd`) to avoid spinning CPUs when idle.
+
+### Two-sided vs. one-sided operations
+
+RDMA verbs split into two models:
+
+- **Two-sided verbs (`SEND` / `RECV`):** Message passing. The receiver's CPU must pre-post a buffer on its RQ before the sender transmits, and must consume a receive completion on arrival. Both CPUs participate in every message.
+- **One-sided verbs (`RDMA READ` and `RDMA WRITE`):** The initiator specifies the remote `vaddr`, length, and `rkey` directly in the Work Request. On `RDMA WRITE`, the remote RNIC validates `rkey` and DMAs bytes straight into target memory; on `RDMA READ`, the remote RNIC fetches those pages and sends them back.
+
+The decisive property of one-sided verbs is **zero remote CPU involvement during bulk transfer**. The remote host posts no receive buffer, takes no interrupt, and wakes no thread while gigabytes stream into or out of its memory. That property is what makes S3 Over RDMA practical.
+
+## RDMA fabric transports compared
+
+RDMA defines a verb model that runs across several physical fabrics. Four transports cover nearly every production cluster, each trading off latency, switch complexity, and cloud availability.
+
+![Protocol stack and operational comparison of InfiniBand, RoCEv2, iWARP, and AWS EFA SRD transports](/images/knowledge/what-is-rdma-and-s3-over-rdma/rdma-transports-comparison.svg)
+
+| Transport | Wire encapsulation | Loss and congestion control | Hardware and switch requirements | Operational profile | Typical AI footprint |
+| --- | --- | --- | --- | --- | --- |
+| **InfiniBand (IB)** | IB transport (`BTH` / `RETH`) over `LRH` / optional `GRH` | Credit-based link-level flow control (native lossless) | Dedicated IB switches, HCAs, optics, Subnet Manager | Lowest hop latency; separate network island | Large dedicated GPU clusters |
+| **RoCEv2** | IB transport in `UDP` (port 4791) over IP / Ethernet | Lossless Ethernet via **PFC**, **ECN**, and **DCQCN** | L3 Ethernet switches with DCB + RoCE RNICs | Low latency when tuned; PFC pause-storm risk | Enterprise Ethernet AI fabrics |
+| **iWARP** | `RDMAP` / `DDP` / `MPA` over `TCP/IP` | NIC-offloaded TCP retransmission (lossy Ethernet OK) | Standard Ethernet switches + iWARP TOE NICs | Higher silicon latency and cost; minimal switch ops | Small AI footprint; legacy NICs |
+| **AWS EFA (SRD)** | Scalable Reliable Datagram over VPC multipath | ECMP packet spraying + out-of-order reliable delivery | AWS Nitro hardware via `libfabric` | Low tail latency; no PFC switches; cloud-only | EC2 GPU instances (with GPUDirect RDMA) |
+
+Operational realities matter more than wire headers when selecting a fabric:
+
+- **InfiniBand** prevents drops at the link layer: a port transmits only when downstream link credits are available, trading dedicated switches and Subnet Manager ops for predictable congestion behavior.
+- **RoCEv2** runs on L3 Ethernet, but IB transport degrades sharply under loss. Keeping it lossless requires uniform **Priority Flow Control (PFC)**, **Explicit Congestion Notification (ECN)**, and **DCQCN** tuning across every switch and RNIC; a single misbehaving port emitting continuous PAUSE frames can trigger head-of-line blocking or rack-wide **PFC pause storms** unless watchdogs are armed.
+- **iWARP** runs TCP in NIC silicon (TOE) so ordinary lossy Ethernet works without PFC, at the cost of higher latency and NIC complexity. That trade-off leaves iWARP with a small footprint in modern AI clusters.
+- **AWS EFA** uses **Scalable Reliable Datagram (SRD)** in Nitro silicon to spray packets across ECMP paths and handle out-of-order arrival and drops without PFC, while supporting GPUDirect RDMA over `libfabric` on EC2 GPU instances.
+
+## What S3 Over RDMA is: splitting control from data
+
+Object storage dominates unstructured and AI data because the S3 API is an interoperability contract spoken by every training framework, query engine, backup tool, and IAM system. Replacing S3 with custom RPC protocols or POSIX mounts discards SigV4 signing, bucket policies, versioning, Object Lock, and multipart semantics.
+
+The core idea of **S3 Over RDMA** is to **split the control plane from the data plane**:
+
+- **The control plane stays on S3 HTTPS.** Signed requests still hit `:9000` (default) for `SigV4`, IAM policy checks, bucket/key resolution, byte ranges, versioning, Object Lock, multipart orchestration, and final HTTP status plus `ETag`. Crucially, **bulk object bytes never enter the HTTP body**.
+- **The data plane uses server-initiated, one-sided RDMA.** A storage server cannot safely expose raw `rkey` handles to internal buffers before authorizing a caller. Instead, the client registers its own host DRAM or GPU VRAM buffer and sends a descriptor in HTTP headers; only after authorization does the server issue one-sided RDMA against that buffer.
+
+![S3 Over RDMA architecture splitting the S3 HTTPS control plane from server-initiated one-sided RDMA READ and WRITE data paths](/images/knowledge/what-is-rdma-and-s3-over-rdma/s3-over-rdma-control-data-split.svg)
+
+### `GET`: server-initiated `RDMA WRITE`
+
+1. The client checks out a pre-registered host DRAM or GPU VRAM buffer from its pool and sends a signed S3 `GET` (with optional `Range`) carrying RDMA buffer descriptor headers.
+2. The server verifies SigV4 and IAM policy, locates the object, reads the erasure-coded shards, verifies bitrot checksums, and reconstructs the bytes into registered server staging memory.
+3. The server issues a **one-sided `RDMA WRITE`** directly into the client's registered memory starting at offset `0`, with zero client CPU copying.
+4. After the Work Completion confirms every byte landed, the server returns `HTTP 200 OK` (or `HTTP 206 Partial Content` for ranged reads) with an empty body (`Content-Length: 0`), standard S3 metadata headers, and RDMA reply headers reporting the matching transfer status (`200` or `206`) and exact byte count moved (omitting the byte-count header when 0 bytes move).
+
+### `PUT` and `UploadPart`: server-initiated `RDMA READ`
+
+1. The client places object or part bytes in a pre-registered buffer and sends a signed `PUT` or `UploadPart` with an empty HTTP body plus RDMA descriptor headers.
+2. After authorization and policy validation, the server issues a **one-sided `RDMA READ`** to pull bytes directly out of client memory into registered server staging buffers.
+3. The server erasure-codes stripes (1 MiB by default, configurable via `RUSTFS_ERASURE_SHARD_BYTES`), writes checksummed shards across the erasure set, and commits object metadata.
+4. The server replies with the standard S3 `HTTP 200 OK` carrying `ETag`, version ID, and RDMA transfer headers.
+
+Bucket policies, encryption-at-rest, erasure coding, and bitrot verification work identically across HTTP and S3 Over RDMA; only the last-hop byte transport changes.
+
+## How RustFS implements S3 Over RDMA
+
+In RustFS, S3 Over RDMA is an **enterprise-kernel capability**: it is compiled out of community default builds via Linux-only feature flags, and its runtime switches default to `false` until an operator enables a transport.
+
+Everything before the final byte transfer (SigV4 signing, IAM policy checks, range resolution, server-side decryption, decompression, Reed-Solomon erasure coding covered in [Erasure Coding Explained](/knowledge-center/erasure-coding-explained/), and HighwayHash-256 bitrot verification) shares the exact code path as HTTP. On healthy `GET` reads, RustFS also offers an opt-in registered shard arena (`RegisteredArena`), enabled by setting `RUSTFS_CUOBJECT_SHARD_ARENA_BYTES` (defaults to `0`, which keeps the staging copy). When sized, the erasure decoder reads data shards directly into registered memory and scatter-gather `RDMA WRITE` transfers them without an extra host copy.
+
+### Two optional last-hop transports behind one pipeline
+
+RustFS supports two Linux-only last-hop transports behind the same control-plane contract. They are mutually exclusive at compile time (`--features nixl` supersedes `--features cuobject` if both are enabled):
+
+| Transport | Build flag (Linux-only) | Runtime switch (default `false`) | Request headers | Per-op chunk limits | Notes |
+| --- | --- | --- | --- | --- | --- |
+| **NIXL / UCX** | `--features nixl` | `RUSTFS_NIXL_ENABLE=true` | `x-rustfs-nixl-agent`, `x-rustfs-nixl-metadata`, `x-rustfs-nixl-buffer` | `MAX_RDMA_OP_BYTES` = 1 GiB (default 16 MiB staging chunk); up to 64 scatter-gather ranges | UCX carries GID/LID/QP info in metadata; works without IPoIB on GPU IB rails and without `rdma_cm` on RoCE |
+| **cuObject** | `--features cuobject` | `RUSTFS_CUOBJECT_ENABLE=true` | `x-amz-rdma-token` | `MAX_RDMA_OP_BYTES` = 1 GiB (default 16 MiB staging chunk); up to 10 scatter-gather ranges | NVIDIA `libcuobjserver` (GPUDirect Storage for Objects; not classic POSIX `cuFile` / `nvidia-fs`) |
+
+Note that `MAX_RDMA_OP_BYTES` (1 GiB) bounds a single staging chunk / RDMA operation, not total object size. RustFS defaults to 16 MiB staging chunks and pipelines larger objects across multiple chunks transparently.
+
+Two wire details matter when integrating clients:
+
+- **NIXL / UCX (`crates/nixl`):** `x-rustfs-nixl-metadata` carries base64 UCX agent metadata and may be omitted once the server caches that agent; `x-rustfs-nixl-buffer` uses `<dram|vram>:<device>:<address>:<length>`. Because UCX exchanges GID, LID, and QP numbers inside agent metadata, GPU-side InfiniBand rails run without IPoIB and CPU-side RoCE ports connect without `rdma_cm`.
+- **cuObject (`crates/cuobject`):** `x-amz-rdma-token` encodes colon-separated hex fields (`addr:size:rkey:lid:dctn:gid_present:gid`, with an optional second GID slot) served through NVIDIA `libcuobjserver`. NVIDIA calls cuObject **GPUDirect Storage for Objects**, which is distinct from classic POSIX GDS (`cuFile` / `nvidia-fs`); RustFS does not implement classic filesystem GDS on this path (see [What Are GDS, cuFile, and cuObject?](/knowledge-center/what-is-gds-cufile-and-cuobject/)).
+
+Both transports return identical reply headers so clients handle completion and fallback through one code path:
+
+```http
+GET /training-shards/epoch-04/part-00192.tar HTTP/1.1
+Host: rustfs-node-01.internal:9000
+Authorization: AWS4-HMAC-SHA256 Credential=...
+x-rustfs-nixl-agent: worker-gpu04-rank0
+x-rustfs-nixl-metadata: <base64-ucx-agent-metadata-or-omitted-when-cached>
+x-rustfs-nixl-buffer: vram:0:0x7f3a40000000:67108864
+
+HTTP/1.1 200 OK
+Content-Length: 0
+ETag: "8d777f385d3dfec8815d20f7496026dc-8"
+x-amz-rdma-reply: 200
+x-amz-rdma-bytes-transferred: 67108864
+```
+
+The wire specification defines `x-amz-rdma-reply: 501` (`RDMA_REPLY_NOT_IMPLEMENTED`) for declined transfers. In RustFS's S3 handlers, when the transport is compiled out, disabled at runtime, or given a malformed descriptor, the server omits `x-amz-rdma-reply` and serves a `GET` over ordinary HTTP; runtime faults such as staging-pool exhaustion (after the 30 s reserve timeout) or an undersized client buffer return standard S3 errors (`500 InternalError` or `416 InvalidRange`). Clients should verify that `x-amz-rdma-reply` matches the HTTP status (`200` or `206`), treat an absent header or `501` as an RDMA decline, and fall back to standard S3 HTTPS.
+
+### Three separate RDMA paths inside a cluster
+
+Do not conflate client-facing S3 Over RDMA with internal cluster I/O:
+
+1. **Client last hop (S3 Over RDMA):** Moves object bytes between client DRAM/VRAM and the RustFS server via NIXL/UCX or cuObject.
+2. **Node-to-node erasure shards:** Distributed RustFS nodes can optionally transfer inter-node shards over NIXL (`RUSTFS_INTERNODE_DATA_TRANSPORT=nixl`), while sessions, locks, and metadata remain on HTTPS/gRPC. cuObject is never used between storage nodes.
+3. **Backend physical storage:** Underlying block namespaces can separately attach over NVMe over RDMA, an independent storage layer beneath the erasure engine.
+
+### Observed laboratory behavior
+
+In a RustFS laboratory campaign on 2026-11-18 and 2026-11-19 (two clients, two servers, six SSDs, EC:3; 100 s RDMA windows vs. 60 s HTTP windows; server builds differed; single lab campaign, not a production SLA), same-concurrency throughput ratios favored S3 Over RDMA by 1.45× to 2.05× over HTTP while roughly halving p99 latency on the measured reads:
+
+- **4 MiB `GET` (concurrency 256):** 7.097 GiB/s at 182.0 ms p99 over RDMA vs. 3.462 GiB/s at 389.4 ms p99 over HTTP (2.05×).
+- **8 MiB `GET` (concurrency 16):** 7.895 GiB/s at 21.8 ms p99 over RDMA vs. 4.038 GiB/s at 42.6 ms p99 over HTTP (1.95×).
+- **64 MiB `PUT` (concurrency 8):** 1.762 GiB/s at 325.1 ms p99 over RDMA vs. 1.006 GiB/s at 527.6 ms p99 over HTTP (1.75×).
+
+Full peak-throughput charts and test notes live on the [RustFS S3 Over RDMA](/product/rdma/) product page.
+
+## Honest trade-offs: when RDMA helps — and when plain HTTP wins
+
+RDMA is not a universal drop-in upgrade. Running it outside its sweet spot adds complexity and operational risk without improving throughput.
+
+### Memory registration and buffer lifetime on the hot path
+
+Calling `ibv_reg_mr` traps into the kernel, pins physical pages, and programs RNIC translation tables, typically costing tens to hundreds of microseconds. Registering and deregistering a buffer per S3 call makes RDMA slower than HTTP. Clients must pre-allocate and reuse a pool of registered DRAM or GPU VRAM slabs and tune `RLIMIT_MEMLOCK` limits, adding buffer-lifecycle work that ordinary HTTP SDKs avoid.
+
+Buffer ownership on timeouts and cancellations requires equal care: once a client hands an `rkey` and `vaddr` to a server, it cannot safely free or reuse that buffer until the transfer completes, or a late remote DMA write could corrupt newly allocated memory. That hazard is why RustFS's NIXL client (`crates/nixl/src/client.rs`) quarantines unacknowledged windows on drop instead of returning them to the pool.
+
+### Small objects lose to plain HTTPS
+
+For small objects (a few KiB up to tens of KiB, such as JSON manifests or telemetry records), header descriptor negotiation, staging allocation, and RDMA doorbell synchronization cost as much as or more than streaming the bytes directly inside an HTTP body on a warm keep-alive TCP socket. RDMA earns its keep on multi-megabyte and gigabyte transfers: training shards, checkpoints ([Why S3 Over RDMA Is the Future of AI Storage](/knowledge-center/why-s3-over-rdma-is-the-future-of-ai-storage/)), Parquet row groups, and LLM inference KV-cache blocks ([S3 Over RDMA KV Cache for AI Inference](/knowledge-center/s3-over-rdma-kvcache-for-ai-inference/)).
+
+### Cluster fabric only — never over the public internet
+
+RDMA requires low-RTT, controlled fabrics (InfiniBand, tuned RoCEv2, or AWS EFA). It does not cross NAT gateways, CDNs, or high-loss WAN links. External users and cross-region clients still require plain S3 HTTPS.
+
+### RoCEv2 switch tuning and graceful fallback
+
+Lossless Ethernet is an ongoing operational discipline. Leaf and spine switches must maintain consistent DSCP priorities, ECN marking thresholds, ingress buffer allocations, DCQCN rates, and PFC watchdog timers; a single misconfigured port can spread pause frames across a rack during bursty checkpoint writes. Even on well-tuned fabrics, clients should treat an absent `x-amz-rdma-reply` header, a `501` reply, or a fabric fault as a signal to fall back to standard S3 HTTPS.
+
+### Fabric encryption and tenant isolation
+
+S3 Over RDMA encrypts authentication, SigV4 signatures, and metadata over TLS (`HTTPS`), but bulk RDMA verbs typically cross the fabric unencrypted unless RNICs and switches enforce link-layer or tunnel encryption (such as MACsec or IPsec offload on RoCEv2, or Nitro fabric encryption on AWS EFA). Multi-tenant clusters should combine S3 IAM policies with strict fabric isolation via dedicated VLANs, VRFs, or InfiniBand Partition Keys (PKeys).
+
+## Putting the architecture together
+
+TCP/IP and TLS were never built to push 400 Gbps of immutable AI payloads per NIC without burning host CPUs. RDMA removes that transfer tax via kernel bypass, pinned Memory Regions, Queue Pairs, and one-sided DMA verbs; S3 Over RDMA makes it usable for object storage by keeping the S3 HTTPS control plane intact and offloading only bulk bytes to server-initiated `RDMA READ` and `RDMA WRITE`.
+
+Next steps across the RustFS stack:
+
+- [RustFS S3 Over RDMA](/product/rdma/) — transport switches, cluster I/O topology, and full lab tables.
+- [What Are GDS, cuFile, and cuObject?](/knowledge-center/what-is-gds-cufile-and-cuobject/) — POSIX GDS vs. GPUDirect Storage for Objects.
+- [Why S3 Over RDMA Is the Future of AI Storage](/knowledge-center/why-s3-over-rdma-is-the-future-of-ai-storage/) — training shards and checkpoint pipelines.
+- [S3 Over RDMA KV Cache for AI Inference](/knowledge-center/s3-over-rdma-kvcache-for-ai-inference/) — offloading and reloading LLM KV blocks.
+- [Erasure Coding Explained](/knowledge-center/erasure-coding-explained/) — Reed-Solomon encoding, bitrot checksums, and healing beneath the RDMA layer.

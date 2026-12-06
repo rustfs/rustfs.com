@@ -1,0 +1,410 @@
+---
+title: "How Object Storage Site Replication Works Under the Hood"
+slug: how-object-storage-site-replication-works
+description: >-
+  How multi-site object storage replication keeps buckets, versioned objects,
+  and IAM state synchronized across independent clusters — covering replication
+  queues, loop prevention, active-active conflict resolution, delete markers,
+  and failover boundaries.
+date: '2026-12-06T00:00:00.000Z'
+tags:
+  - Site Replication
+  - High Availability
+  - Disaster Recovery
+  - Distributed Systems
+  - RustFS
+image: /images/knowledge/how-object-storage-site-replication-works/cover.png
+---
+
+Erasure coding inside a single object storage cluster is not disaster recovery.
+An `EC:12+4` erasure set survives four dead drives without losing a byte, and
+spreading those drives across nodes survives a dead host too. None of that helps
+when a substation transformer blows, a backhoe cuts dual-path fiber on the same
+bridge, or a chiller trips in August. Your shards remain intact on disk inside a
+dark building nobody can reach.
+
+Surviving a **site failure domain** requires running independent, separately
+addressable object storage clusters across geographically separated sites and
+synchronizing state between them. That is the job of site replication.
+
+This guide walks from first principles down into the implementation in
+[RustFS](https://github.com/rustfs/rustfs): where bucket replication ends and
+site replication begins, why versioning is mandatory, how writes cross a WAN
+without bouncing into infinite loops, how concurrent writes converge after a
+partition, how state survives multi-hour outages, and where storage replication
+stops so you do not mistake it for automatic application failover. (For local
+storage fundamentals first, read
+[What Is Object Storage](/knowledge-center/what-is-object-storage/) and
+[Erasure Coding Explained](/knowledge-center/erasure-coding-explained/).)
+
+## Why erasure coding inside one cluster is not disaster recovery
+
+Durability controls defend against specific **failure domains** (the blast
+radius of one correlated fault):
+
+- **Drive domain:** dead media or silent sector decay. Checksums and
+  Reed-Solomon parity reconstruct lost shards locally.
+- **Node or rack domain:** failed power supply, motherboard, or top-of-rack
+  switch. Spreading erasure sets across hosts and racks maintains quorum.
+- **Site domain:** utility power loss, cooling failure, regional fiber cut, fire,
+  or a broken BGP route isolating the entire facility.
+
+A common instinct is to stretch one erasure-coded cluster across two cities:
+half the drives in Ashburn, half in Chicago. In practice, WAN physics break that
+design. Every synchronous `PUT` must wait for cross-region write quorum
+(`30 ms` to `80 ms` or more per commit), and a WAN cut strips write quorum from
+one or both halves unless you add an external witness and still live with
+regional packet loss on the hot I/O path.
+
+Multi-site replication decouples those failure domains instead. Each site runs a
+complete, autonomous object storage cluster with its own drives, erasure sets,
+and local quorum (the single-site architecture described in
+[High Availability & Scale](/product/high-availability-scale/)). Local writes
+commit at local NVMe speed, while cross-site workers replicate state over S3 and
+admin APIs.
+
+## Bucket replication versus site replication
+
+Object storage offers two replication models that look similar on slides and
+behave differently in production: **bucket replication** and **site
+replication**.
+
+![Architectural comparison of bucket replication versus multi-site active-active replication across control and data planes](/images/knowledge/how-object-storage-site-replication-works/bucket-vs-site-replication.svg)
+
+**Bucket replication** is strictly data-plane and bucket-scoped. You attach rules
+to individual buckets, optionally filter by key prefix (such as `logs/`) or
+object tags, and target one or more remote buckets in one-way (active-passive)
+or two-way topologies. Targets can be another RustFS cluster or another
+S3-compatible endpoint supporting versioning and replication APIs. Operators
+create buckets and manage IAM users, groups, and policies independently on every
+cluster.
+
+**Site replication** links two or more independent RustFS clusters into an
+**active-active peer group** that synchronizes two planes together:
+
+1. **Cluster-level control and identity state.** Bucket creation and deletion
+   propagate across peers along with bucket metadata (`SRBucketMeta` in
+   `crates/madmin/src/site_replication.rs`): policies, versioning, tagging,
+   server-side encryption, CORS, Object Lock configuration, quotas, and
+   lifecycle expiry rules (only expiry rules replicate, and only when
+   `replicate-ilm-expiry` is enabled; tier transitions stay site-local). IAM
+   state (users, groups, policies, policy mappings, and service accounts)
+   replicates alongside it. When an application cuts over
+   from Site A to Site B, it authenticates with the exact same credentials and
+   sees the exact same buckets.
+2. **Data-plane versioned objects.** A reconciler automatically installs and
+   maintains peer replication rules across buckets so objects written at any
+   peer converge across every peer.
+
+| Dimension | Bucket replication | Site replication |
+| --- | --- | --- |
+| **Scope** | Selected buckets; optional prefix and tag filters | Whole peer group of linked clusters |
+| **Control plane & IAM** | Independent per cluster | Synchronized (buckets, metadata, IAM entities) |
+| **Topology** | One-way, two-way, or multi-target | Active-active peer mesh (2+ sites) |
+| **Targets** | RustFS or compatible S3 endpoints | RustFS peers with stable S3 endpoints |
+| **Primary fit** | Selective DR, archival copies, cost control | Full-site continuity with uniform credentials |
+
+Use bucket replication when only selected prefixes warrant cross-region transfer.
+Use site replication when applications expect a symmetric storage tier where any
+site accepts the same IAM identity and bucket catalog.
+
+## Prerequisites: endpoints, deployment identities, and mandatory versioning
+
+Site replication depends on three prerequisites before a single object replicates:
+
+- **Stable, mutually reachable S3 endpoints** with valid cross-site TLS trust,
+  because replication workers operate as authenticated S3 and admin HTTP clients.
+- **Unique deployment identities (`deploymentID`).** Every cluster owns a
+  distinct UUID used to attribute origin mutations, fence stale retries, and
+  separate reconciler-owned site-replication rules (`site-repl-<peer-id>`) from
+  operator-defined rules.
+- **Mandatory bucket versioning.** Replication refuses unversioned buckets
+  (`ReplicationVersioningStore::prefix_enabled` in
+  `crates/ecstore/src/bucket/replication/replication_object_config.rs`).
+
+Versioning is not an arbitrary rule. Without immutable `versionId`s, two
+concurrent writes to `ledger/daily.parquet` on Site A and Site B share only the
+key name. When the WAN recovers and peers push their copies across, whichever
+write arrives last silently destroys the other. Worse, if Site A and Site B
+apply updates in opposite orders, the two clusters diverge permanently under the
+same key. Versioning converts overwrites into immutable `(key, versionId)`
+records, giving retries, conflict resolution, and loop detection an unambiguous
+identity to track.
+
+## The write path and replication status state machine
+
+Trace a client `PUT /orders/a.json` landing on Site A in an active-active pair
+with Site B:
+
+1. **Local commit with `PENDING`.** Site A authorizes the call, allocates a
+   unique UUID `versionId` (`V_1`), erasure-codes the body into 1 MiB stripes,
+   and commits shards plus `xl.meta` to local write quorum. Because a peer rule
+   matches, `xl.meta` records `x-amz-replication-status: PENDING` alongside the
+   per-target decision.
+2. **Asynchronous versus synchronous delivery.**
+   - In **asynchronous mode** (default over WAN), Site A returns `200 OK`
+     immediately after local quorum commit and enqueues `V_1` for background
+     workers. In `crates/replication/src/runtime.rs`, regular workers scale
+     between `50` and `500` (auto default `100`), while objects at or above
+     `MIN_LARGE_OBJ_SIZE` (`128 MiB`) route to a dedicated large-object pool
+     (`LARGE_WORKER_COUNT = 10`) so multi-gigabyte uploads do not block queues
+     of small objects.
+   - In **synchronous mode**, Site A commits locally first (`put.rs`) and awaits
+     `schedule_replication(...)` inline before returning to the client
+     (`crates/ecstore/src/bucket/replication/replication_pool.rs`). Because that
+     inline call does not roll back the local commit on peer failure, an
+     unreachable peer incurs WAN timeout latency, marks local `xl.meta` as
+     `FAILED` for background retry, and still returns `200 OK` to the client.
+     That is why the [RustFS Replication](/product/replication/) page explicitly
+     warns that source write success alone does not guarantee a completed remote
+     copy; operators must still monitor replication status and failure metrics.
+3. **Versioned streaming.** The worker streams payload bytes to Site B with the
+   original `versionId` (`V_1`), `mod_time`, user metadata, tags, and Object Lock
+   retention or legal-hold headers intact.
+4. **Completion or failure recording.** On a `200 OK` from Site B, Site A updates
+   the version status from `PENDING` to `COMPLETED`. If immediate delivery fails,
+   Site A persists `FAILED` in `xl.meta` so scanner heal can dispatch a
+   `ReplicationType::Heal` job to the MRF worker pool; when live queues overflow
+   under burst or outage backpressure, the intent is also written to the on-disk
+   MRF journal (`config/replication/mrf.bin`).
+
+| `x-amz-replication-status` | Stored at | Meaning |
+| --- | --- | --- |
+| `PENDING` | Origin site | Committed locally; queued or transferring to peers |
+| `COMPLETED` | Origin site | All configured targets acknowledged the version |
+| `FAILED` | Origin site | Delivery failed in `xl.meta`; retried via scanner heal and MRF workers |
+| `REPLICA` | Receiving peer | Received from a peer; blocked from echoing back |
+
+When an object replicates to multiple targets, `crates/replication/src/filemeta.rs`
+tracks per-target state internally and derives a composite header
+(`composite_replication_status`). If Site B acknowledges `V_1` while Site C is
+offline, the source does not report `COMPLETED` until every target catches up.
+
+## Stopping infinite replication loops
+
+Active-active rules create an obvious hazard. Site A replicates bucket `orders`
+to Site B, and Site B replicates `orders` back to Site A. When Site A pushes
+`V_1` to Site B, Site B handles an S3 `PUT` for `orders/a.json`. Without an
+explicit loop breaker, Site B would enqueue `V_1` back to Site A forever, or
+trigger an exponential storm across three or more peers.
+
+![Step-by-step site replication write path showing PENDING commit, worker stream, REPLICA loop-prevention gate, COMPLETED update, and MRF retry fallback](/images/knowledge/how-object-storage-site-replication-works/site-replication-write-loop-prevention.svg)
+
+RustFS stops loops through **provenance tagging plus rule-class filtering**.
+
+Site A's worker sends `V_1` with `x-amz-replication-status: REPLICA` on an
+internal replication request. Site B persists `V_1` with status `REPLICA` in
+`xl.meta`. On the outbound evaluation path (`must_replicate` in
+`crates/ecstore/src/bucket/replication/replication_object_config.rs`), two hard
+checks fire before any rule matches:
+
+```rust
+if replication_status == ReplicationStatusType::Replica && !mopts.is_metadata_replication() {
+    return ReplicateDecision::default();
+}
+
+if mopts.is_replication_request() {
+    return ReplicateDecision::default();
+}
+```
+
+Any incoming replication request returns an empty decision immediately, and any
+`REPLICA` object write refuses to fan back out to peers.
+
+Two subtleties separate production behavior from a toy loop check:
+
+- **Client metadata edits on a replica.** If an application at Site B later adds
+  tags or a legal hold to `V_1`, that request comes from a client
+  (`is_replication_request() == false`) as a `Metadata` operation. The
+  `!mopts.is_metadata_replication()` exemption lets those edits evaluate
+  `ReplicaModifications` (`crates/replication/src/operation.rs`, `rule.rs`) and
+  propagate back to Site A, where `is_replication_request() == true` halts any
+  second bounce.
+- **Replicated deletes in mixed mesh-plus-chain topologies.** Suppose Site A and
+  Site B are site-replication peers, and an operator also configures a bucket
+  rule on Site B chaining deletes downstream to an archival cluster Site D. In
+  `rustfs/src/app/object/delete.rs` (`replica_delete_fanout_state`), RustFS
+  matches the bucket's rules against active site-replication peer deployment
+  IDs: incoming replica deletes skip every reconciler-owned site-replication
+  peer rule to prevent mesh echoes, while still forwarding along explicitly
+  configured external chain targets.
+
+## Active-active conflict resolution during WAN partitions
+
+Break the WAN between Site A and Site B for 20 minutes while both sites stay
+healthy locally. At `10:00:01 UTC`, Client 1 writes `config.json` on Site A,
+committing version `V_A` (marked `FAILED` in `xl.meta`). At `10:00:02 UTC`,
+Client 2 writes `config.json` on Site B, committing version `V_B` (marked
+`FAILED` in `xl.meta`). Both clients receive `200 OK` locally.
+
+![Two-phase active-active conflict resolution during a WAN partition and post-heal deterministic convergence, with external DNS/GSLB routing layer](/images/knowledge/how-object-storage-site-replication-works/conflict-resolution-and-failover.svg)
+
+When the WAN heals, scanner heal and MRF workers on Site A ship `V_A` to Site B
+(as `REPLICA`), and Site B's workers ship `V_B` to Site A (as `REPLICA`).
+Neither write clobbers the other; both sites end up storing `{V_A, V_B}` in
+`xl.meta`.
+
+To answer an unversioned `GET /bucket/config.json` identically everywhere
+without cross-WAN consensus, RustFS orders versions using
+`FileMetaVersionHeader::sorts_before`
+(`crates/filemeta/src/filemeta/version.rs`):
+
+1. **`mod_time` descending:** newer nanosecond UTC timestamp wins (`V_B` at
+   `10:00:02Z` beats `V_A` at `10:00:01Z`).
+2. **`version_type` ascending:** on an exact nanosecond tie, a live object beats
+   a delete marker so a same-instant race does not silently hide fresh data.
+3. **`signature` descending:** local `xl.meta` tie-breaker (computed within a
+   cluster from `meta_user`, `meta_sys`, `data_dir`, and local erasure geometry).
+4. **`version_id` descending, then `flags` descending:** final tie-breakers
+   (`version_id` is identical across sites; `flags` are cluster-local).
+
+Because `mod_time` and `version_type` travel verbatim across peers, they settle
+concurrent writes and same-nanosecond object-versus-delete-marker races
+consistently across every site. Note one honest edge case: because `signature`
+is a cluster-local hash rather than a replicated field, an exact
+same-nanosecond tie between two distinct live objects written on separate sites
+is a theoretical boundary case not guaranteed to pick the same winner via
+`signature` alone. In practice, nanosecond timestamps settle concurrent writes
+cleanly: both sites converge to `V_B` as the current latest version while
+keeping `V_A` preserved in version history (`?versionId=V_A`) for audit or
+rollback. No silent overwrites.
+
+## Delete propagation: delete markers versus version purges
+
+Versioned object storage separates hiding a key from destroying bytes, and
+replication controls them independently (`crates/replication/src/config.rs`):
+
+- **Standard `DELETE /bucket/key`:** appends a lightweight versioned **Delete
+  Marker** without erasing existing shards. With `delete_marker_replication`
+  enabled, the marker replicates to peers so unversioned `GET` returns
+  `404 Not Found` everywhere while historical versions stay intact.
+- **Explicit `DELETE /bucket/key?versionId=V`:** permanently purges version `V`.
+  Replicating purges requires the separate `delete_replication` switch so a bad
+  script on one cluster does not wipe version history across sites unless
+  configured to do so. While purge replication is in flight or retrying, RustFS
+  retains a hidden purge record in source `xl.meta`
+  (`VersionPurgeStatusType::Pending` or `Failed`) until every configured target
+  confirms the purge or the target is removed.
+
+Version purges also stop at **WORM Object Lock** boundaries. If version `V` is
+under active retention or Legal Hold, the peer rejects the purge
+(`is_object_lock_denied_delete` in `crates/replication/src/delete.rs`). In
+`rustfs/src/app/object/delete.rs` (`delete_may_bypass_governance`), RustFS
+ensures replicated purges carry no implicit governance bypass and explicitly
+check `s3:BypassGovernanceRetention`, so `s3:ReplicateDelete` never silently
+overrides Governance retention. Under `COMPLIANCE` mode, retention cannot be
+bypassed early at all. See
+[What Is WORM Storage and Why Data Compliance Depends on It](/knowledge-center/what-is-worm-and-why-compliance-needs-it/)
+for how retention locks work on disk.
+
+## Surviving outages: scanner heal, MRF journals, control-plane state, and resync backfill
+
+In-memory queues absorb brief blips, not a 6-hour WAN cut or a node reboot
+mid-incident. Multi-site durability needs persisted recovery paths on both
+planes plus an explicit backfill scanner.
+
+### Data-plane durability: scanner heal and the MRF journal
+
+RustFS protects unreplicated data-plane mutations through two distinct durable
+recovery paths:
+
+1. **Persisted `FAILED` state plus scanner heal.** When a remote replication
+   attempt fails, the origin cluster persists `FAILED` directly inside the
+   object's `xl.meta`. Background scanner heal
+   (`ReplicationScannerBridge::queue_heal`) scans for pending or failed versions
+   and dispatches them as `ReplicationType::Heal` jobs into the dedicated MRF
+   worker pool (`MRF_WORKER_AUTO_DEFAULT = 4`, scaling from `2` to `8` in
+   `crates/replication/src/runtime.rs`).
+2. **On-disk MRF queue-overflow journal (`config/replication/mrf.bin`).** When
+   live worker queues overflow under burst or outage backpressure, or when
+   delete-marker purge watch windows exhaust, RustFS persists `MrfReplicateEntry`
+   records to `config/replication/mrf.bin` (`encode_mrf_file` in
+   `crates/replication/src/mrf.rs`, driven by
+   `crates/ecstore/src/bucket/replication/replication_pool.rs`). Each record
+   carries bucket, key, `versionId`, target ARNs, delete-marker metadata, and an
+   `MrfOpKind` (`Object`, `Metadata`, `Heal`, `ExistingObject`, or `Delete`).
+   Nodes replay this journal at startup and periodically under a recovery leader
+   lock, surviving restarts without silently losing queued work.
+
+### Control-plane durability: state locks, fencing tokens, and repair
+
+Bucket and IAM edits are mutable and ordered: replaying a stale grant after a
+revocation is a security bug. In `rustfs/src/site_replication/`, RustFS guards
+the control plane with four mechanisms:
+
+- **Distributed state lock (`state_lock.rs`, `state.rs`).** Peer topology, retry
+  queues, and counters persist in `config/site-replication/state.json`
+  (`SITE_REPLICATION_STATE_PATH`), serialized across all nodes of a site via
+  `with_site_replication_state_lock` rather than a process-local mutex.
+- **Monotonic fencing tokens and staleness gates (`state.rs`).** Peer-topology
+  edits (`/peer/edit`) receive a strictly increasing `edit_generation`
+  (`max(wall_clock_nanos, previous + 1)`), sent as `editOrigin` and
+  `editGeneration` and checked against per-origin high-water marks
+  (`applied_edit_generations`) so delayed retries cannot overwrite newer
+  topology changes. Separately, IAM items (`/peer/iam-item`) and bucket metadata
+  updates (`/peer/bucket-meta`) carry source `updatedAt` timestamps enforced by
+  receive-side staleness gates.
+- **Persisted retries and IAM deletion marks (`hooks.rs`, `retry.rs`).** Failed
+  admin broadcasts queue in `retry_queue` (bounded at `256` entries, collapsing
+  repeated IAM or bucket-metadata failures into snapshot resends once a cheap
+  probe sees the peer return). Because a snapshot cannot express that a missing
+  user was deleted, failed IAM deletions persist explicitly in
+  `iam_deletion_replays` and are fenced on receive by `iam_deletion_marks` so
+  delayed grants cannot resurrect revoked credentials.
+- **Preflighted repair state machine (`repair.rs`).** For prolonged drift,
+  operators can dry-run and execute a token-checked repair plan persisted at
+  `config/site-replication/repair-state.json` covering `iam`, `bucket`,
+  `bucket-metadata`, and `replication` families.
+
+### Existing-object backfill and resync
+
+Live replication queues cover mutations occurring *after* rules take effect.
+Joining a fresh Site B to a Site A holding `50 TiB` of historical data, or
+rebuilding a wiped peer, requires **resync / existing-object backfill**
+(`crates/replication/src/resync.rs`). The resync scanner walks existing bucket
+versions and delete markers, enqueues missing copies, and persists per-bucket,
+per-target status (`BucketReplicationResyncStatus`,
+`TargetReplicationResyncStatus`) so interrupted runs resume cleanly. Never treat
+a newly joined or recovered site as DR-ready until backfill completes and MRF
+queues drain to zero.
+
+## Honest limits and when not to use site replication
+
+Site replication closes the site failure domain, not the laws of distributed
+systems. Account for four real boundaries before enabling it:
+
+- **RPO versus latency physics (CAP and PACELC).** Over a `40 ms` WAN, you
+  cannot get local NVMe latency and `RPO = 0` at the same time. Async mode keeps
+  writes fast locally, but any `PENDING` or queued object on Site A at the
+  instant Site A is physically destroyed is lost. Sync mode narrows the steady-state
+  RPO window by paying inline WAN RTT on every `PUT` and exposing clients to
+  timeout stalls when a peer drops, yet it still commits locally and marks
+  `FAILED` on peer error rather than rolling back like two-phase commit.
+- **Clock skew breaks last-writer-wins intuition.** Because `sorts_before` checks
+  `mod_time` first, a 30-second clock offset between sites lets an older write
+  from the fast-clock site beat a newer write from the slow-clock site. Run NTP
+  or PTP on every node across every site and alert tightly on clock drift.
+- **Not automatic application failover.** Site replication synchronizes storage
+  state, not client traffic. DNS or GSLB health checks, SDK-honored low TTLs,
+  load-balancer cutover, split-brain write fencing for stateful writers, and
+  rehearsed failover runbooks must be engineered and tested separately.
+- **WAN bandwidth and high-churn scratch data.** Site replication mirrors every
+  bucket in the peer group. Replicating ephemeral ETL shuffle files, temporary
+  build caches, or short-lived ML checkpoints across metered cross-region links
+  burns bandwidth and remote drive wear for zero DR value. Keep scratch buckets
+  outside the peer mesh or use selective bucket replication with prefix and tag
+  filters instead.
+
+## Putting it together
+
+Resilient object storage is built in layers: checksums and erasure coding inside
+one cluster handle bit rot, dead drives, and dead hosts; site replication spans
+independent clusters across geographic failure domains while keeping versioned
+objects, buckets, and IAM identities aligned; and an external traffic-routing
+layer moves applications cleanly when a site goes dark.
+
+To see how bucket and site replication are configured in RustFS (including sync
+versus async modes, prefix and tag filters, and `rc` CLI workflows), explore the
+[RustFS Replication](/product/replication/) overview, the
+[High Availability & Scale](/product/high-availability-scale/) page, and the
+operational guides in the [RustFS documentation](https://docs.rustfs.com).

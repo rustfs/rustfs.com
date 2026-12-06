@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="title-byoc desc-byoc">
+  <title id="title-byoc">GPUDirect Storage evolution timeline and cloud BYOC software-defined storage architecture</title>
+  <desc id="desc-byoc">Top band charts GPUDirect evolution from 2011 GPUDirect P2P and 2013 GPUDirect RDMA through 2019 Magnum IO GDS, 2021 CUDA 11.4 cuFile GA, to 2024-2026 cuObject and NIXL. Bottom band shows how cloud deployments deliver GDS by running BYOC software-defined storage inside the customer VPC alongside GPU instances over RDMA, while tiering cold data to hyperscaler HTTP object storage.</desc>
+  <defs>
+    <style>
+      .sans { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .title { font-size: 21px; font-weight: 700; fill: #0B0E14; }
+      .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 1px; fill: #5A616D; }
+      .band-hdr { font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+      .year { font-size: 11.5px; font-weight: 700; letter-spacing: 0.8px; }
+      .card-title { font-size: 13.5px; font-weight: 700; fill: #0B0E14; }
+      .card-sub { font-size: 11.5px; font-weight: 400; fill: #424853; }
+      .card-mono { font-size: 10px; font-weight: 600; letter-spacing: 0.5px; }
+      .small-mono { font-size: 9.5px; font-weight: 600; letter-spacing: 0.5px; }
+      .legend { font-size: 11.5px; font-weight: 500; fill: #424853; }
+    </style>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <polygon points="0,1 10,5 0,9" fill="#424853"/>
+    </marker>
+    <marker id="arr-dark-rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <polygon points="10,1 0,5 10,9" fill="#424853"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <polygon points="0,1 10,5 0,9" fill="#0062FF"/>
+    </marker>
+    <marker id="arr-oxide" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <polygon points="0,1 10,5 0,9" fill="#FF5E14"/>
+    </marker>
+    <marker id="arr-oxide-rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <polygon points="10,1 0,5 10,9" fill="#FF5E14"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0.5" y="0.5" width="1199" height="639" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="40" y="32" class="mono eyebrow">ARCHITECTURE EVOLUTION &amp; CLOUD DEPLOYMENT PATTERN</text>
+  <text x="40" y="60" class="sans title">From GPUDirect P2P to cuObject, and how clouds deliver GDS via BYOC SDS</text>
+  <line x1="40" y1="76" x2="1160" y2="76" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- BAND 01: TIMELINE -->
+  <rect x="40" y="90" width="1120" height="178" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="60" y="106" width="8" height="8" rx="0" fill="#0062FF"/>
+  <text x="76" y="114" class="mono band-hdr" fill="#014FDD">01 · EVOLUTION OF NVIDIA GPUDIRECT DATA PATHS (2011–2026)</text>
+
+  <!-- Timeline Spine -->
+  <line x1="70" y1="152" x2="810" y2="152" stroke="#C4C9D2" stroke-width="2"/>
+  <line x1="810" y1="152" x2="1032" y2="152" stroke="#FF5E14" stroke-width="2.5"/>
+
+  <!-- Milestone 1: 2011 -->
+  <text x="162" y="138" class="mono year" fill="#424853" text-anchor="middle">2011</text>
+  <rect x="156" y="146" width="12" height="12" rx="0" fill="#424853"/>
+  <rect x="64" y="170" width="196" height="82" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="78" y="193" class="sans card-title">GPUDirect P2P</text>
+  <text x="78" y="213" class="sans card-sub">GPU-to-GPU direct DMA</text>
+  <text x="78" y="236" class="mono card-mono" fill="#5A616D">SAME-NODE PCIe</text>
+
+  <!-- Milestone 2: 2013 -->
+  <text x="378" y="138" class="mono year" fill="#424853" text-anchor="middle">2013</text>
+  <rect x="372" y="146" width="12" height="12" rx="0" fill="#424853"/>
+  <rect x="280" y="170" width="196" height="82" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="294" y="193" class="sans card-title">GPUDirect RDMA</text>
+  <text x="294" y="213" class="sans card-sub">NIC-to-GPU across fabric</text>
+  <text x="294" y="236" class="mono card-mono" fill="#5A616D">IB / RoCE · POWERS NCCL</text>
+
+  <!-- Milestone 3: 2019 -->
+  <text x="594" y="138" class="mono year" fill="#014FDD" text-anchor="middle">2019</text>
+  <rect x="588" y="146" width="12" height="12" rx="0" fill="#0062FF"/>
+  <rect x="496" y="170" width="196" height="82" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
+  <text x="510" y="193" class="sans card-title">Magnum IO GDS</text>
+  <text x="510" y="213" class="sans card-sub">Storage-to-GPU DMA intro</text>
+  <text x="510" y="236" class="mono card-mono" fill="#014FDD">CLOSES LAST STORAGE HOP</text>
+
+  <!-- Milestone 4: 2021 -->
+  <text x="810" y="138" class="mono year" fill="#014FDD" text-anchor="middle">2021 · CUDA 11.4</text>
+  <rect x="804" y="146" width="12" height="12" rx="0" fill="#0062FF"/>
+  <rect x="712" y="170" width="196" height="82" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <text x="726" y="193" class="sans card-title">cuFile GA</text>
+  <text x="726" y="213" class="sans card-sub">libcufile.so + nvidia-fs.ko</text>
+  <text x="726" y="236" class="mono card-mono" fill="#014FDD">LOCAL NVMe &amp; PARALLEL FS</text>
+
+  <!-- Milestone 5: 2024–2026 -->
+  <text x="1032" y="138" class="mono year" fill="#B33A10" text-anchor="middle">2024–2026</text>
+  <rect x="1026" y="146" width="12" height="12" rx="0" fill="#FF5E14"/>
+  <rect x="928" y="170" width="208" height="82" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
+  <text x="942" y="193" class="sans card-title">cuObject &amp; NIXL</text>
+  <text x="942" y="213" class="sans card-sub">GDS for S3 object storage</text>
+  <text x="942" y="236" class="mono card-mono" fill="#B33A10">RDMA · NO nvidia-fs.ko</text>
+
+  <!-- BAND 02: CLOUD BYOC SDS DEPLOYMENT -->
+  <rect x="40" y="284" width="1120" height="312" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <rect x="60" y="300" width="8" height="8" rx="0" fill="#FF5E14"/>
+  <text x="76" y="308" class="mono band-hdr" fill="#B33A10">02 · PRODUCTION CLOUD ARCHITECTURE — BYOC SOFTWARE-DEFINED STORAGE IN CUSTOMER VPC</text>
+
+  <!-- Customer VPC Frame -->
+  <rect x="60" y="324" width="776" height="254" rx="0" fill="#F4F6F9" stroke="#0062FF" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="76" y="346" class="mono card-mono" fill="#014FDD">CUSTOMER VPC / VNET (AWS P5 · AZURE ND · GCP A3 ULTRA / A4 · OCI BAREMETAL)</text>
+
+  <!-- Left: GPU Compute Pool -->
+  <rect x="76" y="362" width="256" height="200" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="92" y="384" class="mono small-mono" fill="#5A616D">GPU COMPUTE POOL</text>
+  <text x="92" y="406" class="sans card-title">Training &amp; Inference Nodes</text>
+
+  <rect x="92" y="420" width="224" height="36" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <text x="204" y="442" class="mono card-mono" fill="#014FDD" text-anchor="middle">H100 / H200 / B200 · GPU HBM</text>
+
+  <rect x="92" y="464" width="224" height="36" rx="0" fill="#EAEDF2" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="204" y="486" class="mono card-mono" fill="#424853" text-anchor="middle">EFA / IB / RoCEv2 FABRIC NICs</text>
+
+  <text x="92" y="524" class="mono small-mono" fill="#5A616D">CLIENT: libcuobjclient / NIXL</text>
+  <text x="92" y="542" class="mono small-mono" fill="#5A616D">OR PARALLEL FS + libcufile</text>
+
+  <!-- VPC Internal Links: GPU <-> BYOC SDS -->
+  <path d="M 332 432 H 480" fill="none" stroke="#0062FF" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-blue)"/>
+  <text x="408" y="421" class="mono small-mono" fill="#014FDD" text-anchor="middle">S3 HTTPS / META</text>
+
+  <path d="M 336 488 H 480" fill="none" stroke="#FF5E14" stroke-width="2.5" marker-start="url(#arr-oxide-rev)" marker-end="url(#arr-oxide)"/>
+  <text x="408" y="476" class="mono card-mono" fill="#B33A10" text-anchor="middle">RDMA / EFA PATH</text>
+  <text x="408" y="507" class="mono small-mono" fill="#424853" text-anchor="middle">IB/RoCE: cuObject</text>
+  <text x="408" y="522" class="mono small-mono" fill="#424853" text-anchor="middle">EFA / IB: NIXL</text>
+
+  <!-- Right inside VPC: BYOC SDS Cluster -->
+  <rect x="484" y="362" width="332" height="200" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1.5"/>
+  <text x="500" y="384" class="mono small-mono" fill="#014FDD">BYOC SOFTWARE-DEFINED STORAGE</text>
+  <text x="500" y="406" class="sans card-title">Self-Hosted SDS / RustFS Cluster</text>
+  <text x="500" y="426" class="sans card-sub">NVMe nodes on same RDMA / EFA fabric</text>
+
+  <!-- 3 SDS Node Tiles -->
+  <rect x="500" y="442" width="94" height="64" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="547" y="468" class="sans card-title" text-anchor="middle">Node 1</text>
+  <text x="547" y="489" class="mono small-mono" fill="#5A616D" text-anchor="middle">NVMe · EC</text>
+
+  <rect x="603" y="442" width="94" height="64" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="650" y="468" class="sans card-title" text-anchor="middle">Node 2</text>
+  <text x="650" y="489" class="mono small-mono" fill="#5A616D" text-anchor="middle">NVMe · EC</text>
+
+  <rect x="706" y="442" width="94" height="64" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="753" y="468" class="sans card-title" text-anchor="middle">Node N</text>
+  <text x="753" y="489" class="mono small-mono" fill="#5A616D" text-anchor="middle">NVMe · EC</text>
+
+  <!-- Portable banner -->
+  <rect x="500" y="518" width="300" height="28" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <text x="650" y="536" class="mono small-mono" fill="#014FDD" text-anchor="middle">PORTABLE ACROSS CLOUDS · RDMA TUNED</text>
+
+  <!-- Link from BYOC SDS across VPC border to Cloud Object Tier -->
+  <path d="M 820 462 H 932" fill="none" stroke="#424853" stroke-width="1.5" marker-start="url(#arr-dark-rev)" marker-end="url(#arr-dark)"/>
+  <text x="886" y="444" class="mono small-mono" fill="#424853" text-anchor="middle">STANDARD S3</text>
+  <text x="886" y="482" class="mono small-mono" fill="#5A616D" text-anchor="middle">HTTPS / TCP</text>
+
+  <!-- Outside VPC: Hyperscaler Cloud Object Tier -->
+  <rect x="936" y="362" width="204" height="200" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="952" y="384" class="mono small-mono" fill="#5A616D">HYPERSCALER SERVICE</text>
+  <text x="952" y="406" class="sans card-title">Cloud Object Tier</text>
+  <text x="952" y="426" class="mono small-mono" fill="#424853">S3 · AZURE BLOB · GCS</text>
+  <line x1="952" y1="438" x2="1124" y2="438" stroke="#DCE0E6" stroke-width="1"/>
+
+  <rect x="952" y="452" width="6" height="6" rx="0" fill="#5A616D"/>
+  <text x="965" y="459" class="sans card-sub">Multi-tenant HTTPS LB</text>
+
+  <rect x="952" y="474" width="6" height="6" rx="0" fill="#5A616D"/>
+  <text x="965" y="481" class="sans card-sub">No native RDMA / GDS</text>
+
+  <rect x="952" y="496" width="6" height="6" rx="0" fill="#5A616D"/>
+  <text x="965" y="503" class="sans card-sub">Cold &amp; durable archive</text>
+
+  <rect x="952" y="518" width="6" height="6" rx="0" fill="#5A616D"/>
+  <text x="965" y="525" class="sans card-sub">Async tiering &amp; backup</text>
+
+  <text x="952" y="549" class="mono small-mono" fill="#5A616D">OUTSIDE HOT GPU DMA PATH</text>
+
+  <!-- Footer Legend -->
+  <rect x="40" y="612" width="10" height="10" rx="0" fill="#FF5E14"/>
+  <text x="58" y="621" class="sans legend">Hot GPU DMA / RDMA fabric inside customer VPC</text>
+
+  <rect x="400" y="612" width="10" height="10" rx="0" fill="#0062FF"/>
+  <text x="418" y="621" class="sans legend">BYOC SDS &amp; S3 HTTPS control plane</text>
+
+  <rect x="705" y="612" width="10" height="10" rx="0" fill="#424853"/>
+  <text x="723" y="621" class="sans legend">Standard multi-tenant HTTPS cloud object tier</text>
+</svg>

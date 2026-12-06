@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="title-stack desc-stack">
+  <title id="title-stack">Protocol stack comparison between cuFile POSIX GDS and cuObject S3 Over RDMA</title>
+  <desc id="desc-stack">Left panel illustrates the cuFile POSIX stack passing from GPU applications through libcufile, O_DIRECT, and the nvidia-fs kernel module to local NVMe or certified parallel filesystems. Right panel illustrates cuObject splitting S3 HTTPS control traffic from one-sided RDMA data transfers between libcuobjclient and libcuobjserver directly to GPU HBM without a POSIX mount or nvidia-fs.</desc>
+  <defs>
+    <style>
+      .sans { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .title { font-size: 22px; font-weight: 700; fill: #0B0E14; }
+      .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 1px; fill: #5A616D; }
+      .band-hdr { font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+      .box-title { font-size: 14px; font-weight: 700; fill: #0B0E14; }
+      .box-sub { font-size: 12px; font-weight: 400; fill: #424853; }
+      .box-mono { font-size: 10px; font-weight: 600; letter-spacing: 0.6px; }
+      .small-mono { font-size: 9.5px; font-weight: 600; letter-spacing: 0.5px; }
+      .legend { font-size: 11.5px; font-weight: 500; fill: #424853; }
+    </style>
+    <marker id="arr-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <polygon points="0,1 10,5 0,9" fill="#424853"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <polygon points="0,1 10,5 0,9" fill="#0062FF"/>
+    </marker>
+    <marker id="arr-blue-rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <polygon points="10,1 0,5 10,9" fill="#0062FF"/>
+    </marker>
+    <marker id="arr-oxide" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <polygon points="0,1 10,5 0,9" fill="#FF5E14"/>
+    </marker>
+    <marker id="arr-oxide-rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <polygon points="10,1 0,5 10,9" fill="#FF5E14"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0.5" y="0.5" width="1199" height="639" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="40" y="34" class="mono eyebrow">PROTOCOL STACK COMPARISON · POSIX FILE vs. S3 OBJECT</text>
+  <text x="40" y="64" class="sans title">cuFile (POSIX GDS) vs. cuObject (GPUDirect Storage for Objects)</text>
+  <line x1="40" y1="82" x2="1160" y2="82" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- LEFT COLUMN: cuFile -->
+  <rect x="40" y="98" width="544" height="492" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <rect x="60" y="114" width="8" height="8" rx="0" fill="#424853"/>
+  <text x="76" y="122" class="mono band-hdr" fill="#424853">A · cuFile — POSIX FILE-DESCRIPTOR STACK</text>
+
+  <!-- cuFile Layer 1 -->
+  <rect x="70" y="140" width="484" height="58" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="86" y="164" class="sans box-title">GPU Application / Data Loader</text>
+  <text x="86" y="185" class="mono small-mono" fill="#5A616D">cuFileHandleRegister · cuFileBufRegister · cuFileRead / Write</text>
+
+  <path d="M 312 198 V 218" fill="none" stroke="#424853" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+
+  <!-- cuFile Layer 2 -->
+  <rect x="70" y="222" width="484" height="58" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="86" y="246" class="sans box-title">libcufile.so (Magnum IO User-Space Library)</text>
+  <text x="86" y="267" class="mono box-mono" fill="#5A616D">POSIX O_DIRECT ALIGNED I/O · cuFileBatchIO · NO PAGE CACHE</text>
+
+  <path d="M 312 280 V 300" fill="none" stroke="#424853" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+
+  <!-- cuFile Layer 3: Kernel boundary -->
+  <rect x="70" y="304" width="484" height="72" rx="0" fill="#EAEDF2" stroke="#424853" stroke-width="1.5"/>
+  <text x="86" y="324" class="mono small-mono" fill="#424853">LINUX KERNEL MODULE (REQUIRED FOR FILESYSTEMS)</text>
+  <text x="86" y="346" class="sans box-title">nvidia-fs.ko + VFS / Parallel FS Client</text>
+  <text x="86" y="365" class="mono box-mono" fill="#424853">KERNEL / DRIVER MATRIX COUPLING · POSIX MOUNT REQUIRED</text>
+
+  <path d="M 312 376 V 396" fill="none" stroke="#424853" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+
+  <!-- cuFile Layer 4: Storage -->
+  <rect x="70" y="400" width="484" height="62" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="86" y="424" class="sans box-title">Local NVMe (ext4 / XFS) or Certified Parallel FS</text>
+  <text x="86" y="446" class="mono box-mono" fill="#5A616D">LUSTRE · IBM STORAGE SCALE · WEKAFS · VAST · DDN · BEEGFS</text>
+
+  <path d="M 312 462 V 490" fill="none" stroke="#424853" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+  <text x="324" y="481" class="mono small-mono" fill="#5A616D">P2P DMA (OR COMPAT BOUNCE)</text>
+
+  <!-- cuFile Layer 5: GPU HBM -->
+  <rect x="70" y="494" width="484" height="76" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1.5"/>
+  <text x="86" y="515" class="mono small-mono" fill="#014FDD">DMA DESTINATION</text>
+  <text x="86" y="537" class="sans box-title">GPU BAR1 / HBM (Direct) or Compatibility Mode</text>
+  <text x="86" y="557" class="mono small-mono" fill="#5A616D">FALLS BACK TO HOST RAM IF PCIe TOPOLOGY OR ACS BLOCKS P2P</text>
+
+  <!-- RIGHT COLUMN: cuObject -->
+  <rect x="616" y="98" width="544" height="492" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1.5"/>
+  <rect x="636" y="114" width="8" height="8" rx="0" fill="#0062FF"/>
+  <text x="652" y="122" class="mono band-hdr" fill="#014FDD">B · cuObject — S3 OVER RDMA OBJECT STACK</text>
+
+  <!-- cuObject Layer 1: App + libcuobjclient -->
+  <rect x="646" y="140" width="484" height="68" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <text x="662" y="163" class="sans box-title">GPU Application / Connector + libcuobjclient</text>
+  <text x="662" y="182" class="mono box-mono" fill="#014FDD">REGISTERS GPU HBM OR HOST BUFFER -&gt; RDMA TOKEN</text>
+  <text x="662" y="199" class="mono small-mono" fill="#424853">NO POSIX MOUNT · NO nvidia-fs.ko KERNEL HOOK</text>
+
+  <!-- Split Connectors Down (4px clearance at both ends) -->
+  <path d="M 760 212 V 230" fill="none" stroke="#0062FF" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#arr-blue-rev)" marker-end="url(#arr-blue)"/>
+  <path d="M 1012 212 V 230" fill="none" stroke="#FF5E14" stroke-width="2" marker-start="url(#arr-oxide-rev)" marker-end="url(#arr-oxide)"/>
+
+  <!-- Control Plane Sub-Box -->
+  <rect x="646" y="234" width="228" height="136" rx="0" fill="#F4F6F9" stroke="#0062FF" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="660" y="255" class="mono small-mono" fill="#014FDD">CONTROL PLANE (S3 HTTPS)</text>
+  <text x="660" y="278" class="sans box-title">Signed S3 Request</text>
+  <text x="660" y="300" class="mono small-mono" fill="#424853">SigV4 · BUCKET / KEY (:9000)</text>
+  <text x="660" y="320" class="mono small-mono" fill="#014FDD">x-amz-rdma-token</text>
+  <text x="660" y="339" class="mono small-mono" fill="#424853">x-amz-rdma-reply</text>
+  <text x="660" y="358" class="mono small-mono" fill="#5A616D">EMPTY HTTP PAYLOAD BODY</text>
+
+  <!-- Data Plane Sub-Box (OXIDE FOCAL) -->
+  <rect x="894" y="234" width="236" height="136" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
+  <text x="908" y="255" class="mono small-mono" fill="#B33A10">DATA PLANE (ONE-SIDED RDMA)</text>
+  <text x="908" y="278" class="sans box-title">InfiniBand / RoCEv2</text>
+  <text x="908" y="300" class="mono small-mono" fill="#424853">DC TRANSPORT · GPUDIRECT</text>
+  <text x="908" y="320" class="mono small-mono" fill="#B33A10">GET -&gt; SERVER RDMA WRITE</text>
+  <text x="908" y="339" class="mono small-mono" fill="#B33A10">PUT -&gt; SERVER RDMA READ</text>
+  <text x="908" y="358" class="mono small-mono" fill="#5A616D">BYPASSES TCP/IP &amp; CLIENT COPY</text>
+  
+  <!-- Connectors to Server (4px clearance at both ends) -->
+  <path d="M 760 374 V 396" fill="none" stroke="#0062FF" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#arr-blue-rev)" marker-end="url(#arr-blue)"/>
+  <path d="M 1012 374 V 396" fill="none" stroke="#FF5E14" stroke-width="2" marker-start="url(#arr-oxide-rev)" marker-end="url(#arr-oxide)"/>
+
+  <!-- cuObject Layer 3: Object Storage Server -->
+  <rect x="646" y="400" width="484" height="68" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>
+  <text x="662" y="420" class="mono small-mono" fill="#014FDD">OBJECT STORAGE SERVER (e.g., RUSTFS ENTERPRISE KERNEL)</text>
+  <text x="662" y="441" class="sans box-title">S3 Control Handler + libcuobjserver</text>
+  <text x="662" y="459" class="mono small-mono" fill="#424853">EC SHARDS · NVMe / NVMe-oF BACKEND · --features cuobject</text>
+
+  <!-- Decoupled Summary Divider -->
+  <line x1="646" y1="481" x2="1130" y2="481" stroke="#DCE0E6" stroke-width="1" stroke-dasharray="4 3"/>
+
+  <!-- cuObject Summary Callout (decoupled from server layer) -->
+  <rect x="646" y="494" width="484" height="76" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
+  <text x="662" y="515" class="mono small-mono" fill="#B33A10">OUTCOME: CLIENT REGISTERED GPU HBM OR HOST RAM</text>
+  <text x="662" y="537" class="sans box-title">Server RDMA write/read targets client memory directly</text>
+  <text x="662" y="557" class="mono small-mono" fill="#424853">STANDARD S3 BUCKETS &amp; SIGV4 · ZERO HTTP BODY COPY</text>
+
+  <!-- Footer Legend -->
+  <rect x="40" y="612" width="10" height="10" rx="0" fill="#424853"/>
+  <text x="58" y="621" class="sans legend">POSIX / kernel filesystem stack (cuFile + nvidia-fs)</text>
+
+  <rect x="405" y="612" width="10" height="10" rx="0" fill="#0062FF"/>
+  <text x="423" y="621" class="sans legend">S3 HTTPS control plane (dashed)</text>
+
+  <rect x="670" y="612" width="10" height="10" rx="0" fill="#FF5E14"/>
+  <text x="688" y="621" class="sans legend">cuObject one-sided RDMA bulk data plane</text>
+</svg>

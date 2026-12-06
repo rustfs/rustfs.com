@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" role="img" aria-labelledby="title desc">
+  <title id="title">Comparison of RDMA fabric transports: InfiniBand, RoCEv2, iWARP, and AWS EFA</title>
+  <desc id="desc">Four-column technical architecture comparison showing protocol stack layers and operational trade-offs across InfiniBand, RoCEv2 with PFC and DCQCN, iWARP over TCP/IP, and AWS EFA using Scalable Reliable Datagram.</desc>
+
+  <style>
+    .sans { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .ink { fill: #0B0E14; }
+    .subtle { fill: #424853; }
+    .muted { fill: #5A616D; }
+    .blue { fill: #014FDD; }
+    .oxide { fill: #B33A10; }
+    .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 1px; }
+    .title { font-size: 22px; font-weight: 700; }
+    .col-t { font-size: 15px; font-weight: 700; }
+    .col-s { font-size: 9.5px; font-weight: 600; letter-spacing: 0.9px; }
+    .row-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.9px; }
+    .cell-t { font-size: 11.5px; font-weight: 600; }
+    .cell-m { font-size: 11px; font-weight: 600; }
+    .cell-s { font-size: 10.5px; font-weight: 400; }
+    .lbl { font-size: 10.5px; font-weight: 500; }
+  </style>
+
+  <!-- Canvas background -->
+  <rect x="0.5" y="0.5" width="1199" height="619" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="40" y="29" class="mono eyebrow muted">FABRIC TRANSPORTS · PROTOCOL STACKS &amp; DEPLOYMENT TRADE-OFFS</text>
+  <text x="40" y="57" class="sans title ink">InfiniBand vs. RoCEv2 vs. iWARP vs. AWS EFA (SRD)</text>
+
+  <!-- Legend -->
+  <rect x="756" y="42" width="10" height="10" rx="0" fill="#0062FF"/>
+  <text x="772" y="51" class="sans lbl subtle">RDMA / Verbs layer</text>
+  <rect x="904" y="42" width="10" height="10" rx="0" fill="#FF5E14"/>
+  <text x="920" y="51" class="sans lbl subtle">High-sensitivity switch tuning</text>
+
+  <line x1="40" y1="76" x2="1160" y2="76" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- ==================== COLUMN HEADERS ==================== -->
+  <text x="40" y="128" class="mono row-lbl muted">PROTOCOL STACK</text>
+
+  <!-- Col 1: InfiniBand (x=184, w=232) -->
+  <rect x="184" y="94" width="232" height="52" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="184" y="94" width="232" height="3" rx="0" fill="#0062FF"/>
+  <text x="300" y="119" class="sans col-t ink" text-anchor="middle">InfiniBand (IB)</text>
+  <text x="300" y="136" class="mono col-s muted" text-anchor="middle">NATIVE LOSSLESS FABRIC</text>
+
+  <!-- Col 2: RoCEv2 (x=432, w=232) -->
+  <rect x="432" y="94" width="232" height="52" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="432" y="94" width="232" height="3" rx="0" fill="#0062FF"/>
+  <text x="548" y="119" class="sans col-t ink" text-anchor="middle">RoCEv2</text>
+  <text x="548" y="136" class="mono col-s muted" text-anchor="middle">RDMA OVER ETHERNET</text>
+
+  <!-- Col 3: iWARP (x=680, w=232) -->
+  <rect x="680" y="94" width="232" height="52" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="680" y="94" width="232" height="3" rx="0" fill="#5A616D"/>
+  <text x="796" y="119" class="sans col-t ink" text-anchor="middle">iWARP</text>
+  <text x="796" y="136" class="mono col-s muted" text-anchor="middle">RDMA OVER TCP/IP</text>
+
+  <!-- Col 4: AWS EFA (x=928, w=232) -->
+  <rect x="928" y="94" width="232" height="52" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="928" y="94" width="232" height="3" rx="0" fill="#0062FF"/>
+  <text x="1044" y="119" class="sans col-t ink" text-anchor="middle">AWS EFA (SRD)</text>
+  <text x="1044" y="136" class="mono col-s muted" text-anchor="middle">CLOUD MULTIPATH FABRIC</text>
+
+  <!-- ==================== LAYER 1: USER API (y=158..198) ==================== -->
+  <text x="40" y="182" class="mono row-lbl muted">USER-SPACE API</text>
+
+  <rect x="184" y="158" width="232" height="40" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <text x="300" y="182" class="mono cell-m blue" text-anchor="middle">libibverbs / UCX / NIXL</text>
+
+  <rect x="432" y="158" width="232" height="40" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <text x="548" y="182" class="mono cell-m blue" text-anchor="middle">libibverbs / UCX / NIXL</text>
+
+  <rect x="680" y="158" width="232" height="40" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <text x="796" y="182" class="mono cell-m blue" text-anchor="middle">libibverbs / rdma_cm</text>
+
+  <rect x="928" y="158" width="232" height="40" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <text x="1044" y="182" class="mono cell-m blue" text-anchor="middle">libfabric (OFI) / NIXL</text>
+
+  <!-- ==================== LAYER 2: RDMA TRANSPORT (y=206..246) ==================== -->
+  <text x="40" y="230" class="mono row-lbl muted">RDMA TRANSPORT</text>
+
+  <rect x="184" y="206" width="232" height="40" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
+  <text x="300" y="230" class="sans cell-t ink" text-anchor="middle">IB Transport (BTH / RETH)</text>
+
+  <rect x="432" y="206" width="232" height="40" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
+  <text x="548" y="230" class="sans cell-t ink" text-anchor="middle">IB Transport (BTH / RETH)</text>
+
+  <rect x="680" y="206" width="232" height="40" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="796" y="230" class="sans cell-t ink" text-anchor="middle">RDMAP / DDP / MPA</text>
+
+  <rect x="928" y="206" width="232" height="40" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
+  <text x="1044" y="230" class="sans cell-t ink" text-anchor="middle">SRD (Out-of-Order Reliable)</text>
+
+  <!-- ==================== LAYER 3: ENCAPSULATION (y=254..294) ==================== -->
+  <text x="40" y="278" class="mono row-lbl muted">ENCAPSULATION</text>
+
+  <rect x="184" y="254" width="232" height="40" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="300" y="278" class="mono cell-m subtle" text-anchor="middle">IB Link / Net (LRH / GRH)</text>
+
+  <rect x="432" y="254" width="232" height="40" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="548" y="278" class="mono cell-m subtle" text-anchor="middle">UDP (4791) / IPv4 · IPv6</text>
+
+  <rect x="680" y="254" width="232" height="40" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="796" y="278" class="mono cell-m subtle" text-anchor="middle">TCP / IP (NIC TOE Silicon)</text>
+
+  <rect x="928" y="254" width="232" height="40" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="1044" y="278" class="mono cell-m subtle" text-anchor="middle">SRD over AWS VPC / Nitro</text>
+
+  <!-- ==================== LAYER 4: LOSS / CONGESTION CONTROL (y=302..342) ==================== -->
+  <text x="40" y="326" class="mono row-lbl muted">LOSS CONTROL</text>
+
+  <rect x="184" y="302" width="232" height="40" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="300" y="326" class="sans cell-t ink" text-anchor="middle">Credit-based link flow</text>
+
+  <!-- Focal Oxide highlight on RoCEv2 lossless requirement -->
+  <rect x="432" y="302" width="232" height="40" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
+  <text x="548" y="326" class="sans cell-t oxide" text-anchor="middle">PFC + ECN + DCQCN tuning</text>
+
+  <rect x="680" y="302" width="232" height="40" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="796" y="326" class="sans cell-t ink" text-anchor="middle">TCP retransmit (lossy OK)</text>
+
+  <rect x="928" y="302" width="232" height="40" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="1044" y="326" class="sans cell-t ink" text-anchor="middle">Multipath reroute + SRD ACK</text>
+
+  <!-- ==================== LAYER 5: PHYSICAL HARDWARE (y=350..390) ==================== -->
+  <text x="40" y="374" class="mono row-lbl muted">FABRIC / NIC</text>
+
+  <rect x="184" y="350" width="232" height="40" rx="0" fill="#EAEDF2" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="300" y="374" class="sans cell-s subtle" text-anchor="middle">Dedicated IB switches + HCAs</text>
+
+  <rect x="432" y="350" width="232" height="40" rx="0" fill="#EAEDF2" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="548" y="374" class="sans cell-s subtle" text-anchor="middle">Ethernet switches + RNICs</text>
+
+  <rect x="680" y="350" width="232" height="40" rx="0" fill="#EAEDF2" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="796" y="374" class="sans cell-s subtle" text-anchor="middle">Ethernet switches + TOE NICs</text>
+
+  <rect x="928" y="350" width="232" height="40" rx="0" fill="#EAEDF2" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="1044" y="374" class="sans cell-s subtle" text-anchor="middle">AWS Nitro / EC2 GPU fabric</text>
+
+  <!-- ==================== OPERATIONAL PROFILE SECTION ==================== -->
+  <line x1="40" y1="410" x2="1160" y2="410" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="40" y="432" class="mono eyebrow muted">OPERATIONAL PROFILE</text>
+
+  <!-- Profile Row 1: Latency & Loss -->
+  <text x="40" y="468" class="mono row-lbl muted">LATENCY / RISK</text>
+
+  <rect x="184" y="446" width="232" height="44" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="196" y="465" class="sans cell-t ink">Lowest hop latency</text>
+  <text x="196" y="481" class="sans cell-s subtle">Native lossless by design</text>
+
+  <rect x="432" y="446" width="232" height="44" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="444" y="465" class="sans cell-t ink">Low latency when tuned</text>
+  <text x="444" y="481" class="sans cell-s oxide">PFC pause-storm / HOL risk</text>
+
+  <rect x="680" y="446" width="232" height="44" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="692" y="465" class="sans cell-t ink">Higher silicon latency</text>
+  <text x="692" y="481" class="sans cell-s subtle">Survives congested Ethernet</text>
+
+  <rect x="928" y="446" width="232" height="44" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="940" y="465" class="sans cell-t ink">Low tail latency</text>
+  <text x="940" y="481" class="sans cell-s subtle">Resilient to path congestion</text>
+
+  <!-- Profile Row 2: Operations -->
+  <text x="40" y="520" class="mono row-lbl muted">ROUTING / OPS</text>
+
+  <rect x="184" y="498" width="232" height="44" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="196" y="517" class="sans cell-t ink">Subnet Manager required</text>
+  <text x="196" y="533" class="sans cell-s subtle">Separate network island</text>
+
+  <rect x="432" y="498" width="232" height="44" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="444" y="517" class="sans cell-t ink">L3 IP routable</text>
+  <text x="444" y="533" class="sans cell-s subtle">Strict ECN / QoS switch ops</text>
+
+  <rect x="680" y="498" width="232" height="44" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="692" y="517" class="sans cell-t ink">L3 IP routable</text>
+  <text x="692" y="533" class="sans cell-s subtle">Minimal switch config</text>
+
+  <rect x="928" y="498" width="232" height="44" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="940" y="517" class="sans cell-t ink">Cloud-managed fabric</text>
+  <text x="940" y="533" class="sans cell-s subtle">No PFC switches to tune</text>
+
+  <!-- Profile Row 3: Typical Footprint -->
+  <text x="40" y="572" class="mono row-lbl muted">AI FOOTPRINT</text>
+
+  <rect x="184" y="550" width="232" height="44" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="196" y="569" class="sans cell-t ink">Dedicated GPU clusters</text>
+  <text x="196" y="585" class="sans cell-s subtle">GPUDirect RDMA standard</text>
+
+  <rect x="432" y="550" width="232" height="44" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="444" y="569" class="sans cell-t ink">Ethernet AI fabrics</text>
+  <text x="444" y="585" class="sans cell-s subtle">GPUDirect RDMA supported</text>
+
+  <rect x="680" y="550" width="232" height="44" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="692" y="569" class="sans cell-t ink">Small AI footprint today</text>
+  <text x="692" y="585" class="sans cell-s subtle">Niche / legacy deployments</text>
+
+  <rect x="928" y="550" width="232" height="44" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="940" y="569" class="sans cell-t ink">EC2 GPU instances</text>
+  <text x="940" y="585" class="sans cell-s subtle">GPUDirect RDMA on EFA</text>
+</svg>

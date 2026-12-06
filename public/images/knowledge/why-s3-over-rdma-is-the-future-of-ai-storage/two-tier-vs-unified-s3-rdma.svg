@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="svg1-title svg1-desc">
+  <title id="svg1-title">Legacy two-tier storage versus unified S3 Over RDMA architecture</title>
+  <desc id="svg1-desc">Comparison showing how legacy AI infrastructure splits data across an S3 lake, a staging copy pipeline, and a parallel POSIX filesystem, whereas unified S3 Over RDMA serves both standard HTTPS clients and GPU clusters directly from one RustFS namespace.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    </style>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#5A616D"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#424853"/>
+    </marker>
+    <marker id="arrow-oxide" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#FF5E14"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas background & outer hairline frame -->
+  <rect x="0" y="0" width="1200" height="640" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="639" fill="none" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="40" y="34" class="mono" font-size="11" font-weight="600" letter-spacing="1" fill="#5A616D">ARCHITECTURE COMPARISON · AI STORAGE TOPOLOGY</text>
+  <text x="40" y="61" class="sans" font-size="22" font-weight="700" fill="#0B0E14">Legacy two-tier storage vs. unified S3 Over RDMA</text>
+
+  <!-- Top-right legend -->
+  <line x1="696" y1="53" x2="722" y2="53" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="730" y="57" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D">HTTP / CONTROL</text>
+
+  <rect x="854" y="48" width="10" height="10" fill="#0062FF"/>
+  <text x="872" y="57" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#014FDD">UNIFIED RUSTFS</text>
+
+  <rect x="996" y="48" width="10" height="10" fill="#FF5E14"/>
+  <text x="1014" y="57" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#B33A10">ONE-SIDED RDMA</text>
+
+  <line x1="40" y1="78" x2="1160" y2="78" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- ===================================================================== -->
+  <!-- BAND 1: LEGACY TWO-TIER ARCHITECTURE                                  -->
+  <!-- ===================================================================== -->
+  <rect x="40" y="94" width="1120" height="218" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="56" y="109" width="8" height="8" fill="#5A616D"/>
+  <text x="72" y="117" class="mono" font-size="11" font-weight="700" letter-spacing="1" fill="#424853">01 · LEGACY TWO-TIER ARCHITECTURE (DUPLICATE FOOTPRINT + STAGING PIPELINE)</text>
+
+  <!-- Box 1: S3 Lake -->
+  <rect x="56" y="136" width="210" height="110" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="70" y="156" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D">TIER 1 · SOURCE OF TRUTH</text>
+  <text x="70" y="179" class="sans" font-size="15" font-weight="700" fill="#0B0E14">S3 Object Store</text>
+  <text x="70" y="200" class="sans" font-size="12" fill="#424853">Raw datasets, Iceberg,</text>
+  <text x="70" y="217" class="sans" font-size="12" fill="#424853">archived checkpoints</text>
+  <text x="70" y="236" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="#5A616D">COPY 1 · SIGV4 IAM</text>
+
+  <!-- Connector 1 -> 2 -->
+  <line x1="266" y1="191" x2="338" y2="191" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-gray)"/>
+  <text x="304" y="178" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="#5A616D" text-anchor="middle">HTTP/TCP</text>
+  <text x="304" y="210" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="#5A616D" text-anchor="middle">PRE-STAGE</text>
+
+  <!-- Box 2: Staging Pipeline -->
+  <rect x="342" y="136" width="194" height="110" fill="#EAEDF2" stroke="#C4C9D2" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="356" y="156" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D">ETL / SYNC GLUE</text>
+  <text x="356" y="179" class="sans" font-size="15" font-weight="700" fill="#0B0E14">Staging Pipeline</text>
+  <text x="356" y="200" class="sans" font-size="12" fill="#424853">Hydrate before training,</text>
+  <text x="356" y="217" class="sans" font-size="12" fill="#424853">drain ckpts back to S3</text>
+  <text x="356" y="236" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="#424853">BRITTLE SYNC JOBS</text>
+
+  <!-- Connector 2 <-> 3 -->
+  <line x1="536" y1="182" x2="604" y2="182" stroke="#5A616D" stroke-width="1.5" marker-end="url(#arrow-gray)"/>
+  <line x1="608" y1="201" x2="540" y2="201" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-gray)"/>
+  <text x="572" y="170" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="#5A616D" text-anchor="middle">COPY IN</text>
+  <text x="572" y="219" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="#5A616D" text-anchor="middle">SYNC OUT</text>
+
+  <!-- Box 3: Parallel POSIX FS -->
+  <rect x="608" y="136" width="234" height="110" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="622" y="156" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D">TIER 2 · HOT SCRATCH</text>
+  <text x="622" y="179" class="sans" font-size="15" font-weight="700" fill="#0B0E14">Parallel POSIX FS</text>
+  <text x="622" y="200" class="sans" font-size="12" fill="#424853">Lustre / GPFS / WEKA / BeeGFS</text>
+  <text x="622" y="217" class="sans" font-size="12" fill="#424853">Kernel client + MDS locks</text>
+  <text x="622" y="236" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="#5A616D">COPY 2 · UID/GID ACLS</text>
+
+  <!-- Connector 3 -> 4 -->
+  <line x1="842" y1="191" x2="920" y2="191" stroke="#424853" stroke-width="1.5" marker-end="url(#arrow-ink)"/>
+  <text x="883" y="178" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.4" fill="#424853" text-anchor="middle">POSIX MOUNT</text>
+  <text x="883" y="210" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="#5A616D" text-anchor="middle">KERNEL MOD</text>
+
+  <!-- Box 4: GPU Cluster -->
+  <rect x="924" y="136" width="220" height="110" fill="#FFFFFF" stroke="#0B0E14" stroke-width="1.5"/>
+  <text x="938" y="156" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D">COMPUTE FABRIC</text>
+  <text x="938" y="179" class="sans" font-size="15" font-weight="700" fill="#0B0E14">GPU Training &amp; Serving</text>
+  <text x="938" y="200" class="sans" font-size="12" fill="#424853">8-GPU nodes · 400 GbE rails</text>
+  <text x="938" y="217" class="sans" font-size="12" fill="#424853">Stalls on hydration jobs</text>
+  <text x="938" y="236" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="#5A616D">KERNEL MODULE LOCKSTEP</text>
+
+  <!-- Legacy bottom strip -->
+  <rect x="56" y="262" width="1088" height="34" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="72" y="283" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#424853">TWO-TIER TAX:  2X STORAGE FOOTPRINT  ·  STAGING COPY DELAYS  ·  IAM VS. POSIX ACL DRIFT  ·  MDS LOCK STORMS  ·  CLIENT KERNEL COUPLING</text>
+
+  <!-- ===================================================================== -->
+  <!-- BAND 2: UNIFIED S3 OVER RDMA ARCHITECTURE                             -->
+  <!-- ===================================================================== -->
+  <rect x="40" y="332" width="1120" height="252" fill="#FFFFFF" stroke="#0062FF" stroke-width="1.5"/>
+  <rect x="56" y="348" width="8" height="8" fill="#0062FF"/>
+  <text x="72" y="356" class="mono" font-size="11" font-weight="700" letter-spacing="1" fill="#014FDD">02 · UNIFIED S3 OVER RDMA ARCHITECTURE (ONE DURABLE NAMESPACE, DUAL-PROTOCOL ACCESS)</text>
+
+  <!-- Left box: Standard S3 HTTP Clients -->
+  <rect x="56" y="376" width="236" height="142" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="72" y="396" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D">STANDARD S3 CLIENTS</text>
+  <text x="72" y="419" class="sans" font-size="15" font-weight="700" fill="#0B0E14">Analytics, CI &amp; WAN</text>
+  <text x="72" y="441" class="sans" font-size="12" fill="#424853">Iceberg, DuckDB, Spark,</text>
+  <text x="72" y="459" class="sans" font-size="12" fill="#424853">boto3, laptops, model UI</text>
+  <line x1="72" y1="478" x2="276" y2="478" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="72" y="499" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="#5A616D">UNMODIFIED HTTPS CLIENTS</text>
+
+  <!-- Connector Left <-> Center -->
+  <line x1="296" y1="447" x2="404" y2="447" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#arrow-gray)" marker-end="url(#arrow-gray)"/>
+  <text x="350" y="432" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="#424853" text-anchor="middle">S3 HTTPS :9000</text>
+  <text x="350" y="466" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="#5A616D" text-anchor="middle">TCP / TLS</text>
+
+  <!-- Center box: RustFS Unified Object Store -->
+  <rect x="408" y="376" width="284" height="142" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>
+  <text x="424" y="396" class="mono" font-size="10" font-weight="700" letter-spacing="0.8" fill="#014FDD">SINGLE SOURCE OF TRUTH</text>
+  <text x="424" y="419" class="sans" font-size="16" font-weight="700" fill="#0B0E14">RustFS Object Storage</text>
+
+  <rect x="424" y="433" width="122" height="46" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
+  <text x="485" y="452" class="mono" font-size="9.5" font-weight="700" letter-spacing="0.6" fill="#014FDD" text-anchor="middle">CONTROL PLANE</text>
+  <text x="485" y="469" class="sans" font-size="11" fill="#424853" text-anchor="middle">SigV4 IAM · WORM</text>
+
+  <rect x="554" y="433" width="122" height="46" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
+  <text x="615" y="452" class="mono" font-size="9.5" font-weight="700" letter-spacing="0.6" fill="#014FDD" text-anchor="middle">ERASURE ENGINE</text>
+  <text x="615" y="469" class="sans" font-size="11" fill="#424853" text-anchor="middle">EC Shards · Bitrot</text>
+
+  <text x="550" y="502" class="mono" font-size="9.2" font-weight="700" letter-spacing="0.6" fill="#014FDD" text-anchor="middle">SAME BUCKETS · ONE NAMESPACE · NO COPIES</text>
+
+  <!-- Connector Center <-> Right: Control Plane (dashed gray) -->
+  <line x1="696" y1="406" x2="892" y2="406" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#arrow-gray)" marker-end="url(#arrow-gray)"/>
+  <text x="794" y="394" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.8" fill="#5A616D" text-anchor="middle">SIGNED S3 HTTPS (:9000)</text>
+
+  <!-- Connector Center <-> Right: Focal Oxide RDMA Data Path -->
+  <line x1="696" y1="472" x2="712" y2="472" stroke="#FF5E14" stroke-width="2" marker-start="url(#arrow-oxide)"/>
+  <line x1="876" y1="472" x2="892" y2="472" stroke="#FF5E14" stroke-width="2" marker-end="url(#arrow-oxide)"/>
+  <rect x="712" y="434" width="164" height="76" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
+  <text x="794" y="454" class="mono" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#B33A10" text-anchor="middle">ONE-SIDED RDMA HOP</text>
+  <text x="794" y="474" class="sans" font-size="11.5" font-weight="700" fill="#0B0E14" text-anchor="middle">NIXL/UCX or cuObject</text>
+  <text x="794" y="494" class="mono" font-size="9" font-weight="600" letter-spacing="0.6" fill="#B33A10" text-anchor="middle">SERVER READ / WRITE</text>
+
+  <!-- Right box: GPU Cluster -->
+  <rect x="896" y="376" width="248" height="142" fill="#FFFFFF" stroke="#0B0E14" stroke-width="1.5"/>
+  <text x="912" y="396" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D">DIRECT RDMA TARGET</text>
+  <text x="912" y="419" class="sans" font-size="15" font-weight="700" fill="#0B0E14">GPU Training &amp; Serving</text>
+
+  <rect x="912" y="433" width="216" height="46" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1"/>
+  <text x="1020" y="452" class="mono" font-size="9.5" font-weight="700" letter-spacing="0.6" fill="#B33A10" text-anchor="middle">REGISTERED HOST / GPU HBM</text>
+  <text x="1020" y="469" class="sans" font-size="11" fill="#424853" text-anchor="middle">Bypasses kernel socket stack</text>
+
+  <text x="1020" y="502" class="mono" font-size="9.2" font-weight="600" letter-spacing="0.6" fill="#424853" text-anchor="middle">NO POSIX MOUNT · NO KERNEL FS MOD</text>
+
+  <!-- Unified bottom strip -->
+  <rect x="56" y="534" width="1088" height="34" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <text x="72" y="555" class="mono" font-size="10" font-weight="600" letter-spacing="0.7" fill="#014FDD">UNIFIED RESULT: 1X STORAGE FOOTPRINT · ZERO STAGING COPIES · SINGLE SIGV4 IAM BOUNDARY · CLEAN HTTPS FALLBACK WHEN RDMA IS OFF</text>
+
+  <!-- Footer -->
+  <text x="40" y="616" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D">RUSTFS KNOWLEDGE CENTER · S3 OVER RDMA ARCHITECTURE</text>
+  <text x="1160" y="616" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D" text-anchor="end">NIXL/UCX AND CUOBJECT ARE ENTERPRISE-KERNEL OPTIONS (OFF BY DEFAULT)</text>
+</svg>

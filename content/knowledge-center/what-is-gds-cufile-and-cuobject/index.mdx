@@ -1,0 +1,391 @@
+---
+title: "What Are GPUDirect Storage (GDS), cuFile, and cuObject?"
+slug: what-is-gds-cufile-and-cuobject
+description: >-
+  How NVIDIA GPUDirect Storage eliminates CPU bounce buffers, how the stack
+  evolved from cuFile and nvidia-fs to cuObject for S3 object storage, and how
+  global cloud providers actually deliver GDS today through BYOC
+  software-defined storage.
+date: '2026-12-06T10:00:00.000Z'
+tags:
+  - GPUDirect Storage
+  - cuFile
+  - cuObject
+  - AI Infrastructure
+  - RustFS
+image: /images/knowledge/what-is-gds-cufile-and-cuobject/cover.png
+---
+
+Modern GPU servers run out of host memory bandwidth long before they run out of
+flash or network links. Put eight H100 or B200 GPUs in a chassis with eight
+`400 Gbps` network cards and PCIe Gen5 NVMe drives, then stream checkpoints or
+terabyte-scale training datasets through standard POSIX reads and `cudaMemcpy`.
+Every byte enters host DRAM, crosses PCIe a second time on its way to GPU
+memory, and burns CPU cores copying payloads the CPU never inspects.
+
+**GPUDirect Storage (GDS)** is NVIDIA's DMA architecture for removing host DRAM
+from that bulk path: NVMe drives and RDMA NICs transfer bytes directly into or
+out of GPU High Bandwidth Memory (HBM), leaving the CPU on the control plane.
+Two software stacks implement it for different storage models:
+
+- **`cuFile`** (`libcufile.so` + `nvidia-fs.ko`) targets local NVMe and
+  certified parallel POSIX filesystems via aligned `O_DIRECT` file descriptors.
+- **`cuObject`** (GPUDirect Storage for Objects) pairs standard signed S3 HTTPS
+  control planes with server-initiated one-sided RDMA, with no POSIX mount and
+  no `nvidia-fs.ko` kernel hook.
+
+This guide covers the PCIe bottleneck GDS removes, the engineering history from
+2011 P2P DMA to `cuObject` and NIXL, where GDS breaks down, and why multi-cloud
+and object-centric GPU deployments predominantly deliver GDS through **BYOC
+(Bring Your Own Cloud) Software-Defined Storage (SDS)** outside single-cloud
+managed parallel filesystems such as AWS FSx for Lustre.
+
+## The physical bottleneck: bounce buffers and double PCIe traversal
+
+Trace a `64 MiB` weight shard moving from an NVMe drive, or a remote storage
+node over a NIC, into GPU HBM on an ordinary Linux host:
+
+1. **PCIe pass 1 (device to host DRAM).** The NVMe controller or NIC DMAs bytes
+   across PCIe through the CPU root complex into Linux kernel memory (the OS
+   page cache for buffered I/O, or an aligned user buffer under `O_DIRECT`).
+2. **Host DRAM staging.** Under buffered reads (`read()`, `recv()`), the CPU
+   copies bytes from page cache into user space. Even with `O_DIRECT` and
+   pinned host memory (`cudaHostAlloc`), the bytes still land in host DRAM.
+3. **PCIe pass 2 (host DRAM to GPU HBM).** Calling `cudaMemcpy` or
+   `cudaMemcpyAsync` pulls those same bytes back out of host DRAM, across the
+   root complex, and over PCIe a second time into GPU HBM.
+
+On an eight-GPU node, every `100 GiB/s` of storage ingestion consumes
+`200 GiB/s` of PCIe root-complex traversal and at least `200 GiB/s` of host
+DRAM read and write traffic (and up to `400 GiB/s` under buffered reads) before
+the CPU executes any Python worker logic, decoding, or tokenization. Memory
+channels saturate, copy routines pin cores, and checkpoint writes stall GPUs.
+
+GDS collapses both passes into one. Using peer-to-peer (P2P) DMA, an NVMe
+controller or RDMA NIC (RNIC) reads and writes the GPU's PCIe `BAR1` aperture
+directly across a shared PCIe switch, or over coherent interconnects on
+NVLink-coupled platforms such as Grace Hopper and Grace Blackwell.
+
+![Comparison of the traditional CPU bounce-buffer I/O path against the GPUDirect Storage direct DMA path](/images/knowledge/what-is-gds-cufile-and-cuobject/bounce-buffer-vs-gds.svg)
+
+GDS does not remove the CPU from storage altogether. The host CPU still handles
+authentication, metadata lookups, buffer pinning, I/O submission, and
+completion polling. What disappears is the **bulk payload copy through host
+DRAM**.
+
+## How GPUDirect Storage evolved: from P2P DMA to cuObject and NIXL
+
+GDS is the third step in a fifteen-year push to keep host memory out of GPU
+data transfers:
+
+- **2011: GPUDirect P2P.** Introduced peer-to-peer DMA between GPUs on the
+  same PCIe fabric without staging through host RAM.
+- **2013: GPUDirect RDMA.** Extended direct DMA to third-party InfiniBand and
+  RoCEv2 NICs, allowing remote NICs to read and write GPU HBM directly across
+  the network. That mechanism underpins NCCL multi-node collectives.
+- **2019: Magnum IO GPUDirect Storage introduced.** With GPU-to-GPU and
+  NIC-to-GPU hops already bypassing host memory, persistent storage remained
+  the final bounce-buffered link. NVIDIA announced GDS under Magnum IO to close
+  that last hop.
+- **2021 (CUDA 11.4): GDS General Availability (`cuFile` + `nvidia-fs.ko`).**
+  Shipped `libcufile.so` and the open-source (GPLv2) `nvidia-fs.ko` kernel
+  driver targeting local NVMe (`ext4`, `XFS`) and certified parallel POSIX
+  filesystems: Lustre (DDN EXAScaler), IBM Spectrum Scale (now IBM Storage
+  Scale), WekaFS, VAST, and BeeGFS.
+- **2022–2024: Asynchronous batching and CUDA stream-ordered I/O.** NVIDIA
+  introduced `cuFileBatchIO` (`cuFileBatchIOSetUp`, `Submit`, `GetStatus`,
+  `Cancel`) starting in CUDA 11.6 so applications could saturate high-queue-depth
+  NVMe and NVMe-oF devices, added CUDA stream-ordered asynchronous APIs
+  (`cuFileReadAsync` and `cuFileWriteAsync`) in CUDA 12.2, and hardened
+  compatibility mode to fall back cleanly to host bounce buffers when P2P PCIe
+  topology or filesystem support is absent.
+- **2024–2026: The object-storage inflection (`cuObject` and NIXL).** Most
+  production AI datasets, multimodal shards, model weights, and checkpoints
+  live in S3 object storage, not mounted POSIX filesystems. Classic `cuFile`
+  forced teams to operate a parallel POSIX tier just for GPU I/O and keep
+  `nvidia-fs.ko` aligned with every Linux kernel upgrade. NVIDIA responded with
+  **`cuObject`** (GPUDirect Storage for Objects: `libcuobjclient`,
+  `libcuobjserver`, and RDMA-native S3 wire extensions) and **NIXL** (NVIDIA
+  Inference Xfer Library, built atop UCX, RDMA, and storage backends for
+  disaggregated inference and KV-cache transfers).
+
+For the underlying RDMA verbs and queue-pair mechanics behind that shift, see
+[What Is RDMA and S3 Over RDMA?](/knowledge-center/what-is-rdma-and-s3-over-rdma/)
+and
+[S3 Over RDMA KV Cache for AI Inference](/knowledge-center/s3-over-rdma-kvcache-for-ai-inference/).
+
+## GDS vs cuFile vs cuObject: how the layers actually differ
+
+Vendor documentation often uses "GDS" loosely to mean the architecture, the
+`cuFile` API, or `nvidia-fs.ko`. Separating those layers avoids costly design
+errors.
+
+### `cuFile`: POSIX file descriptors and `nvidia-fs.ko`
+
+`cuFile` targets mounted filesystems. The application opens a file with
+`O_DIRECT`, registers the descriptor via `cuFileHandleRegister`, pins GPU
+memory via `cuFileBufRegister`, and issues transfers through `cuFileRead`,
+`cuFileWrite`, or `cuFileBatchIO`.
+
+Inside the Linux kernel, `nvidia-fs.ko` intercepts and coordinates DMA
+scatter-gather mappings for the underlying block or parallel filesystem driver,
+substituting physical GPU BAR1 pages for host RAM pages. On local NVMe or a
+certified parallel filesystem, the bytes bypass the OS page cache entirely.
+
+The trade-off sits at the OS boundary: every GPU node requires a POSIX mount,
+strict `4 KiB` `O_DIRECT` alignment, and a synchronized version matrix across
+the Linux kernel, CUDA driver, OFED/DOCA, and the parallel filesystem kernel
+client. (CUDA 12.8+ added a `nvidia-fs`-free path for local NVMe using standard
+kernel mechanisms, but shared remote parallel filesystems still depend on
+kernel-level filesystem client integration.)
+
+### `cuObject`: S3 HTTPS control plane with one-sided RDMA
+
+`cuObject` applies direct GPU DMA to S3 object storage without a POSIX mount or
+`nvidia-fs.ko`:
+
+1. **Signed S3 HTTPS control plane.** The client sends a normal SigV4-signed S3
+   `GET`, `PUT`, or `UploadPart` request to the object store's HTTPS endpoint.
+   Bucket routing, IAM authorization, and object selection stay standard S3.
+2. **Registered buffer token in HTTP headers.** `libcuobjclient` registers a
+   host RAM or GPU HBM buffer with the local RNIC, serializes the buffer
+   descriptor (address, length, remote key, and RDMA endpoint metadata) into
+   the `x-amz-rdma-token` request header, and sends an **empty HTTP body**.
+3. **Server-initiated one-sided RDMA.** After authenticating the request, the
+   storage server (`libcuobjserver`) executes one-sided RDMA over InfiniBand or
+   RoCEv2 Dynamic Connections (DC): an **RDMA Write** into the client buffer
+   for `GET`, or an **RDMA Read** from the client buffer for `PUT` and
+   `UploadPart`.
+4. **Empty-body HTTP completion.** When the transfer completes, the server
+   returns a standard HTTP response with an empty body plus headers including
+   `x-amz-rdma-reply` and `x-amz-rdma-bytes-transferred`.
+
+Dynamic Connections avoid an `O(N × M)` explosion of persistent queue pairs
+between large GPU fleets and storage nodes. Client nodes skip `nvidia-fs.ko`
+and POSIX mounts altogether, requiring only standard RDMA drivers plus
+GPUDirect RDMA peer-memory support (`nvidia-peermem` or Linux `dma-buf`) when
+writing straight to GPU HBM.
+
+![Side-by-side protocol stack comparing cuFile POSIX GPUDirect Storage with cuObject S3 Over RDMA](/images/knowledge/what-is-gds-cufile-and-cuobject/cufile-vs-cuobject-stack.svg)
+
+| Dimension | GDS (Architecture) | `cuFile` (POSIX GDS) | `cuObject` (GDS for Objects) |
+| --- | --- | --- | --- |
+| **Scope** | Overarching storage-to-GPU direct DMA architecture | POSIX file-descriptor GDS stack | Object-storage GDS stack for S3 Over RDMA |
+| **Addressing** | PCIe BAR1 / DMA physical addresses | Mounted directory path + POSIX `fd` | S3 `{bucket}/{key}` namespace |
+| **Control plane** | Implementation-defined | Linux VFS + POSIX syscalls (`O_DIRECT`) | Standard signed S3 HTTPS (SigV4, IAM, headers) |
+| **Data plane** | Direct NVMe/RNIC-to-GPU DMA | Kernel-coordinated NVMe DMA or parallel-FS RDMA | Server-initiated one-sided RDMA (`libcuobjserver` / DC transport) |
+| **Client kernel hooks** | P2P DMA / GPUDirect RDMA | `nvidia-fs.ko` + parallel FS client (local NVMe relaxed in CUDA 12.8+) | No `nvidia-fs.ko`, no POSIX mount; needs RNIC RDMA + `nvidia-peermem`/`dma-buf` for HBM |
+| **Alignment & cache** | Bypasses host page cache on direct path | `4 KiB` `O_DIRECT` alignment; no Linux page cache | Object/range transfers into registered buffers; no HTTP body copy |
+| **Storage targets** | Local NVMe, parallel FS, RDMA object stores | Local NVMe (`ext4`/`XFS`), Lustre, IBM Storage Scale, WekaFS, VAST, DDN, BeeGFS | S3 Over RDMA object storage (e.g., RustFS enterprise kernel) |
+
+## How RustFS implements the cuObject and NIXL paths
+
+RustFS is S3-compatible object storage. Its enterprise kernel implements
+**GPUDirect Storage for Objects (`cuObject`)** and **`NIXL/UCX`** as optional
+last-hop transports for S3 Over RDMA, and does **not** implement classic POSIX
+`cuFile` / `nvidia-fs` filesystem interception on this path.
+
+Both transports belong to the enterprise kernel (absent from the community
+default build), are compile-time feature-gated, and keep their runtime switches
+off by default:
+
+| Transport | Build flag | Runtime switch | Default | Role |
+| --- | --- | --- | --- | --- |
+| **`cuObject`** | `--features cuobject` | `RUSTFS_CUOBJECT_ENABLE` | `false` | Optional client last hop (GPUDirect Storage for Objects via server-initiated RDMA) |
+| **`NIXL/UCX`** | `--features nixl` | `RUSTFS_NIXL_ENABLE` | `false` | Optional client last hop (server issues UCX read/write) |
+
+RustFS keeps four planes distinct across the cluster:
+
+1. **Control plane:** Signed S3 HTTPS on `RUSTFS_ADDRESS` (default `:9000`)
+   handles SigV4 authentication, authorization, object selection, and the
+   storage result. Inter-node sessions, locks, and metadata run over HTTPS/gRPC.
+2. **Client last hop:** `PUT` and `UploadPart` run as a server RDMA Read from
+   registered client memory; `GET` runs as a server RDMA Write into registered
+   client memory. Object bytes never enter the HTTP body.
+3. **Node-to-node shards:** Inter-node erasure-coded shards can use NIXL
+   independently via `RUSTFS_INTERNODE_DATA_TRANSPORT=nixl`. `cuObject` is not
+   used for node-to-node shard traffic.
+4. **Backend storage:** Local NVMe or NVMe over RDMA block devices remain
+   separate from the S3 Over RDMA last hop. `PUT` erasure-codes objects into
+   shards on disk; `GET` rebuilds the object from shards before transferring it
+   to the client buffer.
+
+In a RustFS laboratory campaign on 2026-11-18 and 2026-11-19 (two clients, two
+servers, six SSDs, `EC:3`, using 100-second RDMA scan windows, 60-second HTTP
+scan windows, and differing server builds), matched-concurrency S3 Over RDMA
+throughput measured `1.45x` to `2.05x` HTTP across the five measured pairs
+(`4 MiB` and `8 MiB` `PUT`/`GET`, plus `64 MiB` `PUT`; `16 MiB` and `64 MiB`
+`GET` had no HTTP baseline), including `7.895 GiB/s` versus `4.038 GiB/s` for
+`8 MiB` `GET` at concurrency 16 (p99 `21.8 ms` vs `42.6 ms`). Those figures
+compare the S3 Over RDMA transport path against HTTP in one bounded laboratory
+campaign; they are not a GPU-HBM GDS benchmark and not a production SLA. Full
+tables and caveats are published on the [RustFS S3 Over RDMA](/product/rdma/)
+page.
+
+## Where GDS pays off and where it breaks down
+
+When the hardware topology and workload match, GDS delivers three concrete
+gains:
+
+- **Higher effective storage-to-GPU bandwidth** on multi-NIC and multi-NVMe
+  servers by cutting PCIe traffic in half and bypassing host DRAM bottlenecks.
+- **Lower host CPU and DRAM pressure**, freeing cores for Python data-loader
+  workers, decoding, tokenization, and serving orchestration.
+- **Steadier tail latency on large sequential transfers:** distributed training
+  checkpoints, cold-loading multi-hundred-GiB safetensors model weights,
+  streaming Parquet or WebDataset tar shards, and prefetching offloaded KV-cache
+  blocks.
+
+Where GDS disappoints, or actively hurts, comes down to six engineering
+constraints:
+
+- **PCIe topology and silent fallback.** Direct P2P DMA needs the NVMe drive or
+  RNIC behind the same PCIe switch as the target GPU (or linked via coherent
+  NVLink). Crossing CPU sockets over Intel UPI or AMD Infinity Fabric tanks
+  bandwidth. Worse, enabling PCIe Access Control Services (ACS) on switches or
+  misconfiguring the IOMMU **silently drops GDS into compatibility mode**,
+  bouncing every byte through host RAM with no application error. Always verify
+  actual P2P paths with `nvidia-smi topo -m` and `gdscheck -p`.
+- **Buffer registration overhead.** Pinning BAR1 pages (`cuFileBufRegister`) or
+  registering RDMA regions (`ibv_reg_mr`) takes microseconds to milliseconds
+  and consumes NIC Memory Translation Table (MTT) capacity and GPU BAR1 mapping
+  resources. Clients must pre-allocate and pool registered buffers; registering
+  per object makes GDS slower than buffered I/O.
+- **Small and hot-reused reads favor the OS page cache.** Below roughly
+  `64 KiB`, especially on random `4 KiB` metadata or index reads, DMA setup cost
+  outweighs the saved copy, and bypassing Linux page cache forfeits free RAM
+  caching on repeatedly read files. Keep tiny objects and manifests on standard
+  buffered I/O or plain HTTPS.
+- **Driver and fabric maintenance.** `cuObject` removes `nvidia-fs.ko` and
+  parallel-FS kernel module coupling, but GPU hosts still require matched RNIC
+  firmware, RDMA user-space libraries, properly configured InfiniBand or
+  lossless RoCEv2 (PFC/ECN), and GPUDirect RDMA peer-memory drivers.
+- **Data-plane encryption and fabric isolation.** While `cuObject` keeps
+  authentication and object metadata inside TLS-encrypted S3 HTTPS, the bulk
+  one-sided RDMA transfer bypasses HTTPS/TLS entirely. Protecting payloads in
+  transit requires fabric isolation (InfiniBand partition keys or RoCEv2
+  VLAN/VRF segmentation) or link/network encryption such as MACsec or IPsec
+  offload.
+- **Application changes.** Plain `boto3` reads into host Python `bytes` or
+  `open()` into NumPy arrays will not trigger GDS. Pipelines must adopt a
+  GDS-aware library or connector (`libcufile`/`kvikIO`/DALI for POSIX, or
+  `libcuobjclient`/NIXL/S3-over-RDMA clients for objects).
+
+If a workload fits in host RAM, reads mostly `< 64 KiB` objects, or runs on
+cloud VMs whose virtualized PCIe topology forces compatibility mode, skip GDS
+and tune standard S3 HTTPS connection pooling instead.
+
+## Global cloud provider support and why production leans on BYOC SDS
+
+Every major cloud sells GPU instances backed by high-bandwidth RDMA or
+offloaded fabrics, yet **no major hyperscaler exposes native RDMA or `cuObject`
+directly from its flagship multi-tenant object store to arbitrary VPC
+workloads.**
+
+Here is how GDS and GPU-direct networking operate across cloud providers today:
+
+- **Amazon Web Services (AWS).** `EC2 P5`, `P5e`, and `P5en` instances expose
+  Elastic Fabric Adapter (EFA) with GPUDirect RDMA and support GDS with local
+  instance NVMe and Amazon FSx for Lustre (Persistent-2 with GDS-configured
+  setups), alongside third-party SDS inside the VPC. Note the transport
+  boundary: EFA uses Scalable Reliable Datagram (SRD) over `libfabric`, which
+  applies to EFA-native SDS (such as FSx for Lustre, WEKA, or `NIXL`/`libfabric`
+  paths), whereas NVIDIA `cuObject` requires ConnectX-5+ InfiniBand or RoCEv2
+  Dynamic Connection (DC) transport. Standard Amazon S3 stays behind
+  multi-tenant HTTPS front ends without direct RDMA or `cuObject` access.
+- **Microsoft Azure.** `ND H100 v5` and newer ND-series VMs dedicate `400 Gbps`
+  NVIDIA Quantum-2 InfiniBand ports per GPU with native GPUDirect RDMA. Teams
+  run GDS against local NVMe or self-hosted and partner IB-attached SDS (such as
+  DDN EXAScaler/Lustre, WEKA, or VAST Data). By contrast, Azure Managed Lustre
+  connects over VNet TCP and Accelerated Networking without native InfiniBand
+  GDS, and Azure Blob Storage remains HTTP/HTTPS.
+- **Google Cloud (GCP).** `A3 High` and `A3 Mega` use Google's offloaded TCP
+  stacks (`GPUDirect-TCPX` / `GPUDirect-TCPXO`) across multiple `gVNIC`
+  interfaces for inter-GPU collectives, while `A3 Ultra` and `A4` transition to
+  hardware GPUDirect RDMA over RoCEv2 (ConnectX-7 / MRDMA). Because `A3 Ultra`
+  and `A4` MRDMA RoCEv2 VPCs are restricted to MRDMA-capable shapes while
+  standard storage instances communicate over `gVNIC`, storage-to-GPU pipelines
+  beyond local NVMe rely on partner SDS deployments built for GCP's network
+  tiers (WEKA, DDN, VAST) rather than RDMA straight to Cloud Storage.
+- **Oracle Cloud Infrastructure (OCI).** Bare-metal GPU Superclusters
+  (`BM.GPU.H100.8` and newer shapes) expose unvirtualized local NVMe and RoCEv2
+  fabrics directly to the host OS, enabling early, direct GDS integration with
+  local flash and partner SDS such as IBM Storage Scale, DDN, and WEKA.
+- **Neoclouds and regional clouds.** GPU-specialized providers (CoreWeave,
+  Lambda) and large regional clouds (Alibaba Cloud, Tencent Cloud, Volcano
+  Engine) typically attach InfiniBand or RoCEv2 fabrics to bare-metal or
+  lightly virtualized GPU nodes, paired with either a managed parallel
+  filesystem or customer-deployed SDS on the same fabric.
+
+### Why BYOC software-defined storage dominates multi-cloud GDS
+
+Outside single-cloud managed parallel filesystems such as AWS FSx for Lustre,
+multi-cloud and object-centric GPU deployments predominantly deliver GDS in a
+**BYOC (Bring Your Own Cloud) SDS** model. Organizations deploy
+Software-Defined Storage — either commercial parallel filesystems (WEKA, VAST,
+DDN EXAScaler, IBM Storage Scale) or self-hosted S3-over-RDMA object stores such
+as RustFS — on storage instances inside their own VPC or VNet. Critically,
+those storage instances must attach to the same RDMA or EFA fabric as the GPU
+compute nodes; Ethernet-only storage VMs push traffic back onto TCP/IP.
+
+BYOC is equally a procurement and FinOps pattern. Customers license SDS
+software directly or through cloud marketplaces (often drawing down existing
+hyperscaler committed spend agreements such as AWS EDP or Microsoft Azure MACC)
+while running the cluster on customer-owned NVMe and RDMA instances inside
+their own VPC and IAM boundary. Object data remains in the customer's cloud
+account, and storage infrastructure scales at raw cloud instance and NVMe rates.
+
+![Evolution of GPUDirect Storage from 2011 to 2026 and the BYOC software-defined storage deployment architecture in cloud VPCs](/images/knowledge/what-is-gds-cufile-and-cuobject/gds-evolution-byoc.svg)
+
+Three architectural factors drive this model:
+
+1. **Hyperscaler object stores optimize for multi-tenant HTTP elasticity, not
+   per-tenant RDMA DMA.** Amazon S3, Azure Blob, and GCS sit behind shared
+   L4/L7 load-balancing and tenant-isolation tiers built for global durability.
+   Exposing raw one-sided RDMA memory keys and NIC queue pairs across shared
+   multi-tenant storage nodes would break the isolation boundaries those
+   services require.
+2. **Managed parallel filesystems carry regional gaps, lock-in, and steep
+   `$/TiB` costs.** Managed Lustre and proprietary cloud file tiers are uneven
+   across GPU regions, require provisioning expensive throughput capacity even
+   when clusters sit idle, and tie pipelines to one vendor's tooling. BYOC SDS
+   inside your own VPC preserves one portable storage plane across AWS, Azure,
+   GCP, OCI, and on-premises racks while giving operators direct control over
+   RDMA tuning and erasure-coding geometry.
+3. **`cuObject` + BYOC S3 Over RDMA eliminates the POSIX bridge.** Previously,
+   running BYOC GDS meant deploying a POSIX parallel filesystem (`cuFile` +
+   `nvidia-fs.ko`) inside the VPC and scripting dataset copies back and forth
+   from S3. Deploying an S3-over-RDMA object store with `cuObject` or NIXL in
+   the VPC keeps one S3 namespace end to end: hot shards, checkpoints, and KV
+   caches stream into GPU HBM over RDMA during active runs, and replicate or
+   tier to durable cloud object storage over standard S3 HTTPS without protocol
+   translation.
+
+For the broader architectural case behind replacing TCP/IP and parallel POSIX
+bridges with RDMA-native object storage, read
+[Why S3 Over RDMA Is the Future of AI Storage](/knowledge-center/why-s3-over-rdma-is-the-future-of-ai-storage/).
+
+## Choosing the right path
+
+Match the transport to your storage architecture, network fabric, and transfer
+size:
+
+- **Choose `cuFile`** when you already operate local NVMe scratch or a
+  certified POSIX parallel filesystem (Lustre, IBM Storage Scale, WEKA, VAST,
+  DDN) with kernel-lifecycle ownership for `nvidia-fs.ko`, and your jobs stream
+  large, `4 KiB`-aligned `O_DIRECT` reads or writes.
+- **Choose `cuObject` or `NIXL`** when datasets, checkpoints, or KV caches live
+  in S3 object storage, you run an RDMA or EFA fabric (ConnectX-5+ IB/RoCEv2 DC
+  for `cuObject`; UCX/`libfabric` backends for NIXL), and you want direct GPU
+  or zero-copy S3 transfers without POSIX mounts or `nvidia-fs.ko`.
+- **Skip GDS** when your working set fits in host RAM, objects are mostly
+  `< 64 KiB` or reused heavily through the OS page cache, or virtualized cloud
+  PCIe topology forces compatibility-mode bounce buffers anyway.
+
+To inspect RustFS's separation of signed S3 HTTPS control traffic, optional
+`cuObject` and `NIXL/UCX` last-hop transports, and bounded lab data, see
+[RustFS S3 Over RDMA](/product/rdma/). Continue deeper into the stack with
+[What Is RDMA and S3 Over RDMA?](/knowledge-center/what-is-rdma-and-s3-over-rdma/),
+[Why S3 Over RDMA Is the Future of AI Storage](/knowledge-center/why-s3-over-rdma-is-the-future-of-ai-storage/),
+and
+[S3 Over RDMA KV Cache for AI Inference](/knowledge-center/s3-over-rdma-kvcache-for-ai-inference/).
