@@ -52,7 +52,7 @@
   <rect x="40" y="92" width="1120" height="266" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
   <rect x="58" y="106" width="8" height="8" rx="0" fill="#424853"/>
   <text x="74" y="114" class="mono sec-hdr ink">01 · TRADITIONAL HTTPS / TCP DATA PATH (MULTIPLE COPIES &amp; SYSCALLS)</text>
-  <text x="1142" y="114" class="mono anno muted" text-anchor="end">CPU-BOUND AT 100–800 GBPS</text>
+  <text x="1142" y="114" class="mono anno muted" text-anchor="end">CPU-BOUND AT 100–800 Gbps</text>
 
   <!-- Host A (Sender) -->
   <rect x="58" y="128" width="474" height="214" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
@@ -90,15 +90,15 @@
   <text x="469" y="286" class="sans box-t blue" text-anchor="middle">NIC</text>
   <text x="469" y="305" class="sans box-s subtle" text-anchor="middle">TX DMA ring</text>
 
-  <!-- TCP Wire -->
-  <line x1="518" y1="292" x2="680" y2="292" stroke="#424853" stroke-width="2" marker-end="url(#arr-gray)"/>
-  <text x="600" y="276" class="mono anno ink" text-anchor="middle">TCP / IP / ETH</text>
-  <text x="600" y="312" class="sans box-s subtle" text-anchor="middle">Segments + ACKs</text>
-
   <!-- Host B (Receiver) -->
   <rect x="668" y="128" width="474" height="214" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
   <text x="682" y="146" class="mono anno muted">HOST B (RECEIVER)</text>
   <text x="1128" y="146" class="mono anno muted" text-anchor="end">USER SPACE</text>
+
+  <!-- TCP Wire (rendered after Host B rect so arrowhead sits on top) -->
+  <line x1="518" y1="292" x2="680" y2="292" stroke="#424853" stroke-width="2" marker-end="url(#arr-gray)"/>
+  <text x="600" y="276" class="mono anno ink" text-anchor="middle">TCP / IP / ETH</text>
+  <text x="600" y="312" class="sans box-s subtle" text-anchor="middle">Segments + ACKs</text>
 
   <!-- Host B Kernel Space Boxes -->
   <rect x="682" y="262" width="98" height="60" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>
@@ -138,12 +138,12 @@
   <text x="1142" y="396" class="mono anno oxide" text-anchor="end">ZERO SYSCALLS · ZERO KERNEL COPIES · ZERO REMOTE CPU</text>
 
   <!-- Host A (Initiator) -->
-  <rect x="58" y="410" width="474" height="192" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="58" y="410" width="474" height="192" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
   <text x="72" y="427" class="mono anno muted">HOST A (INITIATOR)</text>
 
   <!-- Doorbell orthogonal connector -->
   <path d="M 140 452 L 140 435 L 469 435 L 469 450" fill="none" stroke="#0062FF" stroke-width="1.25" stroke-dasharray="4 3" marker-end="url(#arr-blue)"/>
-  <rect x="234" y="425" width="176" height="16" rx="0" fill="#F4F6F9"/>
+  <rect x="234" y="425" width="176" height="16" rx="0" fill="#FFFFFF"/>
   <text x="322" y="437" class="mono blue" font-size="9.5" font-weight="600" text-anchor="middle">MMIO DOORBELL (NO SYSCALL)</text>
 
   <!-- Host A QP -->
@@ -173,13 +173,15 @@
 
   <!-- Direct Oxide DMA line: Host A MR -> RNIC -> Wire -> Host B RNIC -> Host B MR -->
   <line x1="394" y1="484" x2="418" y2="484" stroke="#FF5E14" stroke-width="2.5" marker-end="url(#arr-oxide)"/>
+
+  <!-- Host B (Target) -->
+  <rect x="668" y="410" width="474" height="192" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="682" y="427" class="mono anno muted">HOST B (REMOTE TARGET)</text>
+
+  <!-- Cross-host RDMA Wire (rendered after Host B rect so arrowhead sits on top) -->
   <line x1="518" y1="484" x2="680" y2="484" stroke="#FF5E14" stroke-width="2.5" marker-end="url(#arr-oxide)"/>
   <text x="600" y="468" class="mono anno oxide" text-anchor="middle">ONE-SIDED DMA</text>
   <text x="600" y="506" class="mono subtle" font-size="10" text-anchor="middle">IB / RoCEv2 / EFA</text>
-
-  <!-- Host B (Target) -->
-  <rect x="668" y="410" width="474" height="192" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
-  <text x="682" y="427" class="mono anno muted">HOST B (REMOTE TARGET)</text>
 
   <!-- Host B RNIC -->
   <rect x="682" y="452" width="98" height="136" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>

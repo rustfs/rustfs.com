@@ -27,15 +27,16 @@ Surviving a **site failure domain** requires running independent, separately
 addressable object storage clusters across geographically separated sites and
 synchronizing state between them. That is the job of site replication.
 
-This guide walks from first principles down into the implementation in
-[RustFS](https://github.com/rustfs/rustfs): where bucket replication ends and
-site replication begins, why versioning is mandatory, how writes cross a WAN
-without bouncing into infinite loops, how concurrent writes converge after a
-partition, how state survives multi-hour outages, and where storage replication
-stops so you do not mistake it for automatic application failover. (For local
-storage fundamentals first, read
+This guide walks from distributed systems principles down into the
+implementation in [RustFS](https://github.com/rustfs/rustfs). We cover where
+bucket replication ends and site replication begins, why versioning is
+mandatory, and how writes cross a WAN without bouncing into infinite loops. From
+there, we trace how concurrent writes converge after a partition, how state
+survives multi-hour outages, and where storage replication stops so you do not
+mistake it for automatic application failover. If you want local cluster
+fundamentals first, start with
 [What Is Object Storage](/knowledge-center/what-is-object-storage/) and
-[Erasure Coding Explained](/knowledge-center/erasure-coding-explained/).)
+[Erasure Coding Explained](/knowledge-center/erasure-coding-explained/).
 
 ## Why erasure coding inside one cluster is not disaster recovery
 
@@ -52,7 +53,7 @@ radius of one correlated fault):
 A common instinct is to stretch one erasure-coded cluster across two cities:
 half the drives in Ashburn, half in Chicago. In practice, WAN physics break that
 design. Every synchronous `PUT` must wait for cross-region write quorum
-(`30 ms` to `80 ms` or more per commit), and a WAN cut strips write quorum from
+(30 ms to 80 ms or more per commit), and a WAN cut strips write quorum from
 one or both halves unless you add an external witness and still live with
 regional packet loss on the hot I/O path.
 
@@ -83,15 +84,15 @@ cluster.
 **active-active peer group** that synchronizes two planes together:
 
 1. **Cluster-level control and identity state.** Bucket creation and deletion
-   propagate across peers along with bucket metadata (`SRBucketMeta` in
-   `crates/madmin/src/site_replication.rs`): policies, versioning, tagging,
-   server-side encryption, CORS, Object Lock configuration, quotas, and
-   lifecycle expiry rules (only expiry rules replicate, and only when
-   `replicate-ilm-expiry` is enabled; tier transitions stay site-local). IAM
-   state (users, groups, policies, policy mappings, and service accounts)
-   replicates alongside it. When an application cuts over
-   from Site A to Site B, it authenticates with the exact same credentials and
-   sees the exact same buckets.
+   propagate across peers alongside `SRBucketMeta` in
+   `crates/madmin/src/site_replication.rs`, which carries bucket policies,
+   versioning, tagging, server-side encryption, CORS, Object Lock
+   configuration, quotas, and lifecycle expiry rules. Lifecycle replication
+   covers expiry rules only when `replicate-ilm-expiry` is enabled, while tier
+   transitions stay local to each site. IAM users, groups, policies, policy
+   mappings, and service accounts synchronize across the same peer channel. When
+   an application cuts over from Site A to Site B, it authenticates with the
+   same credentials and sees the same buckets.
 2. **Data-plane versioned objects.** A reconciler automatically installs and
    maintains peer replication rules across buckets so objects written at any
    peer converge across every peer.
@@ -145,8 +146,8 @@ with Site B:
    - In **asynchronous mode** (default over WAN), Site A returns `200 OK`
      immediately after local quorum commit and enqueues `V_1` for background
      workers. In `crates/replication/src/runtime.rs`, regular workers scale
-     between `50` and `500` (auto default `100`), while objects at or above
-     `MIN_LARGE_OBJ_SIZE` (`128 MiB`) route to a dedicated large-object pool
+     between 50 and 500 (auto default 100), while objects at or above
+     `MIN_LARGE_OBJ_SIZE` (128 MiB) route to a dedicated large-object pool
      (`LARGE_WORKER_COUNT = 10`) so multi-gigabyte uploads do not block queues
      of small objects.
    - In **synchronous mode**, Site A commits locally first (`put.rs`) and awaits
@@ -232,8 +233,8 @@ Two subtleties separate production behavior from a toy loop check:
 ## Active-active conflict resolution during WAN partitions
 
 Break the WAN between Site A and Site B for 20 minutes while both sites stay
-healthy locally. At `10:00:01 UTC`, Client 1 writes `config.json` on Site A,
-committing version `V_A` (marked `FAILED` in `xl.meta`). At `10:00:02 UTC`,
+healthy locally. At 10:00:01 UTC, Client 1 writes `config.json` on Site A,
+committing version `V_A` (marked `FAILED` in `xl.meta`). At 10:00:02 UTC,
 Client 2 writes `config.json` on Site B, committing version `V_B` (marked
 `FAILED` in `xl.meta`). Both clients receive `200 OK` locally.
 
@@ -250,7 +251,7 @@ without cross-WAN consensus, RustFS orders versions using
 (`crates/filemeta/src/filemeta/version.rs`):
 
 1. **`mod_time` descending:** newer nanosecond UTC timestamp wins (`V_B` at
-   `10:00:02Z` beats `V_A` at `10:00:01Z`).
+   10:00:02Z beats `V_A` at 10:00:01Z).
 2. **`version_type` ascending:** on an exact nanosecond tie, a live object beats
    a delete marker so a same-instant race does not silently hide fresh data.
 3. **`signature` descending:** local `xl.meta` tie-breaker (computed within a
@@ -267,15 +268,15 @@ is a theoretical boundary case not guaranteed to pick the same winner via
 `signature` alone. In practice, nanosecond timestamps settle concurrent writes
 cleanly: both sites converge to `V_B` as the current latest version while
 keeping `V_A` preserved in version history (`?versionId=V_A`) for audit or
-rollback. No silent overwrites.
+rollback.
 
 ## Delete propagation: delete markers versus version purges
 
 Versioned object storage separates hiding a key from destroying bytes, and
 replication controls them independently (`crates/replication/src/config.rs`):
 
-- **Standard `DELETE /bucket/key`:** appends a lightweight versioned **Delete
-  Marker** without erasing existing shards. With `delete_marker_replication`
+- **Standard `DELETE /bucket/key`:** appends a lightweight versioned **delete
+  marker** without erasing existing shards. With `delete_marker_replication`
   enabled, the marker replicates to peers so unversioned `GET` returns
   `404 Not Found` everywhere while historical versions stay intact.
 - **Explicit `DELETE /bucket/key?versionId=V`:** permanently purges version `V`.
@@ -313,8 +314,8 @@ recovery paths:
    object's `xl.meta`. Background scanner heal
    (`ReplicationScannerBridge::queue_heal`) scans for pending or failed versions
    and dispatches them as `ReplicationType::Heal` jobs into the dedicated MRF
-   worker pool (`MRF_WORKER_AUTO_DEFAULT = 4`, scaling from `2` to `8` in
-   `crates/replication/src/runtime.rs`).
+   worker pool in `crates/replication/src/runtime.rs`, where
+   `MRF_WORKER_AUTO_DEFAULT = 4` scales between 2 and 8 workers.
 2. **On-disk MRF queue-overflow journal (`config/replication/mrf.bin`).** When
    live worker queues overflow under burst or outage backpressure, or when
    delete-marker purge watch windows exhaust, RustFS persists `MrfReplicateEntry`
@@ -332,34 +333,34 @@ Bucket and IAM edits are mutable and ordered: replaying a stale grant after a
 revocation is a security bug. In `rustfs/src/site_replication/`, RustFS guards
 the control plane with four mechanisms:
 
-- **Distributed state lock (`state_lock.rs`, `state.rs`).** Peer topology, retry
-  queues, and counters persist in `config/site-replication/state.json`
-  (`SITE_REPLICATION_STATE_PATH`), serialized across all nodes of a site via
-  `with_site_replication_state_lock` rather than a process-local mutex.
-- **Monotonic fencing tokens and staleness gates (`state.rs`).** Peer-topology
-  edits (`/peer/edit`) receive a strictly increasing `edit_generation`
-  (`max(wall_clock_nanos, previous + 1)`), sent as `editOrigin` and
-  `editGeneration` and checked against per-origin high-water marks
-  (`applied_edit_generations`) so delayed retries cannot overwrite newer
-  topology changes. Separately, IAM items (`/peer/iam-item`) and bucket metadata
-  updates (`/peer/bucket-meta`) carry source `updatedAt` timestamps enforced by
-  receive-side staleness gates.
-- **Persisted retries and IAM deletion marks (`hooks.rs`, `retry.rs`).** Failed
-  admin broadcasts queue in `retry_queue` (bounded at `256` entries, collapsing
-  repeated IAM or bucket-metadata failures into snapshot resends once a cheap
-  probe sees the peer return). Because a snapshot cannot express that a missing
-  user was deleted, failed IAM deletions persist explicitly in
-  `iam_deletion_replays` and are fenced on receive by `iam_deletion_marks` so
-  delayed grants cannot resurrect revoked credentials.
-- **Preflighted repair state machine (`repair.rs`).** For prolonged drift,
-  operators can dry-run and execute a token-checked repair plan persisted at
-  `config/site-replication/repair-state.json` covering `iam`, `bucket`,
+- **Distributed state lock.** In `state_lock.rs` and `state.rs`, peer topology,
+  retry queues, and counters persist to `config/site-replication/state.json` at
+  `SITE_REPLICATION_STATE_PATH`. Updates serialize across all nodes of a site
+  through `with_site_replication_state_lock` rather than a process-local mutex.
+- **Monotonic fencing tokens and staleness gates.** In `state.rs`, peer-topology
+  edits to `/peer/edit` advance `edit_generation` using
+  `max(wall_clock_nanos, previous + 1)`. Peers transmit `editOrigin` and
+  `editGeneration` on the wire and compare them against per-origin high-water
+  marks in `applied_edit_generations`, preventing delayed retries from
+  overwriting newer topology changes. Separately, IAM updates on
+  `/peer/iam-item` and bucket metadata updates on `/peer/bucket-meta` carry
+  source `updatedAt` timestamps enforced by receive-side staleness gates.
+- **Persisted retries and IAM deletion marks.** In `hooks.rs` and `retry.rs`,
+  failed admin broadcasts append to a bounded 256-entry `retry_queue` that
+  collapses repeated IAM or bucket-metadata failures into full snapshot resends
+  once a lightweight health probe sees the peer return. Because a snapshot
+  cannot show that a missing user was deleted, failed IAM deletions persist
+  explicitly in `iam_deletion_replays` and are fenced on receive by
+  `iam_deletion_marks` so delayed grants never resurrect revoked credentials.
+- **Preflighted repair state machine.** For prolonged drift, `repair.rs` lets
+  operators dry-run and execute a token-checked repair plan persisted at
+  `config/site-replication/repair-state.json` across the `iam`, `bucket`,
   `bucket-metadata`, and `replication` families.
 
 ### Existing-object backfill and resync
 
 Live replication queues cover mutations occurring *after* rules take effect.
-Joining a fresh Site B to a Site A holding `50 TiB` of historical data, or
+Joining a fresh Site B to a Site A holding 50 TiB of historical data, or
 rebuilding a wiped peer, requires **resync / existing-object backfill**
 (`crates/replication/src/resync.rs`). The resync scanner walks existing bucket
 versions and delete markers, enqueues missing copies, and persists per-bucket,
@@ -373,7 +374,7 @@ queues drain to zero.
 Site replication closes the site failure domain, not the laws of distributed
 systems. Account for four real boundaries before enabling it:
 
-- **RPO versus latency physics (CAP and PACELC).** Over a `40 ms` WAN, you
+- **RPO versus latency physics (CAP and PACELC).** Over a 40 ms WAN, you
   cannot get local NVMe latency and `RPO = 0` at the same time. Async mode keeps
   writes fast locally, but any `PENDING` or queued object on Site A at the
   instant Site A is physically destroyed is lost. Sync mode narrows the steady-state

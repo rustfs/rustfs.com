@@ -73,7 +73,7 @@ RDMA verbs split into two models:
 - **Two-sided verbs (`SEND` / `RECV`):** Message passing. The receiver's CPU must pre-post a buffer on its RQ before the sender transmits, and must consume a receive completion on arrival. Both CPUs participate in every message.
 - **One-sided verbs (`RDMA READ` and `RDMA WRITE`):** The initiator specifies the remote `vaddr`, length, and `rkey` directly in the Work Request. On `RDMA WRITE`, the remote RNIC validates `rkey` and DMAs bytes straight into target memory; on `RDMA READ`, the remote RNIC fetches those pages and sends them back.
 
-The decisive property of one-sided verbs is **zero remote CPU involvement during bulk transfer**. The remote host posts no receive buffer, takes no interrupt, and wakes no thread while gigabytes stream into or out of its memory. That property is what makes S3 Over RDMA practical.
+The decisive property of one-sided verbs is **zero remote CPU involvement during bulk transfer**. The remote host posts no receive buffer, takes no interrupt, and wakes no thread while multi-GiB payloads stream into or out of its memory. That property is what makes S3 Over RDMA practical.
 
 ## RDMA fabric transports compared
 
@@ -101,7 +101,7 @@ Object storage dominates unstructured and AI data because the S3 API is an inter
 
 The core idea of **S3 Over RDMA** is to **split the control plane from the data plane**:
 
-- **The control plane stays on S3 HTTPS.** Signed requests still hit `:9000` (default) for `SigV4`, IAM policy checks, bucket/key resolution, byte ranges, versioning, Object Lock, multipart orchestration, and final HTTP status plus `ETag`. Crucially, **bulk object bytes never enter the HTTP body**.
+- **The control plane stays on S3 HTTPS.** Signed requests still hit `:9000` (default) for `SigV4`, IAM policy checks, bucket/key resolution, byte ranges, versioning, Object Lock, multipart orchestration, and final HTTP status plus `ETag`. **Bulk object bytes never enter the HTTP body.**
 - **The data plane uses server-initiated, one-sided RDMA.** A storage server cannot safely expose raw `rkey` handles to internal buffers before authorizing a caller. Instead, the client registers its own host DRAM or GPU VRAM buffer and sends a descriptor in HTTP headers; only after authorization does the server issue one-sided RDMA against that buffer.
 
 ![S3 Over RDMA architecture splitting the S3 HTTPS control plane from server-initiated one-sided RDMA READ and WRITE data paths](/images/knowledge/what-is-rdma-and-s3-over-rdma/s3-over-rdma-control-data-split.svg)
@@ -117,8 +117,8 @@ The core idea of **S3 Over RDMA** is to **split the control plane from the data 
 
 1. The client places object or part bytes in a pre-registered buffer and sends a signed `PUT` or `UploadPart` with an empty HTTP body plus RDMA descriptor headers.
 2. After authorization and policy validation, the server issues a **one-sided `RDMA READ`** to pull bytes directly out of client memory into registered server staging buffers.
-3. The server erasure-codes stripes (1 MiB by default, configurable via `RUSTFS_ERASURE_SHARD_BYTES`), writes checksummed shards across the erasure set, and commits object metadata.
-4. The server replies with the standard S3 `HTTP 200 OK` carrying `ETag`, version ID, and RDMA transfer headers.
+3. The server erasure-codes stripes (1 MiB by default when `RUSTFS_ERASURE_SHARD_BYTES=0`, or `k × shard_bytes` when a custom per-shard size is set), writes checksummed shards across the erasure set, and commits object metadata.
+4. The server replies with the standard S3 `HTTP 200 OK` carrying `ETag` (plus `x-amz-version-id` on versioned `PutObject`) and RDMA transfer headers.
 
 Bucket policies, encryption-at-rest, erasure coding, and bitrot verification work identically across HTTP and S3 Over RDMA; only the last-hop byte transport changes.
 
@@ -126,7 +126,7 @@ Bucket policies, encryption-at-rest, erasure coding, and bitrot verification wor
 
 In RustFS, S3 Over RDMA is an **enterprise-kernel capability**: it is compiled out of community default builds via Linux-only feature flags, and its runtime switches default to `false` until an operator enables a transport.
 
-Everything before the final byte transfer (SigV4 signing, IAM policy checks, range resolution, server-side decryption, decompression, Reed-Solomon erasure coding covered in [Erasure Coding Explained](/knowledge-center/erasure-coding-explained/), and HighwayHash-256 bitrot verification) shares the exact code path as HTTP. On healthy `GET` reads, RustFS also offers an opt-in registered shard arena (`RegisteredArena`), enabled by setting `RUSTFS_CUOBJECT_SHARD_ARENA_BYTES` (defaults to `0`, which keeps the staging copy). When sized, the erasure decoder reads data shards directly into registered memory and scatter-gather `RDMA WRITE` transfers them without an extra host copy.
+SigV4 verification, IAM policy checks, range resolution, server-side decryption, decompression, [Reed-Solomon erasure coding](/knowledge-center/erasure-coding-explained/), and HighwayHash-256 bitrot checks all share the same code path as HTTP. On healthy `GET` reads, RustFS also offers an opt-in registered shard arena (`RegisteredArena`), enabled by setting `RUSTFS_CUOBJECT_SHARD_ARENA_BYTES` (defaults to `0`, which keeps the staging copy). When sized, the erasure decoder reads data shards directly into registered memory and scatter-gather `RDMA WRITE` transfers them without an extra host copy.
 
 ### Two optional last-hop transports behind one pipeline
 
@@ -137,7 +137,7 @@ RustFS supports two Linux-only last-hop transports behind the same control-plane
 | **NIXL / UCX** | `--features nixl` | `RUSTFS_NIXL_ENABLE=true` | `x-rustfs-nixl-agent`, `x-rustfs-nixl-metadata`, `x-rustfs-nixl-buffer` | `MAX_RDMA_OP_BYTES` = 1 GiB (default 16 MiB staging chunk); up to 64 scatter-gather ranges | UCX carries GID/LID/QP info in metadata; works without IPoIB on GPU IB rails and without `rdma_cm` on RoCE |
 | **cuObject** | `--features cuobject` | `RUSTFS_CUOBJECT_ENABLE=true` | `x-amz-rdma-token` | `MAX_RDMA_OP_BYTES` = 1 GiB (default 16 MiB staging chunk); up to 10 scatter-gather ranges | NVIDIA `libcuobjserver` (GPUDirect Storage for Objects; not classic POSIX `cuFile` / `nvidia-fs`) |
 
-Note that `MAX_RDMA_OP_BYTES` (1 GiB) bounds a single staging chunk / RDMA operation, not total object size. RustFS defaults to 16 MiB staging chunks and pipelines larger objects across multiple chunks transparently.
+`MAX_RDMA_OP_BYTES` (1 GiB) caps a single staging chunk and RDMA operation, not total object size. RustFS defaults to 16 MiB staging chunks (`RUSTFS_NIXL_CHUNK_BYTES` / `RUSTFS_CUOBJECT_CHUNK_BYTES`) and pipelines larger objects across multiple chunks.
 
 Two wire details matter when integrating clients:
 
@@ -150,6 +150,7 @@ Both transports return identical reply headers so clients handle completion and 
 GET /training-shards/epoch-04/part-00192.tar HTTP/1.1
 Host: rustfs-node-01.internal:9000
 Authorization: AWS4-HMAC-SHA256 Credential=...
+x-amz-content-sha256: UNSIGNED-PAYLOAD
 x-rustfs-nixl-agent: worker-gpu04-rank0
 x-rustfs-nixl-metadata: <base64-ucx-agent-metadata-or-omitted-when-cached>
 x-rustfs-nixl-buffer: vram:0:0x7f3a40000000:67108864
@@ -161,7 +162,7 @@ x-amz-rdma-reply: 200
 x-amz-rdma-bytes-transferred: 67108864
 ```
 
-The wire specification defines `x-amz-rdma-reply: 501` (`RDMA_REPLY_NOT_IMPLEMENTED`) for declined transfers. In RustFS's S3 handlers, when the transport is compiled out, disabled at runtime, or given a malformed descriptor, the server omits `x-amz-rdma-reply` and serves a `GET` over ordinary HTTP; runtime faults such as staging-pool exhaustion (after the 30 s reserve timeout) or an undersized client buffer return standard S3 errors (`500 InternalError` or `416 InvalidRange`). Clients should verify that `x-amz-rdma-reply` matches the HTTP status (`200` or `206`), treat an absent header or `501` as an RDMA decline, and fall back to standard S3 HTTPS.
+The wire specification defines `x-amz-rdma-reply: 501` (`RDMA_REPLY_NOT_IMPLEMENTED`) for declined transfers. In RustFS's S3 handlers, when the transport is compiled out, disabled at runtime, or given a malformed descriptor, the server omits `x-amz-rdma-reply`: a `GET` streams its payload over ordinary HTTP, while an empty-body `PUT` or `UploadPart` is treated as a 0-byte HTTP upload. Runtime faults after admission, such as staging-pool exhaustion (past the 30 s reserve timeout) or an undersized client buffer, return standard S3 errors (`500 InternalError` or `416 InvalidRange`). Clients must verify both `x-amz-rdma-reply` (`200` or `206`) and `x-amz-rdma-bytes-transferred`, treat an absent header or `501` as an RDMA decline, and retry `PUT`/`UploadPart` with a standard HTTPS body.
 
 ### Three separate RDMA paths inside a cluster
 
@@ -173,7 +174,7 @@ Do not conflate client-facing S3 Over RDMA with internal cluster I/O:
 
 ### Observed laboratory behavior
 
-In a RustFS laboratory campaign on 2026-11-18 and 2026-11-19 (two clients, two servers, six SSDs, EC:3; 100 s RDMA windows vs. 60 s HTTP windows; server builds differed; single lab campaign, not a production SLA), same-concurrency throughput ratios favored S3 Over RDMA by 1.45× to 2.05× over HTTP while roughly halving p99 latency on the measured reads:
+RustFS ran an internal laboratory campaign on 2026-11-18 and 2026-11-19 (Asia/Shanghai) across two clients, two servers, and six SSDs configured with `EC:3`. Note the test conditions: RDMA scans used 100 s windows versus 60 s HTTP windows, server builds differed between rounds, and these figures come from a single lab campaign rather than a production SLA. At matched concurrency, throughput ratios favored S3 Over RDMA by 1.45× to 2.05× over HTTP while roughly halving p99 latency on the measured reads:
 
 - **4 MiB `GET` (concurrency 256):** 7.097 GiB/s at 182.0 ms p99 over RDMA vs. 3.462 GiB/s at 389.4 ms p99 over HTTP (2.05×).
 - **8 MiB `GET` (concurrency 16):** 7.895 GiB/s at 21.8 ms p99 over RDMA vs. 4.038 GiB/s at 42.6 ms p99 over HTTP (1.95×).
@@ -181,7 +182,7 @@ In a RustFS laboratory campaign on 2026-11-18 and 2026-11-19 (two clients, two s
 
 Full peak-throughput charts and test notes live on the [RustFS S3 Over RDMA](/product/rdma/) product page.
 
-## Honest trade-offs: when RDMA helps — and when plain HTTP wins
+## Honest trade-offs: when RDMA helps and when plain HTTP wins
 
 RDMA is not a universal drop-in upgrade. Running it outside its sweet spot adds complexity and operational risk without improving throughput.
 
@@ -193,9 +194,9 @@ Buffer ownership on timeouts and cancellations requires equal care: once a clien
 
 ### Small objects lose to plain HTTPS
 
-For small objects (a few KiB up to tens of KiB, such as JSON manifests or telemetry records), header descriptor negotiation, staging allocation, and RDMA doorbell synchronization cost as much as or more than streaming the bytes directly inside an HTTP body on a warm keep-alive TCP socket. RDMA earns its keep on multi-megabyte and gigabyte transfers: training shards, checkpoints ([Why S3 Over RDMA Is the Future of AI Storage](/knowledge-center/why-s3-over-rdma-is-the-future-of-ai-storage/)), Parquet row groups, and LLM inference KV-cache blocks ([S3 Over RDMA KV Cache for AI Inference](/knowledge-center/s3-over-rdma-kvcache-for-ai-inference/)).
+For small objects (a few KiB up to tens of KiB, such as JSON manifests or telemetry records), header descriptor negotiation, staging allocation, and RDMA doorbell synchronization cost as much as or more than streaming the bytes directly inside an HTTP body on a warm keep-alive TCP socket. RDMA earns its keep on multi-MiB and multi-GiB transfers: [training shards and checkpoints](/knowledge-center/why-s3-over-rdma-is-the-future-of-ai-storage/), Parquet row groups, and [LLM inference KV-cache blocks](/knowledge-center/s3-over-rdma-kvcache-for-ai-inference/).
 
-### Cluster fabric only — never over the public internet
+### Cluster fabric only, never the public internet
 
 RDMA requires low-RTT, controlled fabrics (InfiniBand, tuned RoCEv2, or AWS EFA). It does not cross NAT gateways, CDNs, or high-loss WAN links. External users and cross-region clients still require plain S3 HTTPS.
 

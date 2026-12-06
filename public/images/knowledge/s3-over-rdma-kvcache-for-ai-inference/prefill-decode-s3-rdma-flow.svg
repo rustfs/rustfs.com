@@ -42,7 +42,7 @@
   <g>
     <rect x="40" y="118" width="196" height="64" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1.5"/>
     <text x="54" y="140" class="box-eyebrow">INCOMING REQUEST</text>
-    <text x="54" y="160" class="box-title" style="font-size:13px">Prompt / Agent Turn</text>
+    <text x="54" y="160" class="box-title" style="font-size:13px">Prompt / agent turn</text>
     <text x="54" y="174" class="mono-xs">prefix tokens + model ABI</text>
 
     <path d="M 138 182 L 138 214" fill="none" stroke="#0B0E14" stroke-width="1.5" marker-end="url(#arr-ink)"/>
@@ -50,8 +50,8 @@
     <rect x="40" y="218" width="196" height="214" rx="0" fill="#FFFFFF" stroke="#0B0E14" stroke-width="1.5"/>
     <rect x="40" y="218" width="196" height="5" rx="0" fill="#0B0E14"/>
     <text x="54" y="244" class="box-eyebrow">INFERENCE ROUTER</text>
-    <text x="54" y="268" class="box-title">Prefix-Aware</text>
-    <text x="54" y="287" class="box-title">Scheduler</text>
+    <text x="54" y="268" class="box-title">Prefix-aware</text>
+    <text x="54" y="287" class="box-title">scheduler</text>
 
     <rect x="54" y="305" width="5" height="5" rx="0" fill="#0B0E14"/>
     <text x="66" y="311" class="box-sub">Hash prefix blocks</text>
@@ -67,20 +67,20 @@
   <!-- Routing Connectors: Column 1 -> Column 2 -->
   <!-- Cache Miss / Partial Hit branch (Signal Blue) -->
   <path d="M 236 270 L 266 270 L 266 202 L 296 202" fill="none" stroke="#0062FF" stroke-width="2" marker-end="url(#arr-blue)"/>
-  <rect x="240" y="168" width="54" height="28" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <rect x="239" y="168" width="56" height="28" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
   <text x="267" y="180" class="mono-xs" style="fill:#014FDD; font-size:9px" text-anchor="middle">MISS /</text>
   <text x="267" y="191" class="mono-xs" style="fill:#014FDD; font-size:9px" text-anchor="middle">PARTIAL</text>
 
   <!-- Cache Hit branch (Oxide) -->
   <path d="M 236 364 L 266 364 L 266 430 L 296 430" fill="none" stroke="#FF5E14" stroke-width="2" marker-end="url(#arr-oxide)"/>
-  <rect x="240" y="438" width="54" height="28" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1"/>
-  <text x="267" y="450" class="mono-xs" style="fill:#B33A10; font-size:9px" text-anchor="middle">HIT</text>
-  <text x="267" y="461" class="mono-xs" style="fill:#B33A10; font-size:8.5px" text-anchor="middle">FULL/TINY</text>
+  <rect x="239" y="438" width="56" height="28" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1"/>
+  <text x="267" y="450" class="mono-xs" style="fill:#B33A10; font-size:9px" text-anchor="middle">DIRECT</text>
+  <text x="267" y="461" class="mono-xs" style="fill:#B33A10; font-size:9px" text-anchor="middle">FULL HIT</text>
 
   <!-- COLUMN 2: Prefill Pool & Decode Pool (x=300..576) -->
   <!-- Prefill Pool (top) -->
   <g>
-    <rect x="300" y="118" width="276" height="172" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>
+    <rect x="300" y="118" width="276" height="172" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1.5"/>
     <text x="316" y="142" class="box-eyebrow" style="fill:#014FDD">PREFILL POOL · COMPUTE-BOUND</text>
     <text x="316" y="166" class="box-title">Compute missing or delta KV</text>
 
@@ -99,9 +99,9 @@
 
   <!-- Decode Pool (bottom) -->
   <g>
-    <rect x="300" y="342" width="276" height="176" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
+    <rect x="300" y="342" width="276" height="176" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1.5"/>
     <text x="316" y="366" class="box-eyebrow" style="fill:#B33A10">DECODE POOL · BANDWIDTH-BOUND</text>
-    <text x="316" y="390" class="box-title">Skip prefix prefill · Generate</text>
+    <text x="316" y="390" class="box-title">Skip prefix prefill · generate</text>
 
     <rect x="316" y="404" width="244" height="46" rx="0" fill="#FFFFFF" stroke="#FF5E14" stroke-width="1"/>
     <text x="328" y="423" class="mono-sm" style="fill:#B33A10">Registered GPU HBM / DRAM</text>
@@ -115,7 +115,7 @@
   <!-- COLUMN 3: S3 Over RDMA Transport Lanes (x=632..852) -->
   <!-- Lane 1: Cache Miss async PUT (RDMA READ by server) -->
   <g>
-    <rect x="632" y="160" width="220" height="84" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>
+    <rect x="632" y="158" width="220" height="90" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>
     <text x="646" y="182" class="box-eyebrow" style="fill:#014FDD">ASYNC PERSIST · PUT</text>
     <text x="646" y="205" class="box-title">Server RDMA READ</text>
     <text x="646" y="224" class="box-sub">Pulls KV chunks via NIXL/UCX</text>
@@ -133,8 +133,8 @@
     <text x="646" y="338" class="box-sub">SigV4 · IAM · Key &amp; RDMA desc.</text>
   </g>
   <!-- Control plane orthogonal bidirectional dashed bus connecting both pools & RustFS -->
-  <path d="M 576 255 L 604 255 L 604 374 L 576 374" fill="none" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="4 3"/>
-  <path d="M 608 314 L 628 314" fill="none" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#arr-slate-rev)" marker-end="url(#arr-slate)"/>
+  <path d="M 580 255 L 604 255 L 604 374 L 580 374" fill="none" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#arr-slate-rev)" marker-end="url(#arr-slate)"/>
+  <path d="M 604 314 L 628 314" fill="none" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-slate)"/>
   <path d="M 856 314 L 896 314" fill="none" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#arr-slate-rev)" marker-end="url(#arr-slate)"/>
 
   <!-- Lane 3: Cache Hit direct GET (RDMA WRITE by server) -->
@@ -146,22 +146,24 @@
     <text x="646" y="463" class="mono-xs" style="fill:#B33A10">NIXL desc. or cuObject token</text>
   </g>
   <!-- Arrows for Lane 3 (Data moves RustFS -> Decode Pool, or Prefill on partial hits) -->
-  <path d="M 900 429 L 856 429" fill="none" stroke="#FF5E14" stroke-width="2.5" marker-end="url(#arr-oxide)"/>
+  <path d="M 896 429 L 856 429" fill="none" stroke="#FF5E14" stroke-width="2.5" marker-end="url(#arr-oxide)"/>
   <path d="M 632 429 L 580 429" fill="none" stroke="#FF5E14" stroke-width="2.5" marker-end="url(#arr-oxide)"/>
+  <rect x="615" y="426" width="6" height="6" rx="0" fill="#FF5E14"/>
+  <path d="M 618 429 L 618 321 M 618 307 L 618 214 L 580 214" fill="none" stroke="#FF5E14" stroke-width="1.75" stroke-dasharray="4 3" marker-end="url(#arr-oxide)"/>
 
   <!-- COLUMN 4: RustFS Shared KV Bucket (x=900..1160) -->
   <g>
-    <rect x="900" y="118" width="260" height="400" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="2"/>
+    <rect x="900" y="118" width="260" height="400" rx="0" fill="#F4F6F9" stroke="#0062FF" stroke-width="2"/>
     <rect x="900" y="118" width="260" height="6" rx="0" fill="#0062FF"/>
 
     <text x="918" y="146" class="box-eyebrow" style="fill:#014FDD">RUSTFS TIER-3 STORAGE</text>
-    <text x="918" y="170" class="box-title" style="font-size:16px">Shared S3 KV Bucket</text>
+    <text x="918" y="170" class="box-title" style="font-size:16px">Shared S3 KV bucket</text>
 
     <!-- Key Schema Card -->
     <rect x="918" y="186" width="224" height="72" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
     <text x="930" y="205" class="box-eyebrow">CONTENT-ADDRESSED KEY</text>
     <text x="930" y="226" class="mono-sm">{model_abi}/{tenant}/</text>
-    <text x="930" y="245" class="mono-sm" style="fill:#014FDD">blk_{idx}_{prefix_hash}</text>
+    <text x="930" y="245" class="mono-sm" style="fill:#014FDD">blk_{idx}_{sha256}.kv</text>
 
     <!-- Immutable KV Objects -->
     <rect x="918" y="272" width="224" height="34" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>

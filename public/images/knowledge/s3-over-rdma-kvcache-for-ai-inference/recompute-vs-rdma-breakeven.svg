@@ -26,7 +26,7 @@
   <!-- Plot Area: x=110..870 (w=760), y=136..486 (h=350), X-axis 0..32K linear -->
   <!-- Shaded Recompute-Locally zone: L=0..3.6K -> x=110..196 -->
   <rect x="110" y="136" width="86" height="350" rx="0" fill="#F4F6F9"/>
-  <line x1="196" y1="136" x2="196" y2="486" stroke="#FF5E14" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="196" y1="136" x2="196" y2="455" stroke="#9AA0AC" stroke-width="1.5" stroke-dasharray="5 4"/>
 
   <!-- Horizontal gridlines (zero-based 0..4x relative latency) -->
   <line x1="110" y1="398.5" x2="870" y2="398.5" stroke="#EAEDF2" stroke-width="1"/>
@@ -76,7 +76,7 @@
 
   <!-- Intersection Markers (filled squares, NO circles) -->
   <!-- RDMA Break-Even marker at (196, 462.5) ~3.6K tokens -->
-  <rect x="191" y="457.5" width="10" height="10" rx="0" fill="#FF5E14" stroke="#FFFFFF" stroke-width="1.5"/>
+  <rect x="191" y="457.5" width="10" height="10" rx="0" fill="#FF5E14" stroke="#FFFFFF" stroke-width="2"/>
 
   <!-- HTTP Median Crossover marker at (490, 352.7) 16K tokens -->
   <rect x="485" y="347.7" width="10" height="10" rx="0" fill="#5A616D" stroke="#FFFFFF" stroke-width="1.5"/>
@@ -92,7 +92,7 @@
   <text x="232" y="171" class="card-eyebrow" style="fill:#B33A10">RDMA BREAK-EVEN (~2K–4K)</text>
   <text x="232" y="191" class="card-bold">T_fetch &lt; T_prefill_recompute</text>
   <text x="232" y="209" class="card-text">RDMA beats prefill well below 8K</text>
-  <path d="M 218 186 L 196 186" fill="none" stroke="#FF5E14" stroke-width="1.5"/>
+  <path d="M 218 186 L 198 186" fill="none" stroke="#FF5E14" stroke-width="1.5"/>
 
   <!-- HTTP Median Crossover callout in open gap below crossover -->
   <rect x="498" y="374" width="166" height="28" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
@@ -100,11 +100,11 @@
   <path d="M 490 359 L 490 388 L 498 388" fill="none" stroke="#5A616D" stroke-width="1"/>
 
   <!-- Curve Direct Labels (all well clear of right plot edge x=870) -->
-  <text x="526" y="162" class="curve-lbl" fill="#0B0E14">GPU PREFILL RECOMPUTE</text>
-  <text x="526" y="178" class="card-eyebrow">SUPERLINEAR O(L) + O(L²)</text>
+  <text x="616" y="162" class="curve-lbl" fill="#0B0E14">GPU PREFILL RECOMPUTE</text>
+  <text x="616" y="178" class="card-eyebrow">SUPERLINEAR O(L) + O(L²)</text>
 
-  <text x="668" y="330" class="curve-lbl" fill="#5A616D">S3 OVER HTTP/TCP</text>
-  <text x="668" y="345" class="card-eyebrow">SHADED: P99 TAIL JITTER</text>
+  <text x="680" y="338" class="curve-lbl" fill="#5A616D">S3 OVER HTTP/TCP</text>
+  <text x="680" y="353" class="card-eyebrow">SHADED: P99 TAIL JITTER</text>
 
   <text x="656" y="440" class="curve-lbl" fill="#014FDD">S3 OVER RDMA FETCH</text>
   <text x="656" y="455" class="card-eyebrow" style="fill:#014FDD">LOW FLOOR · LINEAR TRANSFER</text>

@@ -49,7 +49,7 @@
     <text x="478" y="164" class="col-val">80–192 GiB</text>
     <text x="478" y="185" class="col-sub">per GPU</text>
 
-    <text x="628" y="164" class="col-val">ns – µs</text>
+    <text x="628" y="164" class="col-val">ns–µs</text>
     <text x="628" y="185" class="col-sub">GPU-local (volatile)</text>
   </g>
 
@@ -85,13 +85,13 @@
     <text x="478" y="380" class="col-val">10–60 TiB</text>
     <text x="478" y="401" class="col-sub">per node</text>
 
-    <text x="628" y="380" class="col-val">Sub-ms</text>
+    <text x="628" y="380" class="col-val">sub-ms</text>
     <text x="628" y="401" class="col-sub">Node-local (ephemeral)</text>
   </g>
 
   <!-- TIER 3: Shared S3 Over RDMA Pool (RustFS) -->
   <g>
-    <rect x="40" y="446" width="736" height="114" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="2"/>
+    <rect x="40" y="446" width="736" height="114" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="2"/>
     <rect x="40" y="446" width="8" height="114" rx="0" fill="#0062FF"/>
     <line x1="464" y1="458" x2="464" y2="548" stroke="#C4C9D2" stroke-width="1"/>
     <line x1="614" y1="458" x2="614" y2="548" stroke="#C4C9D2" stroke-width="1"/>

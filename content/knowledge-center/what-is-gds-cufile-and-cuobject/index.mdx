@@ -18,7 +18,7 @@ image: /images/knowledge/what-is-gds-cufile-and-cuobject/cover.png
 
 Modern GPU servers run out of host memory bandwidth long before they run out of
 flash or network links. Put eight H100 or B200 GPUs in a chassis with eight
-`400 Gbps` network cards and PCIe Gen5 NVMe drives, then stream checkpoints or
+400 Gbps network cards and PCIe Gen5 NVMe drives, then stream checkpoints or
 terabyte-scale training datasets through standard POSIX reads and `cudaMemcpy`.
 Every byte enters host DRAM, crosses PCIe a second time on its way to GPU
 memory, and burns CPU cores copying payloads the CPU never inspects.
@@ -34,15 +34,15 @@ Two software stacks implement it for different storage models:
   control planes with server-initiated one-sided RDMA, with no POSIX mount and
   no `nvidia-fs.ko` kernel hook.
 
-This guide covers the PCIe bottleneck GDS removes, the engineering history from
-2011 P2P DMA to `cuObject` and NIXL, where GDS breaks down, and why multi-cloud
-and object-centric GPU deployments predominantly deliver GDS through **BYOC
-(Bring Your Own Cloud) Software-Defined Storage (SDS)** outside single-cloud
-managed parallel filesystems such as AWS FSx for Lustre.
+This guide covers the PCIe bottleneck GDS removes, the evolution from 2011 P2P
+DMA to `cuObject` and NIXL, the failure modes where GDS hurts rather than helps,
+and why cloud GPU teams usually run **BYOC (Bring Your Own Cloud)
+Software-Defined Storage (SDS)** inside their own VPCs when they need GDS beyond
+single-provider managed Lustre tiers.
 
 ## The physical bottleneck: bounce buffers and double PCIe traversal
 
-Trace a `64 MiB` weight shard moving from an NVMe drive, or a remote storage
+Trace a 64 MiB weight shard moving from an NVMe drive, or a remote storage
 node over a NIC, into GPU HBM on an ordinary Linux host:
 
 1. **PCIe pass 1 (device to host DRAM).** The NVMe controller or NIC DMAs bytes
@@ -55,9 +55,9 @@ node over a NIC, into GPU HBM on an ordinary Linux host:
    `cudaMemcpyAsync` pulls those same bytes back out of host DRAM, across the
    root complex, and over PCIe a second time into GPU HBM.
 
-On an eight-GPU node, every `100 GiB/s` of storage ingestion consumes
-`200 GiB/s` of PCIe root-complex traversal and at least `200 GiB/s` of host
-DRAM read and write traffic (and up to `400 GiB/s` under buffered reads) before
+On an eight-GPU node, every 100 GiB/s of storage ingestion consumes
+200 GiB/s of PCIe root-complex traversal and at least 200 GiB/s of host
+DRAM read and write traffic (and up to 400 GiB/s under buffered reads) before
 the CPU executes any Python worker logic, decoding, or tokenization. Memory
 channels saturate, copy routines pin cores, and checkpoint writes stall GPUs.
 
@@ -110,7 +110,7 @@ data transfers:
   disaggregated inference and KV-cache transfers).
 
 For the underlying RDMA verbs and queue-pair mechanics behind that shift, see
-[What Is RDMA and S3 Over RDMA?](/knowledge-center/what-is-rdma-and-s3-over-rdma/)
+[What Are RDMA and S3 Over RDMA?](/knowledge-center/what-is-rdma-and-s3-over-rdma/)
 and
 [S3 Over RDMA KV Cache for AI Inference](/knowledge-center/s3-over-rdma-kvcache-for-ai-inference/).
 
@@ -133,9 +133,9 @@ substituting physical GPU BAR1 pages for host RAM pages. On local NVMe or a
 certified parallel filesystem, the bytes bypass the OS page cache entirely.
 
 The trade-off sits at the OS boundary: every GPU node requires a POSIX mount,
-strict `4 KiB` `O_DIRECT` alignment, and a synchronized version matrix across
+strict 4 KiB `O_DIRECT` alignment, and a synchronized version matrix across
 the Linux kernel, CUDA driver, OFED/DOCA, and the parallel filesystem kernel
-client. (CUDA 12.8+ added a `nvidia-fs`-free path for local NVMe using standard
+client. (CUDA 12.8+ added an `nvidia-fs`-free path for local NVMe using standard
 kernel mechanisms, but shared remote parallel filesystems still depend on
 kernel-level filesystem client integration.)
 
@@ -175,7 +175,7 @@ writing straight to GPU HBM.
 | **Control plane** | Implementation-defined | Linux VFS + POSIX syscalls (`O_DIRECT`) | Standard signed S3 HTTPS (SigV4, IAM, headers) |
 | **Data plane** | Direct NVMe/RNIC-to-GPU DMA | Kernel-coordinated NVMe DMA or parallel-FS RDMA | Server-initiated one-sided RDMA (`libcuobjserver` / DC transport) |
 | **Client kernel hooks** | P2P DMA / GPUDirect RDMA | `nvidia-fs.ko` + parallel FS client (local NVMe relaxed in CUDA 12.8+) | No `nvidia-fs.ko`, no POSIX mount; needs RNIC RDMA + `nvidia-peermem`/`dma-buf` for HBM |
-| **Alignment & cache** | Bypasses host page cache on direct path | `4 KiB` `O_DIRECT` alignment; no Linux page cache | Object/range transfers into registered buffers; no HTTP body copy |
+| **Alignment & cache** | Bypasses host page cache on direct path | 4 KiB `O_DIRECT` alignment; no Linux page cache | Object/range transfers into registered buffers; no HTTP body copy |
 | **Storage targets** | Local NVMe, parallel FS, RDMA object stores | Local NVMe (`ext4`/`XFS`), Lustre, IBM Storage Scale, WekaFS, VAST, DDN, BeeGFS | S3 Over RDMA object storage (e.g., RustFS enterprise kernel) |
 
 ## How RustFS implements the cuObject and NIXL paths
@@ -210,13 +210,7 @@ RustFS keeps four planes distinct across the cluster:
    shards on disk; `GET` rebuilds the object from shards before transferring it
    to the client buffer.
 
-In a RustFS laboratory campaign on 2026-11-18 and 2026-11-19 (two clients, two
-servers, six SSDs, `EC:3`, using 100-second RDMA scan windows, 60-second HTTP
-scan windows, and differing server builds), matched-concurrency S3 Over RDMA
-throughput measured `1.45x` to `2.05x` HTTP across the five measured pairs
-(`4 MiB` and `8 MiB` `PUT`/`GET`, plus `64 MiB` `PUT`; `16 MiB` and `64 MiB`
-`GET` had no HTTP baseline), including `7.895 GiB/s` versus `4.038 GiB/s` for
-`8 MiB` `GET` at concurrency 16 (p99 `21.8 ms` vs `42.6 ms`). Those figures
+In a RustFS laboratory campaign on 2026-11-18 and 2026-11-19 (two clients, two servers, six SSDs, `EC:3`, using 100-second RDMA scan windows, 60-second HTTP scan windows, and differing server builds), matched-concurrency S3 Over RDMA throughput measured 1.45x to 2.05x HTTP across the five pairs measured on both transports (4 MiB and 8 MiB `PUT`/`GET`, plus 64 MiB `PUT`; HTTP was not measured for 16 MiB `PUT`/`GET`, 64 MiB `GET`, or 128–256 MiB `PUT`/`GET`), including 7.895 GiB/s versus 4.038 GiB/s for 8 MiB `GET` at concurrency 16 (p99 21.8 ms vs 42.6 ms). Those figures
 compare the S3 Over RDMA transport path against HTTP in one bounded laboratory
 campaign; they are not a GPU-HBM GDS benchmark and not a production SLA. Full
 tables and caveats are published on the [RustFS S3 Over RDMA](/product/rdma/)
@@ -252,7 +246,7 @@ constraints:
   resources. Clients must pre-allocate and pool registered buffers; registering
   per object makes GDS slower than buffered I/O.
 - **Small and hot-reused reads favor the OS page cache.** Below roughly
-  `64 KiB`, especially on random `4 KiB` metadata or index reads, DMA setup cost
+  64 KiB, especially on random 4 KiB metadata or index reads, DMA setup cost
   outweighs the saved copy, and bypassing Linux page cache forfeits free RAM
   caching on repeatedly read files. Keep tiny objects and manifests on standard
   buffered I/O or plain HTTPS.
@@ -271,7 +265,7 @@ constraints:
   GDS-aware library or connector (`libcufile`/`kvikIO`/DALI for POSIX, or
   `libcuobjclient`/NIXL/S3-over-RDMA clients for objects).
 
-If a workload fits in host RAM, reads mostly `< 64 KiB` objects, or runs on
+If a workload fits in host RAM, reads mostly under 64 KiB objects, or runs on
 cloud VMs whose virtualized PCIe topology forces compatibility mode, skip GDS
 and tune standard S3 HTTPS connection pooling instead.
 
@@ -284,29 +278,30 @@ workloads.**
 
 Here is how GDS and GPU-direct networking operate across cloud providers today:
 
-- **Amazon Web Services (AWS).** `EC2 P5`, `P5e`, and `P5en` instances expose
+- **Amazon Web Services (AWS).** EC2 P5, P5e, and P5en instances expose
   Elastic Fabric Adapter (EFA) with GPUDirect RDMA and support GDS with local
   instance NVMe and Amazon FSx for Lustre (Persistent-2 with GDS-configured
   setups), alongside third-party SDS inside the VPC. Note the transport
   boundary: EFA uses Scalable Reliable Datagram (SRD) over `libfabric`, which
-  applies to EFA-native SDS (such as FSx for Lustre, WEKA, or `NIXL`/`libfabric`
+  applies to EFA-native SDS (such as FSx for Lustre, WEKA, or NIXL/`libfabric`
   paths), whereas NVIDIA `cuObject` requires ConnectX-5+ InfiniBand or RoCEv2
   Dynamic Connection (DC) transport. Standard Amazon S3 stays behind
   multi-tenant HTTPS front ends without direct RDMA or `cuObject` access.
-- **Microsoft Azure.** `ND H100 v5` and newer ND-series VMs dedicate `400 Gbps`
+- **Microsoft Azure.** ND H100 v5 and newer ND-series VMs dedicate 400 Gbps
   NVIDIA Quantum-2 InfiniBand ports per GPU with native GPUDirect RDMA. Teams
   run GDS against local NVMe or self-hosted and partner IB-attached SDS (such as
   DDN EXAScaler/Lustre, WEKA, or VAST Data). By contrast, Azure Managed Lustre
   connects over VNet TCP and Accelerated Networking without native InfiniBand
   GDS, and Azure Blob Storage remains HTTP/HTTPS.
-- **Google Cloud (GCP).** `A3 High` and `A3 Mega` use Google's offloaded TCP
+- **Google Cloud (GCP).** A3 High and A3 Mega use Google's offloaded TCP
   stacks (`GPUDirect-TCPX` / `GPUDirect-TCPXO`) across multiple `gVNIC`
-  interfaces for inter-GPU collectives, while `A3 Ultra` and `A4` transition to
-  hardware GPUDirect RDMA over RoCEv2 (ConnectX-7 / MRDMA). Because `A3 Ultra`
-  and `A4` MRDMA RoCEv2 VPCs are restricted to MRDMA-capable shapes while
-  standard storage instances communicate over `gVNIC`, storage-to-GPU pipelines
-  beyond local NVMe rely on partner SDS deployments built for GCP's network
-  tiers (WEKA, DDN, VAST) rather than RDMA straight to Cloud Storage.
+  interfaces for inter-GPU collectives, while A3 Ultra and A4 transition to
+  hardware GPUDirect RDMA over RoCEv2 (ConnectX-7 / MRDMA). Because MRDMA RoCEv2
+  VPCs on A3 Ultra and A4 are restricted to MRDMA-capable shapes while standard
+  storage traffic connects over `gVNIC`, high-throughput pipelines beyond local
+  NVMe rely on Google Cloud Managed Lustre (DDN EXAScaler-based over `gVNIC`) or
+  partner SDS deployments built for GCP's network tiers (WEKA, DDN, VAST) rather
+  than RDMA straight to Cloud Storage.
 - **Oracle Cloud Infrastructure (OCI).** Bare-metal GPU Superclusters
   (`BM.GPU.H100.8` and newer shapes) expose unvirtualized local NVMe and RoCEv2
   fabrics directly to the host OS, enabling early, direct GDS integration with
@@ -319,14 +314,15 @@ Here is how GDS and GPU-direct networking operate across cloud providers today:
 
 ### Why BYOC software-defined storage dominates multi-cloud GDS
 
-Outside single-cloud managed parallel filesystems such as AWS FSx for Lustre,
-multi-cloud and object-centric GPU deployments predominantly deliver GDS in a
-**BYOC (Bring Your Own Cloud) SDS** model. Organizations deploy
-Software-Defined Storage — either commercial parallel filesystems (WEKA, VAST,
-DDN EXAScaler, IBM Storage Scale) or self-hosted S3-over-RDMA object stores such
-as RustFS — on storage instances inside their own VPC or VNet. Critically,
-those storage instances must attach to the same RDMA or EFA fabric as the GPU
-compute nodes; Ethernet-only storage VMs push traffic back onto TCP/IP.
+Unless a team commits to a single provider's managed parallel filesystem (such
+as AWS FSx for Lustre or Google Cloud Managed Lustre), production cloud GDS
+almost always runs as **BYOC (Bring Your Own Cloud) SDS**. In this model,
+operators deploy Software-Defined Storage, either a commercial parallel
+filesystem (WEKA, VAST, DDN EXAScaler, IBM Storage Scale) or a self-hosted
+S3-over-RDMA object store such as RustFS, on storage instances inside their own
+VPC or VNet. Critically, those storage instances must attach to the same RDMA or
+EFA fabric as the GPU compute nodes; Ethernet-only storage VMs push traffic back
+onto TCP/IP.
 
 BYOC is equally a procurement and FinOps pattern. Customers license SDS
 software directly or through cloud marketplaces (often drawing down existing
@@ -346,7 +342,7 @@ Three architectural factors drive this model:
    multi-tenant storage nodes would break the isolation boundaries those
    services require.
 2. **Managed parallel filesystems carry regional gaps, lock-in, and steep
-   `$/TiB` costs.** Managed Lustre and proprietary cloud file tiers are uneven
+   $/TiB costs.** Managed Lustre and proprietary cloud file tiers are uneven
    across GPU regions, require provisioning expensive throughput capacity even
    when clusters sit idle, and tie pipelines to one vendor's tooling. BYOC SDS
    inside your own VPC preserves one portable storage plane across AWS, Azure,
@@ -373,19 +369,18 @@ size:
 - **Choose `cuFile`** when you already operate local NVMe scratch or a
   certified POSIX parallel filesystem (Lustre, IBM Storage Scale, WEKA, VAST,
   DDN) with kernel-lifecycle ownership for `nvidia-fs.ko`, and your jobs stream
-  large, `4 KiB`-aligned `O_DIRECT` reads or writes.
-- **Choose `cuObject` or `NIXL`** when datasets, checkpoints, or KV caches live
+  large, 4 KiB-aligned `O_DIRECT` reads or writes.
+- **Choose `cuObject` or NIXL** when datasets, checkpoints, or KV caches live
   in S3 object storage, you run an RDMA or EFA fabric (ConnectX-5+ IB/RoCEv2 DC
   for `cuObject`; UCX/`libfabric` backends for NIXL), and you want direct GPU
   or zero-copy S3 transfers without POSIX mounts or `nvidia-fs.ko`.
 - **Skip GDS** when your working set fits in host RAM, objects are mostly
-  `< 64 KiB` or reused heavily through the OS page cache, or virtualized cloud
+  under 64 KiB or reused heavily through the OS page cache, or virtualized cloud
   PCIe topology forces compatibility-mode bounce buffers anyway.
 
-To inspect RustFS's separation of signed S3 HTTPS control traffic, optional
-`cuObject` and `NIXL/UCX` last-hop transports, and bounded lab data, see
-[RustFS S3 Over RDMA](/product/rdma/). Continue deeper into the stack with
-[What Is RDMA and S3 Over RDMA?](/knowledge-center/what-is-rdma-and-s3-over-rdma/),
+See [RustFS S3 Over RDMA](/product/rdma/) for the control/data-plane layout and
+bounded lab data, or continue with
+[What Are RDMA and S3 Over RDMA?](/knowledge-center/what-is-rdma-and-s3-over-rdma/),
 [Why S3 Over RDMA Is the Future of AI Storage](/knowledge-center/why-s3-over-rdma-is-the-future-of-ai-storage/),
 and
 [S3 Over RDMA KV Cache for AI Inference](/knowledge-center/s3-over-rdma-kvcache-for-ai-inference/).

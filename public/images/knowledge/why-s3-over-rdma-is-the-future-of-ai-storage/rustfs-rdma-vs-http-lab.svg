@@ -10,20 +10,20 @@
   </defs>
 
   <!-- Canvas background & outer hairline frame -->
-  <rect x="0" y="0" width="1200" height="640" fill="#FFFFFF"/>
-  <rect x="0.5" y="0.5" width="1199" height="639" fill="none" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="0" y="0" width="1200" height="640" rx="0" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="639" rx="0" fill="none" stroke="#DCE0E6" stroke-width="1"/>
 
   <!-- Header -->
   <text x="40" y="34" class="mono" font-size="11" font-weight="600" letter-spacing="1" fill="#5A616D">LABORATORY CAMPAIGN · MATCHED CONCURRENCY (2026-11-18 TO 2026-11-19)</text>
 
   <!-- Legend (aligned cleanly on eyebrow row with >110px horizontal clearance) -->
-  <rect x="708" y="24" width="11" height="11" fill="#0062FF"/>
+  <rect x="708" y="24" width="11" height="11" rx="0" fill="#0062FF"/>
   <text x="726" y="33" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#014FDD">S3 OVER RDMA (GiB/s)</text>
 
-  <rect x="900" y="24" width="11" height="11" fill="#9AA0AC"/>
+  <rect x="900" y="24" width="11" height="11" rx="0" fill="#9AA0AC"/>
   <text x="918" y="33" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D">HTTP (GiB/s)</text>
 
-  <rect x="1034" y="24" width="11" height="11" fill="#FF5E14"/>
+  <rect x="1034" y="24" width="11" height="11" rx="0" fill="#FF5E14"/>
   <text x="1052" y="33" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#B33A10">HIGHEST RATIO</text>
 
   <text x="40" y="61" class="sans" font-size="22" font-weight="700" fill="#0B0E14">S3 Over RDMA vs. HTTP: throughput &amp; P99 latency</text>
@@ -64,21 +64,21 @@
   <!-- GROUP 1: 4 MiB PUT (concurrency 64) · cx = 216                        -->
   <!-- RDMA: 1.190 GiB/s -> h=33.3, y=394.7 | HTTP: 0.823 GiB/s -> h=23.0, y=405.0 -->
   <!-- ===================================================================== -->
-  <rect x="160" y="102" width="112" height="26" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <rect x="160" y="102" width="112" height="26" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
   <text x="216" y="119" class="mono" font-size="11" font-weight="700" letter-spacing="0.6" fill="#014FDD" text-anchor="middle">1.45x RATIO</text>
 
-  <rect x="156" y="394.7" width="56" height="33.3" fill="#0062FF"/>
-  <rect x="160" y="375" width="48" height="16" fill="#FFFFFF"/>
+  <rect x="156" y="394.7" width="56" height="33.3" rx="0" fill="#0062FF"/>
+  <rect x="160" y="375" width="48" height="16" rx="0" fill="#FFFFFF"/>
   <text x="184" y="387" class="mono" font-size="11.5" font-weight="700" fill="#014FDD" text-anchor="middle">1.190</text>
 
-  <rect x="220" y="405.0" width="56" height="23.0" fill="#9AA0AC"/>
-  <rect x="224" y="385" width="48" height="16" fill="#FFFFFF"/>
+  <rect x="220" y="405.0" width="56" height="23.0" rx="0" fill="#9AA0AC"/>
+  <rect x="224" y="385" width="48" height="16" rx="0" fill="#FFFFFF"/>
   <text x="248" y="397" class="mono" font-size="11.5" font-weight="600" fill="#5A616D" text-anchor="middle">0.823</text>
 
   <text x="216" y="451" class="sans" font-size="13.5" font-weight="700" fill="#0B0E14" text-anchor="middle">4 MiB PUT</text>
   <text x="216" y="468" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D" text-anchor="middle">CONCURRENCY 64</text>
 
-  <rect x="128" y="478" width="176" height="58" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="128" y="478" width="176" height="58" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
   <text x="216" y="495" class="mono" font-size="10" font-weight="700" fill="#014FDD" text-anchor="middle">RDMA P99: 290.1 ms</text>
   <text x="216" y="511" class="mono" font-size="10" font-weight="600" fill="#5A616D" text-anchor="middle">HTTP P99: 438.2 ms</text>
   <text x="216" y="528" class="mono" font-size="9.5" font-weight="700" fill="#0B0E14" text-anchor="middle">-33.8% LOWER P99</text>
@@ -87,21 +87,21 @@
   <!-- GROUP 2: 4 MiB GET (concurrency 256) · cx = 423 · OXIDE FOCAL 2.05x   -->
   <!-- RDMA: 7.097 GiB/s -> h=198.7, y=229.3 | HTTP: 3.462 GiB/s -> h=96.9, y=331.1 -->
   <!-- ===================================================================== -->
-  <rect x="363" y="102" width="120" height="26" fill="#FF5E14"/>
-  <text x="423" y="119" class="mono" font-size="11" font-weight="700" letter-spacing="0.6" fill="#FFFFFF" text-anchor="middle">2.05x RATIO</text>
+  <rect x="363" y="102" width="120" height="26" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
+  <text x="423" y="119" class="mono" font-size="11" font-weight="700" letter-spacing="0.6" fill="#B33A10" text-anchor="middle">2.05x RATIO</text>
 
-  <rect x="363" y="229.3" width="56" height="198.7" fill="#0062FF"/>
-  <rect x="367" y="209" width="48" height="16" fill="#FFFFFF"/>
+  <rect x="363" y="229.3" width="56" height="198.7" rx="0" fill="#0062FF"/>
+  <rect x="367" y="209" width="48" height="16" rx="0" fill="#FFFFFF"/>
   <text x="391" y="221" class="mono" font-size="11.5" font-weight="700" fill="#014FDD" text-anchor="middle">7.097</text>
 
-  <rect x="427" y="331.1" width="56" height="96.9" fill="#9AA0AC"/>
-  <rect x="431" y="311" width="48" height="16" fill="#FFFFFF"/>
+  <rect x="427" y="331.1" width="56" height="96.9" rx="0" fill="#9AA0AC"/>
+  <rect x="431" y="311" width="48" height="16" rx="0" fill="#FFFFFF"/>
   <text x="455" y="323" class="mono" font-size="11.5" font-weight="600" fill="#5A616D" text-anchor="middle">3.462</text>
 
   <text x="423" y="451" class="sans" font-size="13.5" font-weight="700" fill="#0B0E14" text-anchor="middle">4 MiB GET</text>
   <text x="423" y="468" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D" text-anchor="middle">CONCURRENCY 256</text>
 
-  <rect x="335" y="478" width="176" height="58" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1"/>
+  <rect x="335" y="478" width="176" height="58" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1"/>
   <text x="423" y="495" class="mono" font-size="10" font-weight="700" fill="#014FDD" text-anchor="middle">RDMA P99: 182.0 ms</text>
   <text x="423" y="511" class="mono" font-size="10" font-weight="600" fill="#5A616D" text-anchor="middle">HTTP P99: 389.4 ms</text>
   <text x="423" y="528" class="mono" font-size="9.5" font-weight="700" fill="#B33A10" text-anchor="middle">-53.3% LOWER P99</text>
@@ -110,21 +110,21 @@
   <!-- GROUP 3: 8 MiB PUT (concurrency 64) · cx = 630                        -->
   <!-- RDMA: 1.811 GiB/s -> h=50.7, y=377.3 | HTTP: 1.066 GiB/s -> h=29.8, y=398.2 -->
   <!-- ===================================================================== -->
-  <rect x="574" y="102" width="112" height="26" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <rect x="574" y="102" width="112" height="26" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
   <text x="630" y="119" class="mono" font-size="11" font-weight="700" letter-spacing="0.6" fill="#014FDD" text-anchor="middle">1.70x RATIO</text>
 
-  <rect x="570" y="377.3" width="56" height="50.7" fill="#0062FF"/>
-  <rect x="574" y="357" width="48" height="16" fill="#FFFFFF"/>
+  <rect x="570" y="377.3" width="56" height="50.7" rx="0" fill="#0062FF"/>
+  <rect x="574" y="357" width="48" height="16" rx="0" fill="#FFFFFF"/>
   <text x="598" y="369" class="mono" font-size="11.5" font-weight="700" fill="#014FDD" text-anchor="middle">1.811</text>
 
-  <rect x="634" y="398.2" width="56" height="29.8" fill="#9AA0AC"/>
-  <rect x="638" y="378" width="48" height="16" fill="#FFFFFF"/>
+  <rect x="634" y="398.2" width="56" height="29.8" rx="0" fill="#9AA0AC"/>
+  <rect x="638" y="378" width="48" height="16" rx="0" fill="#FFFFFF"/>
   <text x="662" y="390" class="mono" font-size="11.5" font-weight="600" fill="#5A616D" text-anchor="middle">1.066</text>
 
   <text x="630" y="451" class="sans" font-size="13.5" font-weight="700" fill="#0B0E14" text-anchor="middle">8 MiB PUT</text>
   <text x="630" y="468" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D" text-anchor="middle">CONCURRENCY 64</text>
 
-  <rect x="542" y="478" width="176" height="58" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="542" y="478" width="176" height="58" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
   <text x="630" y="495" class="mono" font-size="10" font-weight="700" fill="#014FDD" text-anchor="middle">RDMA P99: 386.9 ms</text>
   <text x="630" y="511" class="mono" font-size="10" font-weight="600" fill="#5A616D" text-anchor="middle">HTTP P99: 716.8 ms</text>
   <text x="630" y="528" class="mono" font-size="9.5" font-weight="700" fill="#0B0E14" text-anchor="middle">-46.0% LOWER P99</text>
@@ -133,21 +133,21 @@
   <!-- GROUP 4: 8 MiB GET (concurrency 16) · cx = 837                        -->
   <!-- RDMA: 7.895 GiB/s -> h=221.1, y=206.9 | HTTP: 4.038 GiB/s -> h=113.1, y=314.9 -->
   <!-- ===================================================================== -->
-  <rect x="781" y="102" width="112" height="26" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <rect x="781" y="102" width="112" height="26" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
   <text x="837" y="119" class="mono" font-size="11" font-weight="700" letter-spacing="0.6" fill="#014FDD" text-anchor="middle">1.95x RATIO</text>
 
-  <rect x="777" y="206.9" width="56" height="221.1" fill="#0062FF"/>
-  <rect x="781" y="187" width="48" height="16" fill="#FFFFFF"/>
+  <rect x="777" y="206.9" width="56" height="221.1" rx="0" fill="#0062FF"/>
+  <rect x="781" y="187" width="48" height="16" rx="0" fill="#FFFFFF"/>
   <text x="805" y="199" class="mono" font-size="11.5" font-weight="700" fill="#014FDD" text-anchor="middle">7.895</text>
 
-  <rect x="841" y="314.9" width="56" height="113.1" fill="#9AA0AC"/>
-  <rect x="845" y="295" width="48" height="16" fill="#FFFFFF"/>
+  <rect x="841" y="314.9" width="56" height="113.1" rx="0" fill="#9AA0AC"/>
+  <rect x="845" y="295" width="48" height="16" rx="0" fill="#FFFFFF"/>
   <text x="869" y="307" class="mono" font-size="11.5" font-weight="600" fill="#5A616D" text-anchor="middle">4.038</text>
 
   <text x="837" y="451" class="sans" font-size="13.5" font-weight="700" fill="#0B0E14" text-anchor="middle">8 MiB GET</text>
   <text x="837" y="468" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D" text-anchor="middle">CONCURRENCY 16</text>
 
-  <rect x="749" y="478" width="176" height="58" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="749" y="478" width="176" height="58" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
   <text x="837" y="495" class="mono" font-size="10" font-weight="700" fill="#014FDD" text-anchor="middle">RDMA P99: 21.8 ms</text>
   <text x="837" y="511" class="mono" font-size="10" font-weight="600" fill="#5A616D" text-anchor="middle">HTTP P99: 42.6 ms</text>
   <text x="837" y="528" class="mono" font-size="9.5" font-weight="700" fill="#0B0E14" text-anchor="middle">-48.8% LOWER P99</text>
@@ -156,21 +156,21 @@
   <!-- GROUP 5: 64 MiB PUT (concurrency 8) · cx = 1044                       -->
   <!-- RDMA: 1.762 GiB/s -> h=49.3, y=378.7 | HTTP: 1.006 GiB/s -> h=28.2, y=399.8 -->
   <!-- ===================================================================== -->
-  <rect x="988" y="102" width="112" height="26" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <rect x="988" y="102" width="112" height="26" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
   <text x="1044" y="119" class="mono" font-size="11" font-weight="700" letter-spacing="0.6" fill="#014FDD" text-anchor="middle">1.75x RATIO</text>
 
-  <rect x="984" y="378.7" width="56" height="49.3" fill="#0062FF"/>
-  <rect x="988" y="359" width="48" height="16" fill="#FFFFFF"/>
+  <rect x="984" y="378.7" width="56" height="49.3" rx="0" fill="#0062FF"/>
+  <rect x="988" y="359" width="48" height="16" rx="0" fill="#FFFFFF"/>
   <text x="1012" y="371" class="mono" font-size="11.5" font-weight="700" fill="#014FDD" text-anchor="middle">1.762</text>
 
-  <rect x="1048" y="399.8" width="56" height="28.2" fill="#9AA0AC"/>
-  <rect x="1052" y="380" width="48" height="16" fill="#FFFFFF"/>
+  <rect x="1048" y="399.8" width="56" height="28.2" rx="0" fill="#9AA0AC"/>
+  <rect x="1052" y="380" width="48" height="16" rx="0" fill="#FFFFFF"/>
   <text x="1076" y="392" class="mono" font-size="11.5" font-weight="600" fill="#5A616D" text-anchor="middle">1.006</text>
 
   <text x="1044" y="451" class="sans" font-size="13.5" font-weight="700" fill="#0B0E14" text-anchor="middle">64 MiB PUT</text>
   <text x="1044" y="468" class="mono" font-size="10" font-weight="600" letter-spacing="0.8" fill="#5A616D" text-anchor="middle">CONCURRENCY 8</text>
 
-  <rect x="956" y="478" width="176" height="58" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="956" y="478" width="176" height="58" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
   <text x="1044" y="495" class="mono" font-size="10" font-weight="700" fill="#014FDD" text-anchor="middle">RDMA P99: 325.1 ms</text>
   <text x="1044" y="511" class="mono" font-size="10" font-weight="600" fill="#5A616D" text-anchor="middle">HTTP P99: 527.6 ms</text>
   <text x="1044" y="528" class="mono" font-size="9.5" font-weight="700" fill="#0B0E14" text-anchor="middle">-38.4% LOWER P99</text>
@@ -181,7 +181,7 @@
   <!-- ===================================================================== -->
   <!-- FULL-DISCLOSURE LABORATORY DISCLAIMER FOOTER                          -->
   <!-- ===================================================================== -->
-  <rect x="40" y="552" width="1120" height="72" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="40" y="552" width="1120" height="72" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
   <text x="56" y="572" class="mono" font-size="10" font-weight="700" letter-spacing="0.6" fill="#0B0E14">SOURCE &amp; TOPOLOGY: RustFS laboratory campaign, 2026-11-18 to 2026-11-19 (Asia/Shanghai) · 2 clients, 2 servers, 6 SSDs, EC:3.</text>
   <text x="56" y="592" class="sans" font-size="11.5" fill="#424853">Test caveats: RDMA scans used a 100 s window; HTTP scans used a 60 s window; server builds differed. Throughput ratios are reported directly from the campaign.</text>
   <text x="56" y="610" class="sans" font-size="11.5" fill="#5A616D">Peak valid scan on the same rig reached 3.78 GiB/s PUT and 11.77 GiB/s GET at 256 MiB (RDMA). Single laboratory campaign — not a production SLA.</text>

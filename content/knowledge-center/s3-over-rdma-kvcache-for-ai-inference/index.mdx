@@ -15,11 +15,11 @@ tags:
 image: /images/knowledge/s3-over-rdma-kvcache-for-ai-inference/cover.png
 ---
 
-Model weights are no longer the primary memory constraint in production LLM serving. A 70B-parameter model in BF16 occupies roughly `131 GiB` of GPU HBM once (`70.6 × 10^9 × 2 bytes ≈ 131.5 GiB`), regardless of request concurrency. Active context behaves differently. The Key-Value (KV) cache scales linearly with both sequence length and active sessions. In multi-turn coding agents and repository-scale RAG pipelines, context state outgrows GPU HBM by one to two orders of magnitude.
+Model weights are no longer the primary memory constraint in production LLM serving. A 70B-parameter model in BF16 occupies about 131.5 GiB of GPU HBM once (`70.6 × 10^9 × 2 bytes ÷ 2^30 ≈ 131.5 GiB`), regardless of request concurrency. Active context behaves differently. The Key-Value (KV) cache scales linearly with both sequence length and active sessions. In multi-turn coding agents and repository-scale RAG pipelines, context state outgrows GPU HBM by one to two orders of magnitude.
 
 GPU HBM costs too much per GiB to hold paused agent sessions, while node-local DRAM and NVMe caches fracture across replicas and disappear whenever pods autoscale or preempt. Plain S3 over HTTP/TCP gives you shared durability, but kernel socket copies and TLS CPU burn push Time-To-First-Token (TTFT) past the point where recomputing the prompt on the GPU is faster.
 
-S3 Over RDMA changes that cost balance. It keeps signed S3 HTTPS as the control plane while moving immutable, content-addressed KV blocks directly between erasure-coded storage and registered host DRAM or GPU VRAM via one-sided RDMA. Shared object storage becomes a cluster-wide Tier-3 context-memory pool. It does not replace GPU HBM, and it loses to local recomputation on short prompts below a few thousand tokens. Above the break-even prefix length, it decouples context capacity from GPU compute while keeping standard S3 bucket policies, IAM tenant isolation, and lifecycle TTL expiration.
+S3 Over RDMA changes that cost balance. It keeps signed S3 HTTPS as the control plane while moving immutable, content-addressed KV blocks directly between erasure-coded storage and registered host DRAM or GPU VRAM via one-sided RDMA. Shared object storage becomes a cluster-wide Tier-3 context-memory pool. It does not replace GPU HBM, and it loses to local recomputation on short prompts under a few thousand tokens. Above the break-even prefix length, it decouples context capacity from GPU compute while preserving S3 bucket policies, IAM tenant isolation, and lifecycle expiration.
 
 ## First principles: prefill, decode, and KV cache byte math
 
@@ -36,30 +36,30 @@ The uncompressed memory cost per token is exact:
 KV bytes per token = 2 × num_layers × num_kv_heads × head_dim × bytes_per_element
 ```
 
-The leading `2` accounts for storing both `K` and `V`. Plug in a Llama-3 70B class Grouped-Query Attention (GQA) model with `80` layers, `8` KV heads, `head_dim = 128`, and BF16 precision (`2` bytes per element):
+The leading `2` accounts for storing both `K` and `V`. Plug in a Llama-3 70B class Grouped-Query Attention (GQA) model with 80 layers, 8 KV heads, `head_dim = 128`, and BF16 precision (2 bytes per element):
 
 ```text
 2 × 80 × 8 × 128 × 2 = 327,680 bytes = 320 KiB per token
 ```
 
-At a `128K` context (`131,072` tokens), **one** sequence requires:
+At a 128K context (131,072 tokens), **one** sequence requires:
 
 ```text
 131,072 × 320 KiB = 41,943,040 KiB = 40 GiB
 ```
 
-One `128K` session eats `40 GiB` of HBM before counting model weights or activations. At `1M` tokens (`1,048,576` tokens), a single sequence demands `320 GiB`, overflowing an entire `80 GiB` or `192 GiB` GPU on its own.
+One 128K session eats 40 GiB of HBM before counting model weights or activations. At 1M tokens (1,048,576 tokens), a single sequence demands 320 GiB, overflowing an entire 80 GiB or 192 GiB GPU on its own.
 
-Compression techniques shrink the per-token bill, but concurrency overwhelms them. Switching KV precision to FP8 (`1` byte per element) halves memory; Multi-Head Latent Attention (MLA, as in DeepSeek-V3/R1, caching a `512`-dim latent vector plus a `64`-dim RoPE key across `61` layers in BF16, or roughly `68.6 KiB` per token) cuts it further. Multi-session serving still blows past HBM:
+Scaling up or compressing shifts the per-token constant, not the linear growth with concurrency. A Llama-3.1 405B GQA model (126 layers, 8 KV heads, `head_dim = 128`, BF16) requires `2 × 126 × 8 × 128 × 2 = 516,096 bytes = 504 KiB` per token. Conversely, quantizing KV tensors to FP8 (1 byte per element) halves the footprint, and Multi-Head Latent Attention (MLA, as in DeepSeek-V3/R1) caches a single 512-dim compressed latent vector plus a 64-dim decoupled RoPE key across 61 layers in BF16 (`61 × 576 × 2 = 70,272 bytes ≈ 68.6 KiB` per token). Multi-session serving still blows past HBM:
 
-| Model class & KV format | KV / token | One `128K` seq (`131,072` tok) | `40` active `128K` sessions | `500` paused `128K` agents |
+| Model class & KV format | KV / token | One 128K seq (131,072 tok) | 40 active 128K sessions | 500 paused 128K agents |
 | --- | --- | --- | --- | --- |
-| Llama-3 70B class (GQA, BF16) | `320 KiB` | `40.0 GiB` | `1.56 TiB` | `19.53 TiB` |
-| Llama-3 70B class (GQA, FP8) | `160 KiB` | `20.0 GiB` | `800.0 GiB` | `9.77 TiB` |
-| Llama-3 405B class (GQA, BF16) | `504 KiB` | `63.0 GiB` | `2.46 TiB` | `30.76 TiB` |
-| DeepSeek-V3/R1 class (MLA, BF16) | `68.6 KiB` | `8.58 GiB` | `343.1 GiB` | `4.19 TiB` |
+| Llama-3 70B class (GQA, BF16) | 320 KiB | 40.0 GiB | 1.56 TiB | 19.53 TiB |
+| Llama-3 70B class (GQA, FP8) | 160 KiB | 20.0 GiB | 800.0 GiB | 9.77 TiB |
+| Llama-3 405B class (GQA, BF16) | 504 KiB | 63.0 GiB | 2.46 TiB | 30.76 TiB |
+| DeepSeek-V3/R1 class (MLA, BF16) | 68.6 KiB | 8.58 GiB | 343.1 GiB | 4.19 TiB |
 
-Even with MLA compression, `500` hibernating `128K` agent sessions require over `4 TiB` of KV state; on a 70B GQA BF16 model, they approach `20 TiB`. Keeping idle context in HBM turns GPUs into overpriced RAM sticks. Dropping it forces repeated multi-second prefills whenever a user replies or a tool call returns.
+Even with MLA compression, 500 hibernating 128K agent sessions require 4.19 TiB of KV state; on a 70B GQA BF16 model, they approach 20 TiB. Keeping idle context in HBM turns GPUs into overpriced RAM sticks. Dropping it forces repeated multi-second prefills whenever a user replies or a tool call returns.
 
 ## The four-tier KV cache hierarchy and why local tiers break
 
@@ -67,43 +67,45 @@ Inference stacks such as vLLM, SGLang, TensorRT-LLM, NVIDIA Dynamo, LMCache, and
 
 ![Four-tier KV cache memory hierarchy from node-local GPU HBM to cluster-wide shared S3 Over RDMA storage](/images/knowledge/s3-over-rdma-kvcache-for-ai-inference/kvcache-memory-hierarchy.svg)
 
-1. **Tier 0, GPU HBM (`80–192 GiB` per GPU, `ns–µs`, GPU-local):** active decode batches, weights, and hottest prefixes at the highest cost per GiB.
-2. **Tier 1, Host DRAM (`512 GiB–2 TiB` per node, `10s–100s µs`, node-local):** warm KV spill over PCIe or NVLink-C2C; volatile and confined to one host.
-3. **Tier 2, Local NVMe SSD (`10–60 TiB` per node, sub-ms, node-local):** cheap local overflow, but isolated per server and ephemeral across pod lifecycles.
+1. **Tier 0, GPU HBM (80–192 GiB per GPU, ns–µs, GPU-local):** active decode batches, weights, and hottest prefixes at the highest cost per GiB.
+2. **Tier 1, Host DRAM (512 GiB–2 TiB per node, 10s–100s µs, node-local):** warm KV spill over PCIe or NVLink-C2C; volatile and confined to one host.
+3. **Tier 2, Local NVMe SSD (10–60 TiB per node, sub-ms, node-local):** cheap local overflow, but isolated per server and ephemeral across pod lifecycles.
 4. **Tier 3, Shared S3 Over RDMA pool (hundreds of TiB to PiB, ms-class, cluster-wide and durable):** erasure-coded shared context memory reachable from any worker in the fleet.
 
 Stopping at Tiers 0–2 breaks down in production for four concrete reasons:
 
-- **Prefix affinity fights load balancing.** If Turn 1 of an agent populates Replica A's host DRAM with `20 GiB` of KV state, and Replica A is saturated when Turn 2 arrives while Replica B sits idle, the router must either queue Turn 2 behind Replica A or send it to Replica B (where Replica A's local DRAM and NVMe are unreachable) and recompute from scratch.
+- **Prefix affinity fights load balancing.** If Turn 1 of an agent populates Replica A's host DRAM with 20 GiB of KV state, and Replica A is saturated when Turn 2 arrives while Replica B sits idle, the router must either queue Turn 2 behind Replica A or send it to Replica B (where Replica A's local DRAM and NVMe are unreachable) and recompute from scratch.
 - **Disaggregated Prefill/Decode pools already put KV on the network.** Splitting compute-bound Prefill workers from bandwidth-bound Decode workers prevents long prompts from stalling active decode TPOT. Once prefill and decode live on separate pools, KV blocks already cross the fabric; transient worker-to-worker handoff alone provides no durable pool for evicted prefixes.
 - **Autoscaling and preemption wipe local NVMe.** Scaling down during off-peak hours, preempting spot GPUs, or draining a node for maintenance wipes local DRAM and NVMe caches. Newly launched replicas enter traffic spikes cold, triggering prefill storms when compute is tightest.
 - **Shared corpora and hibernating agents outlive single nodes.** Multi-user shared prefixes (company repositories, long system instructions, compliance documents, MCP/tool schemas) and coding agents that pause 10 minutes waiting on CI pipelines or human approval require durable, cluster-wide storage rather than volatile per-node RAM.
 
-Dedicated distributed DRAM pools such as Mooncake Store or Redis-over-RDMA address cross-node sharing at lower latency, and they work well as a complementary volatile warm tier across inference hosts. They do not replace a petabyte-scale NVMe backing store: S3 Over RDMA provides the durable, erasure-coded Tier-3 pool beneath distributed DRAM, adding capacity scale, S3 lifecycle expiration, and tenant governance at a fraction of DRAM cost per GiB.
+Dedicated distributed DRAM pools such as Mooncake Store or Redis-over-RDMA address cross-node sharing at lower latency, and they work well as a volatile warm tier across inference hosts. They do not replace a petabyte-scale NVMe backing store: S3 Over RDMA sits underneath distributed DRAM as the non-volatile, erasure-coded Tier-3 pool that absorbs multi-hundred-TiB overflow and survives cluster restarts.
 
 ## How S3 Over RDMA wires shared object storage into inference
 
-KV cache blocks fit object storage cleanly because they are **write-once and immutable**. Given an identical model binary, quantization scheme, and prefix token sequence `T[0..n]`, block `i`'s KV tensors never mutate in place; branching conversations simply append new blocks under new hashes. There are no POSIX directories to lock and no in-place byte-range writes to coordinate.
+KV cache blocks map naturally to object storage because they are **write-once and immutable**. Given an identical model binary, quantization scheme, and prefix token sequence `T[0..n]`, block `i`'s KV tensors never mutate in place; branching conversations append new blocks under new hashes. There are no POSIX directories to lock and no in-place byte-range writes to coordinate.
 
-Each multi-MiB S3 super-block (typically `128–512` tokens, landing at `4–64 MiB` per tensor-parallel rank or under FP8/MLA, and `40–160 MiB` for unsharded 70B BF16) maps to a content-addressed key chaining the cumulative prefix hash:
+Each coalesced KV super-block — typically 128–512 tokens (4–64 MiB per tensor-parallel shard) — maps to a content-addressed key chaining the cumulative prefix hash:
 
 ```text
 s3://kv-cache/{model_abi_hash}/{tenant_id}/blk_{chunk_idx}_{prefix_sha256}.kv
 ```
 
-Two sessions sharing the first `64K` tokens of a repository resolve to identical S3 keys regardless of which rack computed them.
+Two sessions sharing the first 64K tokens of a repository resolve to identical S3 keys regardless of which rack computed them.
 
-In [What Are RDMA and S3 Over RDMA?](/knowledge-center/what-is-rdma-and-s3-over-rdma/), the transport splits cleanly into two planes:
+As detailed in [What Are RDMA and S3 Over RDMA?](/knowledge-center/what-is-rdma-and-s3-over-rdma/), the transport separates into two planes:
 
-- **Control plane stays signed S3 HTTPS (`RUSTFS_ADDRESS`, default `:9000`).** SigV4 authentication, IAM/bucket authorization, key lookup, and completion status travel over standard HTTPS. Object bytes never enter the HTTP body.
-- **Data plane uses server-initiated one-sided RDMA.** The inference worker registers host DRAM or GPU VRAM buffers and passes transfer metadata in signed S3 request headers. In RustFS's NIXL/UCX transport, the `x-rustfs-nixl-buffer` header encodes memory descriptors (`<dram|vram>:<device>:<address>:<length>`, supporting scatter-gather ranges rather than requiring strictly contiguous memory) alongside `x-rustfs-nixl-agent` and `x-rustfs-nixl-metadata`. In cuObject, the client passes its registration handle via `x-amz-rdma-token`. The storage server then drives the RDMA transfer directly.
+- **Control plane stays signed S3 HTTPS (`RUSTFS_ADDRESS`, default `:9000`).** SigV4 authentication, IAM and bucket authorization, key lookup, and completion receipts travel over standard HTTPS. Object bytes never enter the HTTP body on an RDMA transfer.
+- **Data plane uses server-initiated one-sided RDMA.** The inference worker registers a contiguous host DRAM or GPU VRAM window per S3 call (`x-rustfs-nixl-buffer: <dram|vram>:<device>:<address>:<length>` alongside `x-rustfs-nixl-agent` and `x-rustfs-nixl-metadata` in NIXL/UCX, or `x-amz-rdma-token` in cuObject), and the storage server drives the RDMA transfer directly. Scatter-gather (up to 64 ranges in NIXL, 10 in cuObject) happens on the **server side** when `RUSTFS_CUOBJECT_SHARD_ARENA_BYTES` is enabled, emitting non-contiguous server erasure shards into consecutive offsets of the client's contiguous buffer — reinforcing why inference engines coalesce 16–64-token PagedAttention pages into contiguous multi-MiB super-blocks.
 
 ![Disaggregated Prefill and Decode serving flow over S3 Over RDMA showing cache hit RDMA WRITE and cache miss async RDMA READ paths](/images/knowledge/s3-over-rdma-kvcache-for-ai-inference/prefill-decode-s3-rdma-flow.svg)
 
 Both cache hits and misses keep decode loops unblocked:
 
-1. **Cache Hit (`GET` → server `RDMA WRITE`).** Routing depends on how much unmatched suffix remains. Full prefix hits (or tiny suffixes that fit inside the chunked-prefill budget) dispatch directly to a Decode worker, which registers destination GPU VRAM or pinned DRAM and sends signed S3 `GET` requests. RustFS authorizes the request, reconstructs the object from `1 MiB` erasure-coded stripes, and issues a one-sided `RDMA WRITE` straight into the worker's buffer so generation starts immediately. Partial prefix hits with large unmatched suffixes route to a Prefill worker instead: Prefill pulls the cached prefix blocks via S3 Over RDMA (`GET` → server `RDMA WRITE`), computes only the unmatched delta, and hands the combined KV state off to Decode so active decode TPOT is never stalled.
-2. **Cache Miss (`PUT` → server `RDMA READ`).** On a miss, Prefill computes the missing KV blocks and hands them to Decode (for example, over NIXL/NVLink) so token generation starts immediately. Off the TTFT critical path, an async flush task sends a signed S3 `PUT` carrying the buffer descriptor; RustFS executes a one-sided `RDMA READ` from the worker's memory, erasure-codes the block across drives, and commits the object. Typical `4–64 MiB` KV chunks use single-shot `PUT` (covering objects up to `1 GiB` per operation; `UploadPart` applies only to multi-GiB objects). Because the server reads client memory asynchronously, the client must pin and refcount registered buffers until RustFS returns HTTP `200 OK` — or stage blocks in pinned host DRAM before reclaiming GPU HBM — so premature buffer reuse never corrupts tensors mid-transfer.
+1. **Cache Hit (`GET` → server `RDMA WRITE`).** Routing depends on how much unmatched suffix remains. Full prefix hits (or tiny suffixes that fit inside the chunked-prefill budget) dispatch directly to a Decode worker, which registers a contiguous destination GPU VRAM or pinned DRAM window and sends signed S3 `GET` requests. RustFS authorizes the request, reconstructs the object from 1 MiB erasure-coded stripes, and issues one-sided `RDMA WRITE` operations straight into the worker's buffer so generation starts immediately. Partial prefix hits with large unmatched suffixes route to a Prefill worker instead: Prefill pulls the cached prefix blocks via S3 Over RDMA (`GET` → server `RDMA WRITE`), computes only the unmatched delta, and hands the combined KV state off to Decode so active decode TPOT is never stalled.
+2. **Cache Miss (`PUT` → server `RDMA READ`).** On a miss, Prefill computes the missing KV blocks and hands them to Decode (for example, over NIXL or NVLink) so token generation starts immediately. Off the TTFT critical path, an async flush task sends a signed S3 `PUT` with an empty HTTP body (`Content-Length: 0`) carrying the buffer descriptor; RustFS pulls the payload via one-sided `RDMA READ`, erasure-codes the block across drives, and commits the object. Typical 4–64 MiB KV super-blocks use single-shot `PUT` with `Content-Length: 0`, which accepts objects up to the standard 5 GiB single-`PUT` ceiling and pipelines `RDMA READ` operations across 16 MiB default staging chunks (1 GiB max per chunk; `UploadPart` uses the same RDMA pipeline for multipart uploads).
+
+RustFS confirms every RDMA transfer with `x-amz-rdma-reply` (`200` or `206`) and `x-amz-rdma-bytes-transferred`. If RDMA is compiled out, disabled, or given a malformed token, RustFS omits `x-amz-rdma-reply`: `GET` falls back to streaming bytes in the HTTP response body, whereas an RDMA `PUT` (sent with `Content-Length: 0`) must verify both headers so a declined request is retried with an HTTP body instead of leaving a 0-byte object. On both `GET` and `PUT`, clients must keep registered buffers pinned until receipt — or stage writes in pinned host DRAM before reclaiming GPU HBM — and if a control request times out or cancels mid-flight, quarantine that memory window (`quarantine_on_drop`) rather than returning it to the pool while an RNIC might still DMA into or out of it.
 
 ### Role boundary in RustFS
 
@@ -116,69 +118,69 @@ In RustFS's enterprise kernel (see the [S3 Over RDMA product page](/product/rdma
 | **NIXL/UCX** | `--features nixl` | `RUSTFS_NIXL_ENABLE` | Client last hop using UCX one-sided `RDMA READ`/`WRITE` into registered DRAM/VRAM; pairs directly with NIXL-based inference engines. Node-to-node erasure shards can also use NIXL via `RUSTFS_INTERNODE_DATA_TRANSPORT=nixl`. |
 | **cuObject** | `--features cuobject` | `RUSTFS_CUOBJECT_ENABLE` | Strictly a client last-hop transport (not used for node-to-node erasure shards) implementing NVIDIA GPUDirect Storage for Objects to GPU memory. Distinct from classic POSIX GDS (`cuFile` / `nvidia-fs`), which RustFS does not implement here (see [What Are GPUDirect Storage (GDS), cuFile, and cuObject?](/knowledge-center/what-is-gds-cufile-and-cuobject/)). |
 
-Keeping S3 HTTPS as the control plane lets inference teams reuse standard storage primitives: Reed-Solomon `1 MiB` stripes survive drive failures without `3×` replication cost (see [Erasure Coding Explained](/knowledge-center/erasure-coding-explained/)), S3 Lifecycle rules auto-expire cold prefixes, and IAM policies isolate tenants cleanly.
+Keeping S3 HTTPS as the control plane lets inference teams store KV super-blocks on standard 1 MiB Reed-Solomon stripes that survive drive failures without 3× replication overhead (see [Erasure Coding Explained](/knowledge-center/erasure-coding-explained/)), using existing SigV4 credentials and S3 SDKs instead of operating a bespoke cache cluster.
 
 ## The break-even inequality: why HTTP/TCP misses the TTFT budget
 
-Remote KV fetching only makes engineering sense when one inequality holds:
+Remote KV fetching only makes engineering sense when two conditions hold simultaneously:
 
 ```text
-T_fetch(L) < T_prefill_recompute(L)
+T_fetch(L) < T_prefill_recompute(L)    and    ΔTPOT_concurrent ≤ SLA_budget
 ```
 
-With a vital operational caveat: **fetching KV blocks must not consume host CPU cycles or PCIe bandwidth heavily enough to inflate TPOT for concurrent decode batches.**
+Fetching cached blocks must beat local GPU recomputation on TTFT without consuming enough host CPU cycles or PCIe bandwidth to inflate TPOT for concurrent decode batches.
 
 Compare how both sides scale with context length `L`:
 
-- **Prefill recomputation** grows superlinearly (`a·L + b·L^2`). Short prompts (`1K–2K` tokens) finish in milliseconds; `32K–128K` prompts burn seconds of dense tensor-core FLOPs.
+- **Prefill recomputation** grows superlinearly (`a·L + b·L^2`). Short prompts (1K–2K tokens) finish in milliseconds; 32K–128K prompts burn seconds of dense tensor-core FLOPs.
 - **Remote KV fetch** scales linearly above a fixed floor: `t_0 + (L × KV_bytes_per_token) / BW_effective`.
 
-Take a `32K`-token prefix on a Llama-3 70B FP8 KV cache (`160 KiB` per token → `5.0 GiB`). Across a `400 Gbps` RDMA rail (`~46.6 GiB/s` wire rate, roughly `40–44 GiB/s` practical transport ceiling across striped storage nodes), `5.0 GiB` transfers in roughly `115–125 ms`, or tens of milliseconds when striped across multi-NIC 8-GPU servers. That compares against roughly `1.5–3 s` to re-prefill on a TP=4 Hopper-class BF16 node (and remains several times faster than sub-second Blackwell FP8 prefill once striped across multi-NIC servers).
+Take a 32K-token (32,768-token) prefix on a Llama-3 70B FP8 KV cache (160 KiB per token → 5.0 GiB). Across a 400 Gbps RDMA rail (~46.6 GiB/s wire rate, roughly 40–44 GiB/s practical transport ceiling across striped storage nodes), 5.0 GiB transfers in roughly 115–125 ms, or tens of milliseconds when striped across multi-NIC 8-GPU servers. Recomputing that same 32K prefix from scratch burns ~5.9 PFLOPs (`2 × 70.6B × 32,768 ≈ 4.6 PFLOPs` in linear projections plus ~1.3–1.4 PFLOPs in causal self-attention across 80 layers), taking roughly 1.5–3 s on a TP=4 Hopper-class BF16 node at realistic MFU — and remaining several times slower than multi-NIC RDMA fetch even on sub-second Blackwell FP8 hardware.
 
 Plain S3 over HTTP/TCP breaks this budget under concurrency for three reasons:
 
 1. **Kernel socket copies and bounce buffers.** Bytes cross NIC rings → kernel `sk_buff` → user-space HTTP buffer → pinned staging memory → `cudaMemcpyAsync` into HBM, burning host memory bandwidth at every hop.
 2. **TLS and HTTP framing CPU burn.** Decrypting gigabytes per second of TLS streams steals host CPU cores from the inference engine's continuous-batching scheduler, tokenizer, and CUDA launch threads, converting storage I/O directly into decode TPOT spikes.
-3. **TCP ramp and concurrency tail jitter.** Parallel `4–64 MiB` GET bursts trigger congestion-window slow start and incast retransmissions, pushing P99 fetch latency past recomputation time on medium contexts.
+3. **TCP ramp and concurrency tail jitter.** Parallel 4–64 MiB `GET` bursts trigger congestion-window slow start and incast retransmissions, pushing P99 fetch latency past recomputation time on medium contexts.
 
-Measured laboratory data shows this transport gap directly on `4–64 MiB` objects — the same size band used for coalesced KV super-blocks. In a RustFS laboratory campaign on `2026-11-18` to `2026-11-19` (two clients, two servers, six SSDs, `EC:3`; `100 s` RDMA scan vs. `60 s` HTTP scan; differing server builds; lab data, not a production SLA):
+Measured laboratory data shows this transport gap directly on 4–64 MiB objects — the same size band used for coalesced KV super-blocks. In a RustFS laboratory campaign on 2026-11-18 to 2026-11-19 (two clients, two servers, six SSDs, EC:3; 100 s RDMA scan vs. 60 s HTTP scan; differing server builds; lab data, not a production SLA):
 
 | Object size | Operation | Concurrency | RDMA throughput / P99 | HTTP throughput / P99 | Reported ratio |
 | --- | --- | --- | --- | --- | --- |
-| `4 MiB` | `GET` | `256` | `7.097 GiB/s` / `182.0 ms` | `3.462 GiB/s` / `389.4 ms` | `2.05×` |
-| `8 MiB` | `GET` | `16` | `7.895 GiB/s` / `21.8 ms` | `4.038 GiB/s` / `42.6 ms` | `1.95×` |
-| `4 MiB` | `PUT` | `64` | `1.190 GiB/s` / `290.1 ms` | `0.823 GiB/s` / `438.2 ms` | `1.45×` |
-| `8 MiB` | `PUT` | `64` | `1.811 GiB/s` / `386.9 ms` | `1.066 GiB/s` / `716.8 ms` | `1.70×` |
-| `64 MiB` | `PUT` | `8` | `1.762 GiB/s` / `325.1 ms` | `1.006 GiB/s` / `527.6 ms` | `1.75×` |
+| 4 MiB | `GET` | 256 | 7.097 GiB/s / 182.0 ms | 3.462 GiB/s / 389.4 ms | 2.05× |
+| 8 MiB | `GET` | 16 | 7.895 GiB/s / 21.8 ms | 4.038 GiB/s / 42.6 ms | 1.95× |
+| 4 MiB | `PUT` | 64 | 1.190 GiB/s / 290.1 ms | 0.823 GiB/s / 438.2 ms | 1.45× |
+| 8 MiB | `PUT` | 64 | 1.811 GiB/s / 386.9 ms | 1.066 GiB/s / 716.8 ms | 1.70× |
+| 64 MiB | `PUT` | 8 | 1.762 GiB/s / 325.1 ms | 1.006 GiB/s / 527.6 ms | 1.75× |
 
-At `8 MiB` `GET` concurrency `16`, RDMA nearly doubled throughput (`7.895` vs. `4.038 GiB/s`) and cut P99 latency roughly in half (`21.8 ms` vs. `42.6 ms`). Peak RDMA `GET` in the same two-server campaign (highest valid scan round across concurrencies) reached `9.71 GiB/s` (`8 MiB`), `11.29 GiB/s` (`64 MiB`), and `11.77 GiB/s` (`256 MiB`).
+At 8 MiB `GET` concurrency 16, RDMA nearly doubled throughput (7.895 vs. 4.038 GiB/s) and cut P99 latency roughly in half (21.8 ms vs. 42.6 ms). Peak RDMA `GET` in the same two-server campaign (highest valid scan round across concurrencies) reached 9.71 GiB/s (8 MiB), 11.29 GiB/s (64 MiB), and 11.77 GiB/s (256 MiB).
 
 ![Illustrative break-even latency schematic comparing GPU prefill recomputation, S3 over HTTP/TCP with P99 jitter, and S3 Over RDMA](/images/knowledge/s3-over-rdma-kvcache-for-ai-inference/recompute-vs-rdma-breakeven.svg)
 
-Because S3 Over RDMA lowers both the fixed latency floor and P99 jitter, `T_fetch` crosses below `T_prefill_recompute` much earlier than HTTP/TCP, pulling everyday `8K–32K` coding and RAG prompts cleanly into the profitable cache-hit zone.
+Because S3 Over RDMA lowers both the fixed latency floor and P99 jitter, `T_fetch` crosses below `T_prefill_recompute` much earlier than HTTP/TCP, pulling everyday 8K–32K coding and RAG prompts well inside the profitable cache-hit zone.
 
 ## Why this changes AI infrastructure economics
 
 Treating S3 Over RDMA as a disaggregated context tier reshapes cluster sizing and operations (also explored in [Why S3 Over RDMA Is the Future of AI Storage](/knowledge-center/why-s3-over-rdma-is-the-future-of-ai-storage/)):
 
-- **Decoupled context and compute scaling.** GPUs run active token generation while context capacity scales horizontally on erasure-coded NVMe nodes at a fraction of HBM cost per GiB.
-- **Stateless, elastic inference fleets.** Newly scaled Decode or Prefill replicas inherit the warm prefix pool across racks immediately, eliminating cold-start prefill spikes after deploys or spot preemptions.
-- **Viable long-context agents.** A 20-turn coding agent over a `100K`-token repo pays prefill FLOPs once rather than twenty times, cutting TTFT and power draw per task.
-- **Unified lifecycle and governance.** S3 Lifecycle rules auto-expire cold prefixes after hours or days without custom GC daemons, while bucket and IAM policies enforce tenant boundaries.
+- **Decoupled context and compute scaling.** GPUs stay dedicated to active prefill deltas and token generation while context capacity scales horizontally on commodity NVMe storage nodes.
+- **Stateless, elastic inference fleets.** Newly launched Decode or Prefill replicas inherit the warm prefix pool across racks immediately, eliminating cold-start prefill spikes after deploys or spot preemptions.
+- **Viable long-context agents.** A 20-turn coding agent over a 100K-token repository pays full prefill FLOPs once rather than twenty times, cutting both TTFT and GPU energy per task.
+- **Built-in lifecycle and tenant governance.** S3 Lifecycle rules expire cold prefixes after hours or days without custom garbage-collection daemons, while bucket and IAM policies enforce tenant boundaries.
 
 ## Engineering constraints: when not to use Tier-3 KV cache
 
 Remote KV caching is not free. Ignoring these five operational limits will slow serving down instead of speeding it up:
 
-1. **Short prompts below break-even (`< 2K–4K` tokens).** Modern GPUs prefill short prompts in a few milliseconds. Paying an S3 HTTPS control-plane round trip plus remote RDMA setup loses to local recomputation. Routers must enforce a minimum prefix threshold and skip Tier-3 lookups below it.
-2. **Chunk granularity vs. metadata storms.** Tiny `16–64`-token objects trigger an S3 request storm that swamps metadata throughput; monolithic `40 GiB` objects kill partial prefix reuse across branching sessions. Production deployments coalesce `16–64`-token GPU pages into multi-MiB S3 super-blocks (commonly `128–512` tokens, landing around `4–64 MiB` per TP rank or under FP8/MLA compression, and `40–160 MiB` for unsharded 70B BF16) — large enough for RDMA efficiency and aligned with RustFS's `1 MiB` erasure stripes, yet granular enough for partial prefix reuse.
-3. **Strict model-ABI invalidation.** KV tensors are raw binary state coupled to exact weights, tokenizer, attention layout (GQA vs. MLA), RoPE parameters, KV quantization (`BF16`/`FP8` and scales), and tensor-parallel sharding (unless stored TP-agnostically). A mismatch does not return HTTP `400`; it silently corrupts outputs. Every key must include a cryptographic model-ABI fingerprint.
-4. **Multi-tenant security, timing side-channels, and wire encryption.** Sharing a KV prefix namespace across tenants creates prompt-reconstruction and timing side-channels if Tenant B observes a TTFT drop from Tenant A's cached prefix. Scope buckets or prefixes strictly per tenant via S3 IAM policies, sharing cross-tenant only for explicitly public prompts. In addition, because bulk one-sided RDMA transfers bypass HTTPS/TLS, protecting prompt-invertible KV tensors in transit requires network-layer isolation (VLAN/VRF segmentation or InfiniBand PKeys) or hardware MACsec/IPsec offload. (IAM, bucket, and network isolation controls support security reviews and compliance controls; they are not themselves a legal certification.)
-5. **Storage-rail oversubscription and circuit breakers.** If `500` workers resume simultaneously and each pulls a `10 GiB` prefix, the storage fabric absorbs a `4.88 TiB` (nearly `5 TiB`) read burst. Keep storage RDMA rails separate from GPU collective AllReduce traffic (with proper RoCEv2 ECN/PFC or InfiniBand traffic-class tuning), and build client-side latency circuit breakers that fall back to local GPU prefill whenever Tier-3 queue time approaches `T_prefill_recompute`.
+1. **Short prompts below break-even (under 2K–4K tokens).** Modern GPUs prefill short prompts in a few milliseconds. Paying an S3 HTTPS control-plane round trip plus remote RDMA setup loses to local recomputation. Routers must enforce a minimum prefix threshold and skip Tier-3 lookups below it.
+2. **Chunk granularity vs. metadata storms.** Tiny 16–64-token objects trigger an S3 request storm that swamps metadata throughput; monolithic 40 GiB objects kill partial prefix reuse across branching sessions. Production deployments coalesce contiguous 16–64-token GPU pages into multi-MiB S3 super-blocks (commonly 128–512 tokens, landing around 4–64 MiB per TP rank or under FP8/MLA compression, and 40–160 MiB for unsharded 70B BF16) — large enough for RDMA efficiency and aligned with RustFS's 1 MiB erasure stripes, yet granular enough for partial prefix reuse.
+3. **Strict model-ABI invalidation.** KV tensors are raw binary state coupled to exact weights, tokenizer, attention layout (GQA vs. MLA), RoPE parameters, KV quantization (BF16/FP8 and scales), and tensor-parallel sharding (unless stored TP-agnostically). A mismatch does not return HTTP `400`; it silently corrupts outputs. Every key must include a cryptographic model-ABI fingerprint.
+4. **Multi-tenant security, timing side-channels, and wire encryption.** Sharing a KV prefix namespace across tenants creates prompt-reconstruction and timing side-channels if Tenant B observes a TTFT drop from Tenant A's cached prefix. Scope buckets or prefixes strictly per tenant via S3 IAM policies, sharing cross-tenant only for explicitly public prompts. In addition, because bulk one-sided RDMA transfers bypass HTTPS/TLS, protecting prompt-invertible KV tensors in transit requires network-layer isolation (VLAN/VRF segmentation or InfiniBand PKeys) or hardware MACsec/IPsec offload. (IAM, bucket, and network isolation controls support security and compliance reviews; they are not themselves a legal certification.)
+5. **Storage-rail oversubscription and circuit breakers.** If 500 workers resume simultaneously and each pulls a 10 GiB prefix, the storage fabric absorbs a 4.88 TiB (nearly 5 TiB) read burst. Keep storage RDMA rails separate from GPU collective AllReduce traffic (with proper RoCEv2 ECN/PFC or InfiniBand traffic-class tuning), and build client-side latency circuit breakers that fall back to local GPU prefill whenever Tier-3 queue time approaches `T_prefill_recompute`.
 
 ## Putting the pieces together
 
-Persistent coding agents and long-context RAG push context memory well past GPU HBM, local host DRAM, and ephemeral NVMe. Plain S3 over HTTP/TCP burns host CPUs and fails the TTFT break-even test under concurrency. S3 Over RDMA pairs erasure-coded S3 durability, IAM isolation, and TTL expiration with direct one-sided RDMA transfers into registered host or GPU memory.
+Persistent coding agents and long-context RAG push context memory well past GPU HBM, local host DRAM, and ephemeral NVMe. Plain S3 over HTTP/TCP burns host CPUs and fails the TTFT break-even test under concurrency. S3 Over RDMA closes that latency gap, streaming immutable KV super-blocks directly between erasure-coded S3 buckets and registered host or GPU memory.
 
 For deeper technical detail across the stack:
 

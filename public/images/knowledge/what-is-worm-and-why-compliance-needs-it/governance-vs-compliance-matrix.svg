@@ -27,7 +27,7 @@
   <!-- Col 0: x=48 w=264 -->
   <rect x="48" y="108" width="264" height="66" rx="0" fill="#0B0E14" stroke="#0B0E14" stroke-width="1"/>
   <text x="64" y="138" class="mono col-eyebrow" fill="#9AA0AC">CONTROL DIMENSION</text>
-  <text x="64" y="158" class="sans" font-size="12.5" font-weight="600" fill="#FFFFFF">Operation / Threat</text>
+  <text x="64" y="158" class="sans" font-size="12.5" font-weight="600" fill="#FFFFFF">Operation / threat</text>
 
   <!-- Col 1: x=312 w=200 -->
   <rect x="312" y="108" width="200" height="66" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
@@ -78,7 +78,7 @@
 
   <!-- ROW 2: y=248..322 (h=74) - Admin / Root Delete Version -->
   <rect x="48" y="248" width="264" height="74" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
-  <text x="64" y="279" class="sans row-title">Admin / Root Purge</text>
+  <text x="64" y="279" class="sans row-title">Admin / root purge</text>
   <text x="64" y="298" class="mono row-sub">DELETE ?versionId=&lt;id&gt;</text>
 
   <rect x="312" y="248" width="200" height="74" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
@@ -103,7 +103,7 @@
 
   <!-- ROW 3: y=322..396 (h=74) - Shorten Retention -->
   <rect x="48" y="322" width="264" height="74" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
-  <text x="64" y="353" class="sans row-title">Shorten Retention</text>
+  <text x="64" y="353" class="sans row-title">Shorten retention</text>
   <text x="64" y="372" class="mono row-sub">PutObjectRetention</text>
 
   <rect x="312" y="322" width="200" height="74" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
@@ -128,7 +128,7 @@
 
   <!-- ROW 4: y=396..470 (h=74) - Ransomware Resistance -->
   <rect x="48" y="396" width="264" height="74" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
-  <text x="64" y="427" class="sans row-title">Ransomware Resistance</text>
+  <text x="64" y="427" class="sans row-title">Ransomware resistance</text>
   <text x="64" y="446" class="sans row-sub">Stolen backup / S3 admin key</text>
 
   <rect x="312" y="396" width="200" height="74" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>

@@ -76,7 +76,7 @@
   <text x="796" y="182" class="mono cell-m blue" text-anchor="middle">libibverbs / rdma_cm</text>
 
   <rect x="928" y="158" width="232" height="40" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
-  <text x="1044" y="182" class="mono cell-m blue" text-anchor="middle">libfabric (OFI) / NIXL</text>
+  <text x="1044" y="182" class="mono cell-m blue" text-anchor="middle">libfabric (OFI) / rdma-core</text>
 
   <!-- ==================== LAYER 2: RDMA TRANSPORT (y=206..246) ==================== -->
   <text x="40" y="230" class="mono row-lbl muted">RDMA TRANSPORT</text>

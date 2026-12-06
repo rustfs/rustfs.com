@@ -42,12 +42,12 @@
     <rect x="48" y="118" width="816" height="90" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
     <rect x="48" y="118" width="160" height="90" rx="0" fill="#0B0E14"/>
     <text x="64" y="143" class="mono layer-num" fill="#9AA0AC">LAYER 01</text>
-    <text x="64" y="164" class="sans layer-name">Access &amp; Auth</text>
-    <text x="64" y="185" class="sans layer-sub" fill="#C4C9D2">API Perimeter</text>
+    <text x="64" y="164" class="sans layer-name">Access &amp; auth</text>
+    <text x="64" y="185" class="sans layer-sub" fill="#C4C9D2">API perimeter</text>
 
     <!-- Tiles -->
     <rect x="224" y="130" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
-    <text x="238" y="150" class="sans tile-title">IAM &amp; STS Tokens</text>
+    <text x="238" y="150" class="sans tile-title">IAM &amp; STS tokens</text>
     <text x="238" y="168" class="sans tile-line">Least-privilege policies</text>
     <text x="238" y="184" class="sans tile-line">No shared root credentials</text>
 
@@ -57,7 +57,7 @@
     <text x="452" y="184" class="sans tile-line">Central identity mapping</text>
 
     <rect x="652" y="130" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
-    <text x="666" y="150" class="sans tile-title">External Audit Logs</text>
+    <text x="666" y="150" class="sans tile-title">External audit logs</text>
     <text x="666" y="168" class="sans tile-line">Webhook, Kafka, Pulsar</text>
     <text x="666" y="184" class="sans tile-line">Request-level access trail</text>
 
@@ -75,25 +75,26 @@
 
   <!-- ==================== LAYER 2: LOGICAL IMMUTABILITY (y=230..320) FOCAL OXIDE ==================== -->
   <g id="layer-2">
-    <rect x="48" y="230" width="816" height="90" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
-    <rect x="48" y="230" width="160" height="90" rx="0" fill="#FF5E14"/>
+    <rect x="48" y="230" width="816" height="90" rx="0" fill="#F4F6F9" stroke="#FF5E14" stroke-width="1.5"/>
+    <rect x="48" y="230" width="160" height="90" rx="0" fill="#0B0E14"/>
+    <rect x="48" y="230" width="6" height="90" rx="0" fill="#FF5E14"/>
     <text x="64" y="255" class="mono layer-num" fill="#FFFFFF">LAYER 02 · WORM</text>
-    <text x="64" y="276" class="sans layer-name">Logical Lock</text>
-    <text x="64" y="297" class="sans layer-sub" fill="#FFF3EC">S3 Object Lock Gate</text>
+    <text x="64" y="276" class="sans layer-name">Logical lock</text>
+    <text x="64" y="297" class="sans layer-sub" fill="#DCE0E6">S3 Object Lock gate</text>
 
     <!-- Tiles -->
     <rect x="224" y="242" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#FF5E14" stroke-width="1"/>
-    <text x="238" y="262" class="sans tile-title">Bucket Versioning</text>
+    <text x="238" y="262" class="sans tile-title">Bucket versioning</text>
     <text x="238" y="280" class="sans tile-line">Version-scoped retention</text>
     <text x="238" y="296" class="sans tile-line">Cannot be suspended</text>
 
     <rect x="438" y="242" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#FF5E14" stroke-width="1"/>
-    <text x="452" y="262" class="sans tile-title">Compliance Mode</text>
+    <text x="452" y="262" class="sans tile-title">Compliance mode</text>
     <text x="452" y="280" class="sans tile-line">Locked until UTC deadline</text>
     <text x="452" y="296" class="sans tile-line">No root or admin bypass</text>
 
     <rect x="652" y="242" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#FF5E14" stroke-width="1"/>
-    <text x="666" y="262" class="sans tile-title">Legal Hold &amp; Fail-Closed</text>
+    <text x="666" y="262" class="sans tile-title">Legal Hold &amp; fail-closed</text>
     <text x="666" y="280" class="sans tile-line">Indefinite ON / OFF flag</text>
     <text x="666" y="296" class="sans tile-line">Blocks malformed lock purges</text>
 
@@ -107,15 +108,15 @@
   </g>
 
   <!-- Vertical flow 2 -> 3 -->
-  <path d="M 128 320 L 128 340" fill="none" stroke="#0062FF" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <path d="M 128 322 L 128 340" fill="none" stroke="#424853" stroke-width="1.5" marker-end="url(#arrow-ink)"/>
 
   <!-- ==================== LAYER 3: PHYSICAL DATA INTEGRITY (y=342..432) ==================== -->
   <g id="layer-3">
     <rect x="48" y="342" width="816" height="90" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>
     <rect x="48" y="342" width="160" height="90" rx="0" fill="#0062FF"/>
-    <text x="64" y="367" class="mono layer-num" fill="#EFF4FF">LAYER 03</text>
-    <text x="64" y="388" class="sans layer-name">Data Integrity</text>
-    <text x="64" y="409" class="sans layer-sub" fill="#EFF4FF">RustFS Storage Core</text>
+    <text x="64" y="367" class="mono layer-num" fill="#FFFFFF">LAYER 03</text>
+    <text x="64" y="388" class="sans layer-name">Data integrity</text>
+    <text x="64" y="409" class="sans layer-sub" fill="#FFFFFF">RustFS storage core</text>
 
     <!-- Tiles -->
     <rect x="224" y="354" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
@@ -129,7 +130,7 @@
     <text x="452" y="408" class="sans tile-line">Verified on every read</text>
 
     <rect x="652" y="354" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
-    <text x="666" y="374" class="sans tile-title">Self-Healing &amp; SSE/KMS</text>
+    <text x="666" y="374" class="sans tile-title">Self-healing &amp; SSE/KMS</text>
     <text x="666" y="392" class="sans tile-line">Rebuilds degraded shards</text>
     <text x="666" y="408" class="sans tile-line">KMS-wrapped object keys</text>
 
@@ -150,12 +151,12 @@
     <rect x="48" y="454" width="816" height="90" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
     <rect x="48" y="454" width="160" height="90" rx="0" fill="#424853"/>
     <text x="64" y="479" class="mono layer-num" fill="#DCE0E6">LAYER 04</text>
-    <text x="64" y="500" class="sans layer-name">Host &amp; Geo</text>
-    <text x="64" y="521" class="sans layer-sub" fill="#DCE0E6">Infra &amp; Site Boundary</text>
+    <text x="64" y="500" class="sans layer-name">Host &amp; geo</text>
+    <text x="64" y="521" class="sans layer-sub" fill="#DCE0E6">Infra &amp; site boundary</text>
 
     <!-- Tiles -->
     <rect x="224" y="466" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
-    <text x="238" y="486" class="sans tile-title">Hardened OS &amp; Duties</text>
+    <text x="238" y="486" class="sans tile-title">Hardened OS &amp; duties</text>
     <text x="238" y="504" class="sans tile-line">Split S3 vs Linux root</text>
     <text x="238" y="520" class="sans tile-line">Blocks raw disk wipefs</text>
 
@@ -165,7 +166,7 @@
     <text x="452" y="520" class="sans tile-line">Stops clock-jump attacks</text>
 
     <rect x="652" y="466" width="198" height="66" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
-    <text x="666" y="486" class="sans tile-title">Site Replication</text>
+    <text x="666" y="486" class="sans tile-title">Site replication</text>
     <text x="666" y="504" class="sans tile-line">WORM-aware cross-site sync</text>
     <text x="666" y="520" class="sans tile-line">Isolated failure domain</text>
 
