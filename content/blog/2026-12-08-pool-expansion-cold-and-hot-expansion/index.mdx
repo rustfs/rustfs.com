@@ -1,0 +1,267 @@
+---
+title: "Pool Expansion in RustFS: Cold and Hot Expansion, Now Open Source"
+slug: pool-expansion-cold-and-hot-expansion
+description: "Grow a RustFS cluster by adding storage pools. Step-by-step cold expansion (seconds of downtime) and hot expansion (Beta, zero downtime) with the rc CLI."
+date: '2026-12-08T00:00:00.000Z'
+tags:
+  - RustFS
+  - Object Storage
+  - Scaling
+  - Tutorial
+  - Pool Expansion
+image: /images/blog/pool-expansion-cold-and-hot-expansion/cover.png
+---
+
+Capacity planning never ends for a storage system. As data grows, an existing cluster eventually runs short on space, and an enterprise-grade [object storage](/knowledge-center/what-is-object-storage/) system has to let you add capacity quickly and with as little impact on applications as possible.
+
+RustFS scales out by adding storage pools (pool expansion), and capacity grows linearly with each pool. There are two ways to do it: **cold expansion** and **hot expansion**. Cold expansion has evolved with every RustFS release, is now stable, and has been validated in several customers' production environments. Hot expansion is newer. It has finished internal testing, it is currently in **Beta**, and it is expected to ship with the latest release.
+
+Cold expansion involves a short outage (seconds). Hot expansion is performed online, with zero downtime. Choose the mode that fits your requirements. Both modes share one strict rule:
+
+> **The erasure coding and striping layout of a new pool must match the existing pools.** The relevant environment variables are `RUSTFS_ERASURE_SET_DRIVE_COUNT` and `RUSTFS_STORAGE_CLASS_STANDARD` / `RUSTFS_STORAGE_CLASS_RRS`. See [Erasure Coding, Explained](/knowledge-center/erasure-coding-explained/) for how to size a layout, and the [erasure-coding configuration](https://docs.rustfs.com/en/installation/requirement/ec-configuration) reference for those variables.
+
+Here is how the two modes compare:
+
+| | Cold expansion | Hot expansion |
+| --- | --- | --- |
+| Downtime | Short interruption (seconds; existing pools must be restarted) | None (online, no impact on clients during the switch) |
+| Best for | Routine expansion where a short maintenance window is acceptable | 24x7 core workloads that cannot be interrupted |
+| Workflow | Stop existing pools → edit the configuration → start old and new pools together | Enter maintenance mode → stage the new pool → run online preflight checks → hot-reload to switch over |
+| Status | Stable (validated in several customers' production environments) | Beta (internal testing complete; expected to ship with the latest release) |
+
+This post walks through both procedures with a pool expansion example built from single-node, four-drive pools, growing the cluster to four pools. On Kubernetes, the [RustFS Operator](/blog/deploy-and-scale-object-storage-on-kubernetes-with-the-rustfs-operator/) adds pools to a Tenant instead of editing `RUSTFS_VOLUMES` on each node.
+
+## Cold expansion
+
+The cold expansion workflow is:
+
+1. Format the drives of the new pool, then install and configure the RustFS service. **Do not start the RustFS service.** Starting it generates a Deployment ID, and the expansion will fail.
+2. Stop the RustFS service on the existing pool and update its configuration, mainly `RUSTFS_VOLUMES` in `/etc/default/rustfs`.
+3. Start the RustFS services on the existing and new pools at the same time. Once all of them are up, the expansion is complete.
+
+### Initialize the cluster
+
+First, install a [single-node, four-drive](https://docs.rustfs.com/en/installation/linux/single-node-multiple-disk) instance as the first pool (its ID is normally 0). For example, install it from the official [DEB or RPM package](/blog/install-rustfs-with-rpm-and-deb-packages/). Make sure `RUSTFS_VOLUMES` describes one node with four drives:
+
+```bash
+RUSTFS_VOLUMES="http://rustfs-rdma01:9000/data/rustfs{1...4}"
+```
+
+Then start the service:
+
+```bash
+systemctl start rustfs
+```
+
+Once the service is running, open **Pool Management** in the RustFS Console to see the pool:
+
+![Cold expansion: the first pool in Pool Management](/images/blog/pool-expansion-cold-and-hot-expansion/cold-01-first-pool.webp)
+
+You can also check with `rc`, the RustFS [command-line client](/download/cli/):
+
+```bash
+# Set an alias
+rc alias set rustfs http://pool0.ip:9000 RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY
+
+# List pool information
+rc admin pool list rustfs
+Pools:
+  Pool 0: http://rustfs-rdma01:9000/data/rustfs{1...4}
+    Status:       active
+    Availability: online
+    Metadata:     pool=fresh, rebalance=fresh
+    Capacity:     live
+    Decommission: none
+    Rebalance:    none
+    Usage:        7.73 GiB / 399.80 GiB
+```
+
+### Add a second pool
+
+Install the new pool the same way and configure `/etc/default/rustfs`. **Do not start the service yet.**
+
+Next, stop the RustFS service on the existing pool:
+
+```bash
+systemctl stop rustfs
+```
+
+Update `RUSTFS_VOLUMES` in `/etc/default/rustfs`:
+
+```bash
+RUSTFS_VOLUMES="http://rustfs-rdma01:9000/data/rustfs{1...4} http://rustfs-rdma02:9000/data/rustfs{1...4}"
+```
+
+Confirm that the settings above, plus the striping and EC configuration, are identical on the old and new pools. Then start the services on both at the same time. When they are up, the pools appear under **Pool Management** in the RustFS Console:
+
+![Cold expansion: Pool Management after adding the second pool](/images/blog/pool-expansion-cold-and-hot-expansion/cold-02-two-pools.webp)
+
+`rc` shows the same information:
+
+```text
+Pools:
+  Pool 0: http://rustfs-rdma01:9000/data/rustfs{1...4}
+    Status:       active
+    Availability: online
+    Metadata:     pool=fresh, rebalance=fresh
+    Capacity:     live
+    Decommission: none
+    Rebalance:    none
+    Usage:        7.73 GiB / 399.80 GiB
+  Pool 1: http://rustfs-rdma02:9000/data/rustfs{1...4}
+    Status:       active
+    Availability: online
+    Metadata:     pool=fresh, rebalance=fresh
+    Capacity:     live
+    Decommission: none
+    Rebalance:    none
+    Usage:        8.75 GiB / 399.80 GiB
+```
+
+### Add more pools
+
+Repeat the same steps to add more pools, including several at once. For example, with four pools, `RUSTFS_VOLUMES` becomes:
+
+```bash
+RUSTFS_VOLUMES="http://rustfs-rdma01:9000/data/rustfs{1...4} http://rustfs-rdma02:9000/data/rustfs{1...4} http://rustfs-rdma03:9000/data/rustfs{1...4} http://rustfs-rdma04:9000/data/rustfs{1...4}"
+```
+
+After the services on all four pools are running, **Pool Management** in the RustFS Console lists all four:
+
+![Cold expansion: Pool Management with four pools](/images/blog/pool-expansion-cold-and-hot-expansion/cold-03-four-pools.webp)
+
+You can list them with `rc` as well:
+
+```text
+rc admin pool list rustfs
+Pools:
+  Pool 0: http://rustfs-rdma01:9000/data/rustfs{1...4}
+    Status:       active
+    Availability: online
+    Metadata:     pool=fresh, rebalance=fresh
+    Capacity:     live
+    Decommission: none
+    Rebalance:    none
+    Usage:        7.73 GiB / 399.80 GiB
+  Pool 1: http://rustfs-rdma02:9000/data/rustfs{1...4}
+    Status:       active
+    Availability: online
+    Metadata:     pool=fresh, rebalance=fresh
+    Capacity:     live
+    Decommission: none
+    Rebalance:    none
+    Usage:        8.75 GiB / 399.80 GiB
+  Pool 2: http://rustfs-rdma03:9000/data/rustfs{1...4}
+    Status:       active
+    Availability: online
+    Metadata:     pool=fresh, rebalance=fresh
+    Capacity:     live
+    Decommission: none
+    Rebalance:    none
+    Usage:        7.73 GiB / 399.80 GiB
+  Pool 3: http://rustfs-rdma04:9000/data/rustfs{1...4}
+    Status:       active
+    Availability: online
+    Metadata:     pool=fresh, rebalance=fresh
+    Capacity:     live
+    Decommission: none
+    Rebalance:    none
+    Usage:        7.73 GiB / 399.80 GiB
+```
+
+As long as you follow the requirements and the procedure, cold expansion can add any number of pools and grow the cluster's capacity linearly.
+
+Next, hot expansion.
+
+## Hot expansion
+
+> Hot expansion is currently in **Beta**.
+
+The hot expansion workflow is:
+
+1. Put the cluster into maintenance mode (service is not interrupted).
+2. Add the new pool information.
+3. Run the online configuration checks.
+4. If the checks pass, start the expansion.
+
+### Initialize the cluster
+
+Follow the cold expansion section to initialize a single-node, four-drive cluster, and confirm that the service is healthy:
+
+```text
+rc admin pool list rustfs
+Pools:
+  Pool 0: http://rustfs-rdma01:9000/data/rustfs{1...4}
+    Status:       active
+    Availability: online
+    Metadata:     pool=fresh, rebalance=fresh
+    Capacity:     live
+    Decommission: none
+    Rebalance:    none
+    Usage:        7.73 GiB / 399.80 GiB
+```
+
+### Expand the cluster
+
+In the RustFS Console, open **Cluster Management > Pool Management > Expansion** to use hot expansion.
+
+First, click **Enter Maintenance Mode**. Maintenance mode does not interrupt S3 reads and writes. **It does lock the current topology and blocks some pool-related operations, such as rebalance and decommission.**
+
+![Hot expansion: entering maintenance mode](/images/blog/pool-expansion-cold-and-hot-expansion/hot-01-maintenance-mode.webp)
+
+Then enter the address of the new pool under **Target Storage Pool Configuration**:
+
+![Hot expansion: the Target Storage Pool Configuration field](/images/blog/pool-expansion-cold-and-hot-expansion/hot-02-target-config.webp)
+
+Click **Check Configuration** and **Run Preflight Check** to validate the pool configuration and the expansion prerequisites. The expansion can proceed only if the checks pass:
+
+![Hot expansion: Check Configuration and Run Preflight Check results](/images/blog/pool-expansion-cold-and-hot-expansion/hot-03-preflight.webp)
+
+When the checks pass, click **Exit Maintenance & Hot-Reload** to apply the expansion. Once it succeeds, the new pool appears in Pool Management:
+
+![Hot expansion: Pool Management after adding one new pool](/images/blog/pool-expansion-cold-and-hot-expansion/hot-04-one-new-pool.webp)
+
+You can add several pools in one pass the same way. Enter maintenance mode and edit the target pool configuration:
+
+![Hot expansion: Target Storage Pool Configuration when adding two new pools at once](/images/blog/pool-expansion-cold-and-hot-expansion/hot-05-target-config-two-pools.webp)
+
+Click **Check Configuration** and **Run Preflight Check** to complete the pre-expansion checks:
+
+![Hot expansion: checks and preflight results before adding two new pools](/images/blog/pool-expansion-cold-and-hot-expansion/hot-06-preflight-two-pools.webp)
+
+Click **Exit Maintenance & Hot-Reload** and wait for the expansion to finish. Then check the pools:
+
+![Hot expansion: Pool Management after adding two new pools](/images/blog/pool-expansion-cold-and-hot-expansion/hot-07-four-pools.webp)
+
+As long as you follow the requirements and the procedure, hot expansion can also add any number of pools and grow the cluster's capacity linearly.
+
+## Verify with a write test
+
+You can use `rc` to test reads and writes on a cluster that was expanded either way:
+
+```bash
+# Set an alias
+rc alias set rustfs http://pool0.ip:9000 RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY
+
+# Create a bucket
+rc mb rustfs/pool-expansion
+✓ Bucket 'rustfs/pool-expansion' created successfully.
+
+# Upload an object
+rc cp 1.txt rustfs/pool-expansion
+1.txt -> rustfs/pool-expansion/1.txt (13 B)
+```
+
+## Wrapping up
+
+- Pool expansion is how a RustFS cluster adds storage capacity, and a core capability of any enterprise storage product.
+- Cold expansion is stable and costs a short outage (seconds). Hot expansion is online with zero downtime, but it is still in Beta and is being refined.
+- In both modes, the new pool's striping and erasure coding configuration must match the existing pools. Follow that rule and the procedure, and capacity grows linearly.
+
+If you run into any problem while using pool expansion, please report it on GitHub: [github.com/rustfs/rustfs](https://github.com/rustfs/rustfs). In upcoming posts we will cover pool management features such as data rebalance and pool decommission.
+
+Keep exploring rustfs.com:
+
+- [What is object storage?](/knowledge-center/what-is-object-storage/) — the concepts behind the storage layer.
+- [Erasure Coding, Explained](/knowledge-center/erasure-coding-explained/) — the math behind the layouts that new pools must match.
+- [High availability and scale](/product/high-availability-scale/) — how RustFS clusters grow.
