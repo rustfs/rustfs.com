@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640">
+  <defs>
+    <style>
+      .sans { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 1px; fill: #5A616D; }
+      .title { font-size: 24px; font-weight: 700; fill: #0B0E14; }
+      .panel-hdr { font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+      .panel-tag { font-size: 10.5px; font-weight: 600; letter-spacing: 0.8px; }
+      .box-title { font-size: 13.5px; font-weight: 700; fill: #0B0E14; }
+      .sub-mono { font-size: 10px; font-weight: 600; letter-spacing: 0.4px; }
+      .body { font-size: 11.5px; fill: #424853; }
+      .body-ink { font-size: 11.5px; font-weight: 600; fill: #0B0E14; }
+      .muted { font-size: 11.5px; fill: #5A616D; }
+    </style>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0062FF"/>
+    </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#424853"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas and Frame -->
+  <rect x="0" y="0" width="1200" height="640" rx="0" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="639" rx="0" fill="none" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="40" y="34" class="mono eyebrow">ARCHITECTURE COMPARISON // MULTI-SITE TOPOLOGY</text>
+  <text x="40" y="64" class="sans title">Bucket replication vs. site replication</text>
+  <line x1="40" y1="84" x2="1160" y2="84" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- ========================================================= -->
+  <!-- LEFT PANEL: BUCKET REPLICATION                            -->
+  <!-- ========================================================= -->
+  <rect x="40" y="102" width="540" height="466" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <rect x="40" y="102" width="540" height="42" rx="0" fill="#EAEDF2" stroke="#C4C9D2" stroke-width="1"/>
+  <rect x="56" y="119" width="8" height="8" rx="0" fill="#5A616D"/>
+  <text x="74" y="127" class="mono panel-hdr" fill="#0B0E14">BUCKET REPLICATION</text>
+  <text x="564" y="127" class="mono panel-tag" fill="#5A616D" text-anchor="end">SELECTIVE · DATA PLANE ONLY</text>
+
+  <!-- Cluster A -->
+  <rect x="58" y="164" width="194" height="274" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <rect x="58" y="164" width="194" height="30" rx="0" fill="#EAEDF2" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="155" y="183" class="mono sub-mono" fill="#0B0E14" text-anchor="middle">CLUSTER A (SOURCE)</text>
+
+  <!-- Cluster A Local IAM -->
+  <rect x="72" y="208" width="166" height="50" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="82" y="227" class="mono sub-mono" fill="#5A616D">LOCAL IAM &amp; BUCKETS</text>
+  <text x="82" y="246" class="sans muted">Managed independently</text>
+
+  <!-- Cluster A Matched Bucket -->
+  <rect x="72" y="272" width="166" height="78" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>
+  <text x="82" y="292" class="mono sub-mono" fill="#014FDD">BUCKET: PROD-LEDGER</text>
+  <text x="82" y="312" class="mono" font-size="10.5" fill="#424853">prefix=logs/ · tag=dr</text>
+  <text x="82" y="334" class="sans body-ink">Objects + versions</text>
+
+  <!-- Cluster A Unmatched Bucket -->
+  <rect x="72" y="362" width="166" height="62" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="82" y="382" class="mono sub-mono" fill="#5A616D">BUCKET: ETL-SCRATCH</text>
+  <text x="82" y="405" class="sans muted">No rule — stays local</text>
+
+  <!-- Cluster B -->
+  <rect x="368" y="164" width="194" height="274" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+  <rect x="368" y="164" width="194" height="30" rx="0" fill="#EAEDF2" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="465" y="183" class="mono sub-mono" fill="#0B0E14" text-anchor="middle">CLUSTER B (TARGET)</text>
+
+  <!-- Cluster B Local IAM -->
+  <rect x="382" y="208" width="166" height="50" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="392" y="227" class="mono sub-mono" fill="#5A616D">LOCAL IAM &amp; BUCKETS</text>
+  <text x="392" y="246" class="sans muted">Operator-managed</text>
+
+  <!-- Cluster B Target Bucket -->
+  <rect x="382" y="272" width="166" height="78" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>
+  <text x="392" y="292" class="mono sub-mono" fill="#014FDD">BUCKET: DR-LEDGER</text>
+  <text x="392" y="312" class="mono" font-size="10.5" fill="#014FDD">status = REPLICA</text>
+  <text x="392" y="334" class="sans body-ink">Matched keys only</text>
+
+  <!-- Cluster B Target Note -->
+  <rect x="382" y="362" width="166" height="62" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="392" y="382" class="mono sub-mono" fill="#5A616D">FLEXIBLE TARGETS</text>
+  <text x="392" y="400" class="sans muted">1-way, 2-way, or</text>
+  <text x="392" y="415" class="sans muted">multi-target S3 rules</text>
+
+  <!-- Connectors between Cluster A and Cluster B -->
+  <line x1="252" y1="233" x2="368" y2="233" stroke="#9AA0AC" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <rect x="272" y="221" width="76" height="24" rx="0" fill="#EAEDF2" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="310" y="237" class="mono" font-size="9.5" font-weight="600" letter-spacing="0.6px" fill="#5A616D" text-anchor="middle">NOT SYNCED</text>
+
+  <line x1="238" y1="311" x2="380" y2="311" stroke="#0062FF" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <rect x="266" y="284" width="88" height="20" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <text x="310" y="298" class="mono" font-size="9.5" font-weight="700" letter-spacing="0.6px" fill="#014FDD" text-anchor="middle">OBJECTS ONLY</text>
+  <text x="310" y="330" class="sans" font-size="10.5" fill="#424853" text-anchor="middle">prefix / tag filter</text>
+
+  <!-- Left Panel Bottom Summary -->
+  <rect x="58" y="454" width="504" height="96" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="74" y="472" width="6" height="6" rx="0" fill="#0062FF"/>
+  <text x="88" y="479" class="sans body"><tspan font-weight="600" fill="#0B0E14">Scope:</tspan> Selected buckets, optional prefix and object-tag filters.</text>
+  <rect x="74" y="498" width="6" height="6" rx="0" fill="#9AA0AC"/>
+  <text x="88" y="505" class="sans body"><tspan font-weight="600" fill="#0B0E14">Control plane:</tspan> Buckets, policies, and IAM are maintained separately.</text>
+  <rect x="74" y="524" width="6" height="6" rx="0" fill="#5A616D"/>
+  <text x="88" y="531" class="sans body"><tspan font-weight="600" fill="#0B0E14">Primary fit:</tspan> Selective DR, cost control, or external S3-compatible targets.</text>
+
+  <!-- ========================================================= -->
+  <!-- RIGHT PANEL: SITE REPLICATION                             -->
+  <!-- ========================================================= -->
+  <rect x="600" y="102" width="560" height="466" rx="0" fill="#F4F6F9" stroke="#0062FF" stroke-width="1.5"/>
+  <rect x="600" y="102" width="560" height="42" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>
+  <rect x="616" y="119" width="8" height="8" rx="0" fill="#0062FF"/>
+  <text x="634" y="127" class="mono panel-hdr" fill="#014FDD">SITE REPLICATION</text>
+  <text x="1144" y="127" class="mono panel-tag" fill="#014FDD" text-anchor="end">ACTIVE-ACTIVE PEER MESH · FULL STATE</text>
+
+  <!-- Synchronized Control & Identity Plane (Oxide Focal Highlight) -->
+  <rect x="622" y="162" width="516" height="72" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
+  <rect x="636" y="176" width="8" height="8" rx="0" fill="#FF5E14"/>
+  <text x="652" y="184" class="mono" font-size="11" font-weight="700" letter-spacing="1px" fill="#B33A10">SYNCHRONIZED CONTROL &amp; IDENTITY PLANE</text>
+  <text x="636" y="205" class="sans body-ink">IAM: <tspan font-weight="400" fill="#424853">Users · groups · policies · policy mappings · service accounts</tspan></text>
+  <text x="636" y="223" class="sans body-ink">Buckets: <tspan font-weight="400" fill="#424853">Creation · policies · SSE · CORS · tagging · Object Lock · ILM expiry</tspan></text>
+
+  <!-- Orthogonal Control-Plane Drop Arrows to Sites A, B, C (neutral ink so Oxide never contacts #0062FF) -->
+  <line x1="698" y1="238" x2="698" y2="264" stroke="#424853" stroke-width="1.5" marker-start="url(#arrow-ink)" marker-end="url(#arrow-ink)"/>
+  <line x1="880" y1="238" x2="880" y2="264" stroke="#424853" stroke-width="1.5" marker-start="url(#arrow-ink)" marker-end="url(#arrow-ink)"/>
+  <line x1="1062" y1="238" x2="1062" y2="264" stroke="#424853" stroke-width="1.5" marker-start="url(#arrow-ink)" marker-end="url(#arrow-ink)"/>
+
+  <!-- Peer Site A -->
+  <rect x="622" y="270" width="152" height="122" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1.5"/>
+  <rect x="622" y="270" width="152" height="28" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <text x="698" y="288" class="mono sub-mono" fill="#014FDD" text-anchor="middle">SITE A · US-WEST</text>
+  <text x="698" y="316" class="mono" font-size="10" fill="#5A616D" text-anchor="middle">dep-id: a19f-...</text>
+  <text x="698" y="338" class="sans body-ink" text-anchor="middle">Local EC quorum</text>
+  <text x="698" y="358" class="sans body" text-anchor="middle">Shared IAM + buckets</text>
+  <text x="698" y="378" class="sans" font-size="11.5" font-weight="600" fill="#014FDD" text-anchor="middle">Versioned objects</text>
+
+  <!-- Peer Site B -->
+  <rect x="804" y="270" width="152" height="122" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1.5"/>
+  <rect x="804" y="270" width="152" height="28" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <text x="880" y="288" class="mono sub-mono" fill="#014FDD" text-anchor="middle">SITE B · US-EAST</text>
+  <text x="880" y="316" class="mono" font-size="10" fill="#5A616D" text-anchor="middle">dep-id: b42c-...</text>
+  <text x="880" y="338" class="sans body-ink" text-anchor="middle">Local EC quorum</text>
+  <text x="880" y="358" class="sans body" text-anchor="middle">Shared IAM + buckets</text>
+  <text x="880" y="378" class="sans" font-size="11.5" font-weight="600" fill="#014FDD" text-anchor="middle">Versioned objects</text>
+
+  <!-- Peer Site C -->
+  <rect x="986" y="270" width="152" height="122" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1.5"/>
+  <rect x="986" y="270" width="152" height="28" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <text x="1062" y="288" class="mono sub-mono" fill="#014FDD" text-anchor="middle">SITE C · EU-WEST</text>
+  <text x="1062" y="316" class="mono" font-size="10" fill="#5A616D" text-anchor="middle">dep-id: c87e-...</text>
+  <text x="1062" y="338" class="sans body-ink" text-anchor="middle">Local EC quorum</text>
+  <text x="1062" y="358" class="sans body" text-anchor="middle">Shared IAM + buckets</text>
+  <text x="1062" y="378" class="sans" font-size="11.5" font-weight="600" fill="#014FDD" text-anchor="middle">Versioned objects</text>
+
+  <!-- Data-Plane Bidirectional Mesh Bus -->
+  <path d="M 698 394 L 698 420 L 1062 420 L 1062 394" fill="none" stroke="#0062FF" stroke-width="1.8" marker-start="url(#arrow-blue)" marker-end="url(#arrow-blue)"/>
+  <line x1="880" y1="394" x2="880" y2="420" stroke="#0062FF" stroke-width="1.8" marker-start="url(#arrow-blue)"/>
+  <rect x="876" y="416" width="8" height="8" rx="0" fill="#0062FF"/>
+  <text x="880" y="440" class="mono" font-size="10" font-weight="700" letter-spacing="0.8px" fill="#014FDD" text-anchor="middle">DATA PLANE · RECONCILER-MANAGED VERSIONED OBJECT SYNC</text>
+
+  <!-- Right Panel Bottom Summary -->
+  <rect x="622" y="454" width="516" height="96" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="638" y="472" width="6" height="6" rx="0" fill="#0062FF"/>
+  <text x="652" y="479" class="sans body"><tspan font-weight="600" fill="#0B0E14">Scope:</tspan> Whole peer mesh; reconciler installs rules across peer buckets.</text>
+  <rect x="638" y="498" width="6" height="6" rx="0" fill="#FF5E14"/>
+  <text x="652" y="505" class="sans body"><tspan font-weight="600" fill="#0B0E14">Control plane:</tspan> Identical credentials, IAM policies, and buckets per site.</text>
+  <rect x="638" y="524" width="6" height="6" rx="0" fill="#0B0E14"/>
+  <text x="652" y="531" class="sans body"><tspan font-weight="600" fill="#0B0E14">Primary fit:</tspan> Active-active multi-site resilience and uniform app failover.</text>
+
+  <!-- ========================================================= -->
+  <!-- BOTTOM LEGEND STRIP                                       -->
+  <!-- ========================================================= -->
+  <rect x="40" y="584" width="1120" height="36" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="60" y="598" width="8" height="8" rx="0" fill="#0062FF"/>
+  <text x="76" y="606" class="sans body">Data-plane versioned object replication</text>
+
+  <rect x="370" y="598" width="8" height="8" rx="0" fill="#FF5E14"/>
+  <text x="386" y="606" class="sans body">Synchronized IAM &amp; bucket metadata (site replication only)</text>
+
+  <rect x="804" y="598" width="8" height="8" rx="0" fill="#9AA0AC"/>
+  <text x="820" y="606" class="sans body">Cluster-local state (operator-managed)</text>
+</svg>

@@ -1,0 +1,195 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620">
+  <style>
+    .sans { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 1px; }
+    .title { font-size: 22px; font-weight: 700; fill: #0B0E14; }
+    .col-eyebrow { font-size: 10px; font-weight: 600; letter-spacing: 1px; }
+    .col-title { font-size: 13.5px; font-weight: 700; fill: #0B0E14; }
+    .row-title { font-size: 13px; font-weight: 700; fill: #0B0E14; }
+    .row-sub { font-size: 11px; fill: #5A616D; }
+    .cell-main { font-size: 12.5px; font-weight: 600; fill: #0B0E14; }
+    .cell-sub { font-size: 11px; fill: #5A616D; }
+    .cell-oxide { font-size: 12.5px; font-weight: 700; fill: #B33A10; }
+    .cell-blue { font-size: 12.5px; font-weight: 600; fill: #014FDD; }
+    .muted { font-size: 11px; fill: #5A616D; }
+  </style>
+
+  <!-- Outer Canvas -->
+  <rect x="0.5" y="0.5" width="1199" height="619" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="48" y="42" class="mono eyebrow" fill="#014FDD">PROTECTION MATRIX · S3 STORAGE CONTROLS</text>
+  <text x="48" y="72" class="sans title">How protection levels behave under deletion, compromise, and audit</text>
+  <line x1="48" y1="90" x2="1152" y2="90" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Table Header Row (y=108..174, h=66) -->
+  <!-- Col 0: x=48 w=264 -->
+  <rect x="48" y="108" width="264" height="66" rx="0" fill="#0B0E14" stroke="#0B0E14" stroke-width="1"/>
+  <text x="64" y="138" class="mono col-eyebrow" fill="#9AA0AC">CONTROL DIMENSION</text>
+  <text x="64" y="158" class="sans" font-size="12.5" font-weight="600" fill="#FFFFFF">Operation / threat</text>
+
+  <!-- Col 1: x=312 w=200 -->
+  <rect x="312" y="108" width="200" height="66" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="328" y="135" class="mono col-eyebrow" fill="#5A616D">01 · UNVERSIONED</text>
+  <text x="328" y="156" class="sans col-title">Standard bucket</text>
+
+  <!-- Col 2: x=512 w=200 -->
+  <rect x="512" y="108" width="200" height="66" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="528" y="135" class="mono col-eyebrow" fill="#5A616D">02 · VERSIONED ONLY</text>
+  <text x="528" y="156" class="sans col-title">Versioning enabled</text>
+
+  <!-- Col 3: x=712 w=210 -->
+  <rect x="712" y="108" width="210" height="66" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <rect x="712" y="108" width="210" height="4" rx="0" fill="#0062FF"/>
+  <text x="728" y="135" class="mono col-eyebrow" fill="#014FDD">03 · GOVERNANCE</text>
+  <text x="728" y="156" class="sans col-title">Object Lock (bypassable)</text>
+
+  <!-- Col 4: x=922 w=230 (Focal Oxide Column) -->
+  <rect x="922" y="108" width="230" height="66" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
+  <rect x="922" y="108" width="230" height="4" rx="0" fill="#FF5E14"/>
+  <text x="938" y="135" class="mono col-eyebrow" fill="#B33A10">04 · COMPLIANCE + HOLD</text>
+  <text x="938" y="156" class="sans col-title">Strict WORM invariant</text>
+
+  <!-- ROW 1: y=174..248 (h=74) - Standard IAM DELETE -->
+  <rect x="48" y="174" width="264" height="74" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="64" y="205" class="sans row-title">Standard IAM DELETE</text>
+  <text x="64" y="224" class="mono row-sub">DELETE /bucket/key</text>
+
+  <rect x="312" y="174" width="200" height="74" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="328" y="196" width="8" height="8" rx="0" fill="#9AA0AC"/>
+  <text x="344" y="204" class="sans cell-main">Permanent loss</text>
+  <text x="328" y="225" class="sans cell-sub">Object removed immediately</text>
+
+  <rect x="512" y="174" width="200" height="74" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="528" y="196" width="8" height="8" rx="0" fill="#0062FF"/>
+  <text x="544" y="204" class="sans cell-blue">Delete marker only</text>
+  <text x="528" y="225" class="sans cell-sub">Prior versions recoverable</text>
+
+  <rect x="712" y="174" width="210" height="74" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="728" y="196" width="8" height="8" rx="0" fill="#0062FF"/>
+  <text x="744" y="204" class="sans cell-blue">Delete marker only</text>
+  <text x="728" y="225" class="sans cell-sub">Locked version stays intact</text>
+
+  <rect x="922" y="174" width="230" height="74" rx="0" fill="#FFFFFF" stroke="#FF5E14" stroke-width="1"/>
+  <rect x="938" y="196" width="8" height="8" rx="0" fill="#FF5E14"/>
+  <text x="954" y="204" class="sans cell-oxide">Delete marker only</text>
+  <text x="938" y="225" class="sans cell-sub">Locked version stays intact</text>
+
+  <!-- ROW 2: y=248..322 (h=74) - Admin / Root Delete Version -->
+  <rect x="48" y="248" width="264" height="74" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="64" y="279" class="sans row-title">Admin / root purge</text>
+  <text x="64" y="298" class="mono row-sub">DELETE ?versionId=&lt;id&gt;</text>
+
+  <rect x="312" y="248" width="200" height="74" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="328" y="270" width="8" height="8" rx="0" fill="#9AA0AC"/>
+  <text x="344" y="278" class="sans cell-main">Allowed</text>
+  <text x="328" y="299" class="sans cell-sub">No version history kept</text>
+
+  <rect x="512" y="248" width="200" height="74" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="528" y="270" width="8" height="8" rx="0" fill="#9AA0AC"/>
+  <text x="544" y="278" class="sans cell-main">Allowed (destroys all)</text>
+  <text x="528" y="299" class="sans cell-sub">With DeleteObjectVersion</text>
+
+  <rect x="712" y="248" width="210" height="74" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="728" y="270" width="8" height="8" rx="0" fill="#0062FF"/>
+  <text x="744" y="278" class="sans cell-blue">Allowed w/ bypass</text>
+  <text x="728" y="299" class="sans cell-sub">Bypass IAM + request header</text>
+
+  <rect x="922" y="248" width="230" height="74" rx="0" fill="#FFFFFF" stroke="#FF5E14" stroke-width="1"/>
+  <rect x="938" y="270" width="8" height="8" rx="0" fill="#FF5E14"/>
+  <text x="954" y="278" class="sans cell-oxide">Denied (403)</text>
+  <text x="938" y="299" class="sans cell-sub">Blocked even for root user</text>
+
+  <!-- ROW 3: y=322..396 (h=74) - Shorten Retention -->
+  <rect x="48" y="322" width="264" height="74" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="64" y="353" class="sans row-title">Shorten retention</text>
+  <text x="64" y="372" class="mono row-sub">PutObjectRetention</text>
+
+  <rect x="312" y="322" width="200" height="74" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="328" y="344" width="8" height="8" rx="0" fill="#9AA0AC"/>
+  <text x="344" y="352" class="sans cell-main">Not applicable</text>
+  <text x="328" y="373" class="sans cell-sub">No retention metadata</text>
+
+  <rect x="512" y="322" width="200" height="74" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="528" y="344" width="8" height="8" rx="0" fill="#9AA0AC"/>
+  <text x="544" y="352" class="sans cell-main">Not applicable</text>
+  <text x="528" y="373" class="sans cell-sub">No retention metadata</text>
+
+  <rect x="712" y="322" width="210" height="74" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="728" y="344" width="8" height="8" rx="0" fill="#0062FF"/>
+  <text x="744" y="352" class="sans cell-blue">Allowed w/ bypass</text>
+  <text x="728" y="373" class="sans cell-sub">Can shorten or clear date</text>
+
+  <rect x="922" y="322" width="230" height="74" rx="0" fill="#FFFFFF" stroke="#FF5E14" stroke-width="1"/>
+  <rect x="938" y="344" width="8" height="8" rx="0" fill="#FF5E14"/>
+  <text x="954" y="352" class="sans cell-oxide">Denied (403)</text>
+  <text x="938" y="373" class="sans cell-sub">Extend only; no downgrade</text>
+
+  <!-- ROW 4: y=396..470 (h=74) - Ransomware Resistance -->
+  <rect x="48" y="396" width="264" height="74" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="64" y="427" class="sans row-title">Ransomware resistance</text>
+  <text x="64" y="446" class="sans row-sub">Stolen backup / S3 admin key</text>
+
+  <rect x="312" y="396" width="200" height="74" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="328" y="418" width="8" height="8" rx="0" fill="#9AA0AC"/>
+  <text x="344" y="426" class="sans cell-main">None</text>
+  <text x="328" y="447" class="sans cell-sub">Immediate overwrite or wipe</text>
+
+  <rect x="512" y="396" width="200" height="74" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="528" y="418" width="8" height="8" rx="0" fill="#9AA0AC"/>
+  <text x="544" y="426" class="sans cell-main">Low</text>
+  <text x="528" y="447" class="sans cell-sub">Attacker purges all versions</text>
+
+  <rect x="712" y="396" width="210" height="74" rx="0" fill="#F4F6F9" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="728" y="418" width="8" height="8" rx="0" fill="#0062FF"/>
+  <text x="744" y="426" class="sans cell-blue">Moderate</text>
+  <text x="728" y="447" class="sans cell-sub">Fails if stolen key has bypass</text>
+
+  <rect x="922" y="396" width="230" height="74" rx="0" fill="#FFFFFF" stroke="#FF5E14" stroke-width="1"/>
+  <rect x="938" y="418" width="8" height="8" rx="0" fill="#FF5E14"/>
+  <text x="954" y="426" class="sans cell-oxide">High (S3 API layer)</text>
+  <text x="938" y="447" class="sans cell-sub">Immutable restore points survive</text>
+
+  <!-- ROW 5: y=470..544 (h=74) - SEC Rule 17a-4(f) Suitability -->
+  <rect x="48" y="470" width="264" height="74" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="64" y="501" class="sans row-title">SEC Rule 17a-4(f) WORM</text>
+  <text x="64" y="520" class="sans row-sub">Strict regulatory immutability</text>
+
+  <rect x="312" y="470" width="200" height="74" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="328" y="492" width="8" height="8" rx="0" fill="#9AA0AC"/>
+  <text x="344" y="500" class="sans cell-main">Unsuitable</text>
+  <text x="328" y="521" class="sans cell-sub">Mutable storage state</text>
+
+  <rect x="512" y="470" width="200" height="74" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="528" y="492" width="8" height="8" rx="0" fill="#9AA0AC"/>
+  <text x="544" y="500" class="sans cell-main">Unsuitable</text>
+  <text x="528" y="521" class="sans cell-sub">Admin can erase history</text>
+
+  <rect x="712" y="470" width="210" height="74" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+  <rect x="728" y="492" width="8" height="8" rx="0" fill="#0062FF"/>
+  <text x="744" y="500" class="sans cell-blue">Insufficient alone</text>
+  <text x="728" y="521" class="sans cell-sub">Bypass allows early deletion</text>
+
+  <rect x="922" y="470" width="230" height="74" rx="0" fill="#FFFFFF" stroke="#FF5E14" stroke-width="1"/>
+  <rect x="938" y="492" width="8" height="8" rx="0" fill="#FF5E14"/>
+  <text x="954" y="500" class="sans cell-oxide">WORM control fit</text>
+  <text x="938" y="521" class="sans cell-sub">Pair w/ NTP, OS &amp; audit review</text>
+
+  <!-- Crisp Outer Highlight Frame around Column 4 -->
+  <rect x="922" y="108" width="230" height="436" rx="0" fill="none" stroke="#FF5E14" stroke-width="1.5"/>
+
+  <!-- Footer Legend -->
+  <line x1="48" y1="566" x2="1152" y2="566" stroke="#DCE0E6" stroke-width="1"/>
+
+  <rect x="48" y="584" width="10" height="10" rx="0" fill="#9AA0AC"/>
+  <text x="66" y="593" class="sans muted">No WORM protection</text>
+
+  <rect x="218" y="584" width="10" height="10" rx="0" fill="#0062FF"/>
+  <text x="236" y="593" class="sans muted">Conditional / bypassable guard</text>
+
+  <rect x="444" y="584" width="10" height="10" rx="0" fill="#FF5E14"/>
+  <text x="462" y="593" class="sans muted">Hard WORM invariant (S3 API)</text>
+
+  <text x="1152" y="593" class="mono" font-size="10" fill="#5A616D" text-anchor="end">SOFTWARE WORM REQUIRES OS &amp; CLOCK HARDENING</text>
+</svg>

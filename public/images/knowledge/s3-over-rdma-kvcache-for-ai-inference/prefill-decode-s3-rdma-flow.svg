@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="svg2-title svg2-desc">
+  <title id="svg2-title">Disaggregated Prefill and Decode KV cache data flow over S3 Over RDMA</title>
+  <desc id="svg2-desc">Architecture showing a prefix-aware router dispatching cache misses and large-suffix partial hits to a Prefill pool and full or tiny-suffix hits to a Decode pool, connected to a RustFS shared KV bucket via signed S3 HTTPS control plane and one-sided RDMA READ and WRITE transfers.</desc>
+  <defs>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#0B0E14"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#0062FF"/>
+    </marker>
+    <marker id="arr-oxide" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#FF5E14"/>
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#5A616D"/>
+    </marker>
+    <marker id="arr-slate-rev" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 10 0 L 0 5 L 10 10 Z" fill="#5A616D"/>
+    </marker>
+  </defs>
+  <style>
+    .eyebrow { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 600; letter-spacing: 1px; fill: #5A616D; }
+    .title { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 24px; font-weight: 700; fill: #0B0E14; }
+    .box-eyebrow { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 600; letter-spacing: 1px; fill: #5A616D; }
+    .box-title { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 15px; font-weight: 700; fill: #0B0E14; }
+    .box-sub { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; font-weight: 400; fill: #424853; }
+    .mono-sm { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 600; fill: #0B0E14; }
+    .mono-xs { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.6px; fill: #5A616D; }
+    .legend { font-family: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; font-weight: 500; fill: #424853; }
+  </style>
+
+  <!-- Background & Outer Border -->
+  <rect x="0" y="0" width="1200" height="640" rx="0" fill="#FFFFFF"/>
+  <rect x="0.5" y="0.5" width="1199" height="639" rx="0" fill="none" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="40" y="38" class="eyebrow">DATA FLOW · DISAGGREGATED PREFILL / DECODE SERVING</text>
+  <text x="40" y="70" class="title">How S3 Over RDMA serves cache hits and persists misses</text>
+  <line x1="40" y1="90" x2="1160" y2="90" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- COLUMN 1: Incoming Request & Prefix-Aware Router (x=40..236) -->
+  <g>
+    <rect x="40" y="118" width="196" height="64" rx="0" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1.5"/>
+    <text x="54" y="140" class="box-eyebrow">INCOMING REQUEST</text>
+    <text x="54" y="160" class="box-title" style="font-size:13px">Prompt / agent turn</text>
+    <text x="54" y="174" class="mono-xs">prefix tokens + model ABI</text>
+
+    <path d="M 138 182 L 138 214" fill="none" stroke="#0B0E14" stroke-width="1.5" marker-end="url(#arr-ink)"/>
+
+    <rect x="40" y="218" width="196" height="214" rx="0" fill="#FFFFFF" stroke="#0B0E14" stroke-width="1.5"/>
+    <rect x="40" y="218" width="196" height="5" rx="0" fill="#0B0E14"/>
+    <text x="54" y="244" class="box-eyebrow">INFERENCE ROUTER</text>
+    <text x="54" y="268" class="box-title">Prefix-aware</text>
+    <text x="54" y="287" class="box-title">scheduler</text>
+
+    <rect x="54" y="305" width="5" height="5" rx="0" fill="#0B0E14"/>
+    <text x="66" y="311" class="box-sub">Hash prefix blocks</text>
+    <rect x="54" y="328" width="5" height="5" rx="0" fill="#0B0E14"/>
+    <text x="66" y="334" class="box-sub">Query prefix index</text>
+    <rect x="54" y="351" width="5" height="5" rx="0" fill="#FF5E14"/>
+    <text x="66" y="357" class="box-sub">Full/tiny hit → Decode</text>
+    <rect x="54" y="374" width="5" height="5" rx="0" fill="#0062FF"/>
+    <text x="66" y="380" class="box-sub">Miss or large suffix →</text>
+    <text x="66" y="396" class="box-sub">Prefill pool</text>
+  </g>
+
+  <!-- Routing Connectors: Column 1 -> Column 2 -->
+  <!-- Cache Miss / Partial Hit branch (Signal Blue) -->
+  <path d="M 236 270 L 266 270 L 266 202 L 296 202" fill="none" stroke="#0062FF" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <rect x="239" y="168" width="56" height="28" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1"/>
+  <text x="267" y="180" class="mono-xs" style="fill:#014FDD; font-size:9px" text-anchor="middle">MISS /</text>
+  <text x="267" y="191" class="mono-xs" style="fill:#014FDD; font-size:9px" text-anchor="middle">PARTIAL</text>
+
+  <!-- Cache Hit branch (Oxide) -->
+  <path d="M 236 364 L 266 364 L 266 430 L 296 430" fill="none" stroke="#FF5E14" stroke-width="2" marker-end="url(#arr-oxide)"/>
+  <rect x="239" y="438" width="56" height="28" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1"/>
+  <text x="267" y="450" class="mono-xs" style="fill:#B33A10; font-size:9px" text-anchor="middle">DIRECT</text>
+  <text x="267" y="461" class="mono-xs" style="fill:#B33A10; font-size:9px" text-anchor="middle">FULL HIT</text>
+
+  <!-- COLUMN 2: Prefill Pool & Decode Pool (x=300..576) -->
+  <!-- Prefill Pool (top) -->
+  <g>
+    <rect x="300" y="118" width="276" height="172" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1.5"/>
+    <text x="316" y="142" class="box-eyebrow" style="fill:#014FDD">PREFILL POOL · COMPUTE-BOUND</text>
+    <text x="316" y="166" class="box-title">Compute missing or delta KV</text>
+
+    <rect x="316" y="180" width="244" height="44" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
+    <text x="328" y="198" class="mono-sm">Registered GPU HBM / DRAM</text>
+    <text x="328" y="215" class="box-sub">Partial hits fetch prefix first</text>
+
+    <rect x="316" y="234" width="244" height="42" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+    <text x="328" y="252" class="box-sub">Async S3 PUT sends buffer desc.</text>
+    <text x="328" y="268" class="mono-xs">Off the Decode handoff path</text>
+  </g>
+
+  <!-- Prefill to Decode KV handoff connector -->
+  <path d="M 408 290 L 408 338" fill="none" stroke="#424853" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-slate)"/>
+  <text x="418" y="319" class="mono-xs">KV HANDOFF (NIXL)</text>
+
+  <!-- Decode Pool (bottom) -->
+  <g>
+    <rect x="300" y="342" width="276" height="176" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1.5"/>
+    <text x="316" y="366" class="box-eyebrow" style="fill:#B33A10">DECODE POOL · BANDWIDTH-BOUND</text>
+    <text x="316" y="390" class="box-title">Skip prefix prefill · generate</text>
+
+    <rect x="316" y="404" width="244" height="46" rx="0" fill="#FFFFFF" stroke="#FF5E14" stroke-width="1"/>
+    <text x="328" y="423" class="mono-sm" style="fill:#B33A10">Registered GPU HBM / DRAM</text>
+    <text x="328" y="440" class="box-sub">Direct RDMA WRITE target buffer</text>
+
+    <rect x="316" y="460" width="244" height="44" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+    <text x="328" y="478" class="box-sub">Tiny suffix only (within TPOT SLA)</text>
+    <text x="328" y="495" class="mono-xs">Low TTFT · Stable decode TPOT</text>
+  </g>
+
+  <!-- COLUMN 3: S3 Over RDMA Transport Lanes (x=632..852) -->
+  <!-- Lane 1: Cache Miss async PUT (RDMA READ by server) -->
+  <g>
+    <rect x="632" y="158" width="220" height="90" rx="0" fill="#EFF4FF" stroke="#0062FF" stroke-width="1.5"/>
+    <text x="646" y="182" class="box-eyebrow" style="fill:#014FDD">ASYNC PERSIST · PUT</text>
+    <text x="646" y="205" class="box-title">Server RDMA READ</text>
+    <text x="646" y="224" class="box-sub">Pulls KV chunks via NIXL/UCX</text>
+    <text x="646" y="238" class="mono-xs">or cuObject · Zero HTTP body</text>
+  </g>
+  <!-- Arrows for Lane 1 (Data moves Prefill -> RustFS) -->
+  <path d="M 576 202 L 628 202" fill="none" stroke="#0062FF" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <path d="M 852 202 L 896 202" fill="none" stroke="#0062FF" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+  <!-- Lane 2: Signed S3 HTTPS Control Plane -->
+  <g>
+    <rect x="632" y="274" width="220" height="80" rx="0" fill="#FFFFFF" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="646" y="296" class="box-eyebrow">CONTROL PLANE · :9000</text>
+    <text x="646" y="319" class="box-title">Signed S3 HTTPS</text>
+    <text x="646" y="338" class="box-sub">SigV4 · IAM · Key &amp; RDMA desc.</text>
+  </g>
+  <!-- Control plane orthogonal bidirectional dashed bus connecting both pools & RustFS -->
+  <path d="M 580 255 L 604 255 L 604 374 L 580 374" fill="none" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#arr-slate-rev)" marker-end="url(#arr-slate)"/>
+  <path d="M 604 314 L 628 314" fill="none" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-slate)"/>
+  <path d="M 856 314 L 896 314" fill="none" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="4 3" marker-start="url(#arr-slate-rev)" marker-end="url(#arr-slate)"/>
+
+  <!-- Lane 3: Cache Hit direct GET (RDMA WRITE by server) -->
+  <g>
+    <rect x="632" y="384" width="220" height="90" rx="0" fill="#FFF3EC" stroke="#FF5E14" stroke-width="1.5"/>
+    <text x="646" y="406" class="box-eyebrow" style="fill:#B33A10">CACHE HIT FETCH · GET</text>
+    <text x="646" y="429" class="box-title">Server RDMA WRITE</text>
+    <text x="646" y="448" class="box-sub">Writes directly into GPU/DRAM</text>
+    <text x="646" y="463" class="mono-xs" style="fill:#B33A10">NIXL desc. or cuObject token</text>
+  </g>
+  <!-- Arrows for Lane 3 (Data moves RustFS -> Decode Pool, or Prefill on partial hits) -->
+  <path d="M 896 429 L 856 429" fill="none" stroke="#FF5E14" stroke-width="2.5" marker-end="url(#arr-oxide)"/>
+  <path d="M 632 429 L 580 429" fill="none" stroke="#FF5E14" stroke-width="2.5" marker-end="url(#arr-oxide)"/>
+  <rect x="615" y="426" width="6" height="6" rx="0" fill="#FF5E14"/>
+  <path d="M 618 429 L 618 321 M 618 307 L 618 214 L 580 214" fill="none" stroke="#FF5E14" stroke-width="1.75" stroke-dasharray="4 3" marker-end="url(#arr-oxide)"/>
+
+  <!-- COLUMN 4: RustFS Shared KV Bucket (x=900..1160) -->
+  <g>
+    <rect x="900" y="118" width="260" height="400" rx="0" fill="#F4F6F9" stroke="#0062FF" stroke-width="2"/>
+    <rect x="900" y="118" width="260" height="6" rx="0" fill="#0062FF"/>
+
+    <text x="918" y="146" class="box-eyebrow" style="fill:#014FDD">RUSTFS TIER-3 STORAGE</text>
+    <text x="918" y="170" class="box-title" style="font-size:16px">Shared S3 KV bucket</text>
+
+    <!-- Key Schema Card -->
+    <rect x="918" y="186" width="224" height="72" rx="0" fill="#FFFFFF" stroke="#0062FF" stroke-width="1"/>
+    <text x="930" y="205" class="box-eyebrow">CONTENT-ADDRESSED KEY</text>
+    <text x="930" y="226" class="mono-sm">{model_abi}/{tenant}/</text>
+    <text x="930" y="245" class="mono-sm" style="fill:#014FDD">blk_{idx}_{sha256}.kv</text>
+
+    <!-- Immutable KV Objects -->
+    <rect x="918" y="272" width="224" height="34" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+    <rect x="918" y="272" width="5" height="34" rx="0" fill="#0062FF"/>
+    <text x="932" y="293" class="mono-sm">Block 0 · immutable · EC</text>
+
+    <rect x="918" y="314" width="224" height="34" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+    <rect x="918" y="314" width="5" height="34" rx="0" fill="#0062FF"/>
+    <text x="932" y="335" class="mono-sm">Block 1 · immutable · EC</text>
+
+    <rect x="918" y="356" width="224" height="34" rx="0" fill="#FFFFFF" stroke="#C4C9D2" stroke-width="1"/>
+    <rect x="918" y="356" width="5" height="34" rx="0" fill="#0062FF"/>
+    <text x="932" y="377" class="mono-sm">Block N · immutable · EC</text>
+
+    <!-- S3 Governance Controls -->
+    <rect x="918" y="406" width="224" height="96" rx="0" fill="#FFFFFF" stroke="#DCE0E6" stroke-width="1"/>
+    <text x="930" y="426" class="box-eyebrow">STORAGE ENGINE CONTROLS</text>
+
+    <rect x="930" y="440" width="5" height="5" rx="0" fill="#0062FF"/>
+    <text x="942" y="446" class="box-sub">1 MiB Reed-Solomon stripes</text>
+
+    <rect x="930" y="460" width="5" height="5" rx="0" fill="#0062FF"/>
+    <text x="942" y="466" class="box-sub">S3 Lifecycle TTL auto-expiry</text>
+
+    <rect x="930" y="480" width="5" height="5" rx="0" fill="#0062FF"/>
+    <text x="942" y="486" class="box-sub">Tenant IAM &amp; bucket isolation</text>
+  </g>
+
+  <!-- Footer Legend -->
+  <line x1="40" y1="548" x2="1160" y2="548" stroke="#DCE0E6" stroke-width="1"/>
+
+  <rect x="40" y="566" width="10" height="10" rx="0" fill="#FF5E14"/>
+  <text x="58" y="576" class="legend">Cache Hit: Server RDMA WRITE to GPU/DRAM (Decode on full/tiny suffix; Prefill on large delta)</text>
+
+  <rect x="40" y="592" width="10" height="10" rx="0" fill="#0062FF"/>
+  <text x="58" y="602" class="legend">Cache Miss: Prefill computes KV; async Server RDMA READ persists immutable chunks to RustFS</text>
+
+  <line x1="752" y1="571" x2="782" y2="571" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="790" y="576" class="legend">Signed S3 HTTPS (:9000) control plane</text>
+
+  <text x="752" y="602" class="mono-xs">RUSTFS ENTERPRISE KERNEL · NIXL/UCX OR CUOBJECT</text>
+</svg>

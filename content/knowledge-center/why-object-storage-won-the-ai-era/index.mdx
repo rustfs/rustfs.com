@@ -1,0 +1,167 @@
+---
+title: "Why Object Storage Won the AI Infrastructure Stack"
+slug: why-object-storage-won-the-ai-era
+description: >-
+  A technical look at why S3-compatible object storage became the anchor for AI
+  data pipelines — from web crawling, curation, and Apache Iceberg/DuckDB
+  lakehouses to distributed training, continual retraining, and self-hosted or
+  hybrid deployments.
+date: '2026-12-06T12:00:00.000Z'
+tags:
+  - Object Storage
+  - AI Infrastructure
+  - Data Lakehouse
+  - Apache Iceberg
+  - RustFS
+image: /images/knowledge/why-object-storage-won-the-ai-era/cover.png
+---
+
+Trace the bytes moving through any production AI stack, from web crawlers and curation clusters to distributed GPU training runs, evaluation suites, and inference fleets. Every stage runs a different compute runtime, yet almost all of them land their state on the same substrate: S3-compatible object storage.
+
+Object storage did not win by offering the lowest single-request latency or full POSIX semantics. Local NVMe is orders of magnitude faster per read, and parallel filesystems still own shared POSIX workloads. Object storage won because AI workloads broke the scaling assumptions built into NAS, SAN, and HDFS, while a flat namespace, immutable writes, stateless HTTP access, and Reed-Solomon erasure coding matched the physics of petabyte-scale multimodal data.
+
+This guide examines why legacy storage stalls under AI scale, how object storage anchors the full training and retraining loop, how Apache Iceberg and DuckDB turned buckets into in-place open lakehouses without ETL duplication, why infrastructure economics favor S3 across public, private, and hybrid clusters, and where object storage still struggles. For foundational bucket, key, and `PUT`/`GET` mechanics, start with [What Is Object Storage](/knowledge-center/what-is-object-storage/).
+
+## Why AI workloads broke NAS, SAN, and HDFS
+
+Start with the workload geometry. Transactional databases mutate small pages in place and depend on sub-millisecond random writes. AI pipelines do the opposite: they ingest, filter, and stream billions of immutable multimodal blobs (HTML, WARC captures, PDFs, images, audio, video frames, Parquet shards, tarred WebDataset archives, and multi-TiB checkpoints), written once and read concurrently by hundreds or thousands of stateless workers.
+
+Each legacy storage tier hits a structural ceiling under that access pattern:
+
+- **SAN and block storage** deliver low latency and predictable IOPS, but block volumes formatted with standard non-clustered filesystems (`ext4`, `XFS`) mount to one host at a time. Sharing petabytes across an elastic GPU fleet requires layering a clustered filesystem (GPFS, Lustre) over block arrays. Those stacks fit tightly coupled HPC scratch tiers, yet they carry steep hardware costs, kernel-client version lockstep, and operational friction across heterogeneous Kubernetes or cloud-burst clusters.
+- **NAS and POSIX filesystems** maintain directory hierarchies through metadata servers, inodes, and distributed locks. Drop 50 million scraped images or crawler JSONL files into a shared NFS tree and metadata operations stall long before link bandwidth saturates: `stat()` storms choke directory scans, lock managers contend on parent directories during burst writes, and inode limits cap capacity while terabytes of flash remain free.
+- **HDFS** handled sequential scans well in the Hadoop era, but two assumptions broke in GPU clusters. First, HDFS co-located compute with spinning-disk storage nodes, whereas AI infrastructure decouples expensive GPU servers from dense storage pools so each tier scales independently. Second, HDFS keeps its entire namespace tree in a centralized NameNode JVM heap; billions of multimodal files trigger heap exhaustion and long GC pauses. Default 3× replication also burns 300% raw capacity for 100% usable storage.
+
+| Dimension | SAN / Block | NAS / Shared POSIX | HDFS | Object storage (S3) |
+| --- | --- | --- | --- | --- |
+| Addressing | LBA (sector offset) | Path + inode tree | Block pool + NameNode | Flat bucket + string key |
+| Protocol | NVMe-oF, iSCSI, FC | NFS, SMB, POSIX mount | HDFS RPC | Stateless HTTP (S3 API) |
+| Compute coupling | Single-host (without cluster FS) | Clients tied to lock/MDS tier | Co-located; NameNode ceiling | Decoupled stateless workers |
+| Redundancy tax | RAID / array mirroring | RAID + replication | 3× replication (300% raw) | Erasure coding (`EC:4+2` at 150%) |
+| AI failure mode | Rigid volumes, high cost | Inode exhaustion, lock contention | NameNode heap & small-file bloat | Unpacked tiny objects, TCP/HTTP tax |
+
+Object storage sidestepped the first three walls by dropping features AI pipelines rarely need. Eliminating in-place byte edits and directory trees removed lock managers and inode ceilings; speaking HTTP removed kernel mount tables from ephemeral GPU containers. Once Amazon S3 moved to strong read-after-write consistency on 2020-12-01 (a baseline self-hosted S3 engines enforce natively), pipelines no longer needed retry workarounds for stale listings.
+
+## The end-to-end AI data lifecycle on object storage
+
+Production AI is a continuous loop, not a one-off training job. Raw captures become curated datasets, datasets become checkpoints and weights, and serving failures feed back into the next training cycle. Object storage serves as the durable decoupling bus across all four stages.
+
+![End-to-end AI pipeline anchored on S3 object storage, showing crawlers, curation, Apache Iceberg tables, GPU training, checkpoints, serving, and the continual retraining feedback loop](/images/knowledge/why-object-storage-won-the-ai-era/ai-data-lifecycle.svg)
+
+### 1. Crawlers, spiders, and raw ingestion (bronze tier)
+
+Acquisition begins with distributed web spiders, document scrapers, and media ingestors. Crawler traffic is bursty and uncoordinated: thousands of stateless pods fetch HTML, WARC archives, PDFs, audio, and video, flushing output as fast as upstream links allow.
+
+Landing raw captures in an append-only bronze bucket (`s3://bronze-raw/`) requires no directory pre-creation and no filesystem lock negotiation. Workers `PUT` self-contained objects under partitioned prefixes (for example, `crawl-2026-12/worker-042/part-0081.warc.zst`) with source URLs, timestamps, and checksums in object metadata. Because raw captures stay immutable, a parser regression never corrupts source data; engineers fix the extractor and replay cleanly from bronze.
+
+### 2. Cleaning, deduplication, and labeling (silver tier)
+
+Raw crawls are noisy. Curation clusters run HTML extraction, OCR, language identification, MinHash LSH deduplication, PII redaction, quality scoring, embedding extraction, and human- or model-assisted labeling.
+
+Immutability turns concurrency into a non-issue. Curation workers read raw bronze objects without read locks and write derived artifacts (cleaned shards, quality scores, structured labels, and embeddings) into silver buckets or tables without mutating source objects. Competing research teams can run different deduplication or reward-model filters over the same 200 TiB bronze archive concurrently without copying source bytes or risking overwrites.
+
+### 3. Training streams and checkpointing (gold tier)
+
+Curated corpora are packed into sequential shard containers: Apache Parquet files, WebDataset `.tar` archives, or Mosaic Data Shard (`.mds`) files sized between 64 MiB and 512 MiB. Distributed PyTorch, JAX, or Ray loaders stream these shards straight from S3 across hundreds or thousands of GPUs using parallel HTTP `GET` streams and host-side prefetch buffers.
+
+Periodically, training flushes **checkpoints** (model weights plus optimizer states such as Adam momentum and variance tensors), routinely reaching hundreds of GiB to 10 TiB per snapshot on large runs. Gathering a multi-TiB state onto rank 0 to write one monolithic blob would exhaust host RAM, bottleneck on a single NIC, and hit both the 5 GiB single-`PUT` cap and the classic 5 TiB per-object ceiling enforced by most S3-compatible stores (Amazon S3 raised its own per-object limit to 50 TiB in late 2025). Instead, frameworks such as PyTorch DCP, Megatron-Core, FSDP, and DeepSpeed have each rank write its local shard as a separate object in parallel via S3 multipart upload (`UploadPart` and `CompleteMultipartUpload`). Only after every rank finishes does the coordinator publish a small commit manifest (or `.metadata` file) that activates the snapshot, so a mid-write GPU node failure leaves no half-written checkpoint visible to resume jobs.
+
+### 4. Model artifacts, evaluation, and the retraining feedback loop
+
+Released weights, quantized checkpoints, LoRA adapters, and benchmark outputs land in a versioned model registry bucket (`s3://model-registry/`), from which serving clusters pull immutable artifacts at startup.
+
+Production telemetry also flows back onto the same store. Red-team failure transcripts, user corrections, and domain-drift logs land directly in object storage, letting hard examples re-enter curation and feed continual post-training (SFT, DPO, RLHF) without brittle cross-storage export jobs.
+
+## Apache Iceberg, DuckDB, and open lakehouses for continual training
+
+Flat buckets solve durability and aggregate bandwidth, but plain S3 has no native tables, ACID commits, or query planner. Managing 800,000 Parquet files via ad-hoc key naming breaks down the moment a researcher asks for *"all English systems documents with quality score `>= 0.85` from last Tuesday's corpus, excluding newly redacted domains."*
+
+**Apache Iceberg** and vectorized engines like **DuckDB** closed that gap, turning S3 into a transactional open lakehouse built for continual and second-pass training.
+
+![How DuckDB and Spark query Apache Iceberg tables on S3 via REST catalog snapshot lookup, manifest pruning, Parquet footer reads, and HTTP Range GETs of selected column chunks](/images/knowledge/why-object-storage-won-the-ai-era/lakehouse-query-path.svg)
+
+### Transactional snapshots, schema evolution, and time travel
+
+Iceberg layers an immutable metadata tree over standard Parquet objects in S3:
+
+1. **Catalog pointer:** Atomically references the latest table metadata JSON (`v42.metadata.json`). Commits advance this pointer using compare-and-swap (CAS), giving concurrent writers ACID isolation without bucket locks.
+2. **Manifest list (`.avro`):** Every commit creates a new **snapshot ID** listing manifest files and partition value ranges.
+3. **Manifest files (`.avro`):** Track individual Parquet objects alongside per-column `min`/`max` statistics and null counts.
+4. **Data files (`.parquet`):** Immutable columnar objects stored directly in S3.
+
+For continual training and post-training (SFT, RLHF, DPO), this replaces petabyte file copies with metadata operations:
+
+- **Reproducible snapshot pinning:** Instead of duplicating a 50 TiB training set before a run, the job pins `snapshot_id = 4182`. Months later, time-traveling to that snapshot reproduces the exact Parquet file list for auditing or eval comparison, even after thousands of new rows and compliance deletes.
+- **Schema and partition evolution:** Teams can add new quality scores, toxicity flags, or synthetic reward columns, or change partitioning from crawl date to language and modality, without rewriting historical Parquet files. Newly curated hard examples append as a fresh snapshot that joins prior training mixes in the same query without copying old files.
+
+### Direct S3 queries with DuckDB and HTTP Range GETs
+
+Legacy analytics forced teams to ETL structured subsets out of object storage into proprietary data warehouses, doubling storage spend and adding pipeline lag. Vectorized engines such as DuckDB on a single node or worker pod, alongside Apache Spark, Trino, Polars, and PyIceberg at cluster scale, query Iceberg tables straight from S3 via two pruning passes:
+
+1. **Manifest pruning:** The engine inspects Iceberg manifests stored in S3 first, discarding partitions and Parquet files whose `min`/`max` bounds fail the `WHERE` filter.
+2. **Parquet footer and byte-range reads:** For each surviving 256 MiB Parquet object, the engine issues a small trailing `HTTP Range GET` (e.g., `Range: bytes=-65536`) to read the Parquet footer, skips non-matching row groups, and fetches only the exact byte ranges of the columns needed for filtering and output projection.
+
+```sql
+-- Illustrative DuckDB query pinning an Iceberg snapshot on S3 / RustFS S3 Tables
+SELECT doc_id, text, quality_score
+FROM lakehouse.gold.corpus AT (VERSION => 4182)
+WHERE lang = 'en'
+  AND domain IN ('systems', 'code')
+  AND quality_score >= 0.85;
+```
+
+When a 256 MiB Parquet shard stores bulky embedding arrays and raw HTML alongside text, predicate pushdown plus column projection can transfer under 10% of the object bytes over the wire (illustrative; actual reduction depends on schema width, row-group sort order, and compression).
+
+### Built-in Iceberg catalogs inside object storage
+
+Even with Iceberg, teams previously had to run a separate catalog service (Hive Metastore, Project Nessie, or cloud-tied AWS Glue) just to arbitrate CAS snapshot commits.
+
+**RustFS** collapses that extra tier by embedding **S3 Tables**, an open-source (Apache 2.0) Apache Iceberg REST Catalog, directly inside the object storage kernel on the same port (`9000`) as standard S3 (launched 2026-09-10, currently an early/preview open-source feature under active iteration; see the [RustFS S3 Tables quickstart](/blog/rustfs-s3-tables-iceberg-rest-catalog-quickstart/)). Operators enable a bucket as a table bucket, and clients point their catalog URI at `/iceberg` (which serves SigV4-authenticated Iceberg REST routes under `/iceberg/v1`). Table metadata and snapshot commits go through that embedded control plane with CAS version checks and idempotency keys, while Spark, DuckDB, and PyIceberg write Parquet files straight into the bucket over S3 with no proxy in the data path. Internal catalog pointers stay under a reserved prefix isolated from ordinary S3 object writes.
+
+## The infrastructure economics behind S3's dominance
+
+Architecture survives in production when unit economics reinforce it. Seven practical forces made S3-compatible object storage the default contract for AI teams:
+
+1. **Ubiquitous ecosystem contract.** S3 is already provisioned across most cloud and Kubernetes estates (IAM roles, VPC endpoints, lifecycle rules, and backup operators), and PyTorch (`fsspec`, `s3fs`), Ray Data, Spark, DuckDB, Polars, PyIceberg, Hugging Face tooling, and MLflow all speak S3 natively. Worker images need zero kernel filesystem drivers.
+2. **Operational simplicity.** Flat keys over stateless HTTP eliminate mount tables, hung NFS handles on worker crashes, and inode ceilings. Scaling capacity does not reshape any namespace hierarchy.
+3. **Capacity economics via erasure coding and tiering.** Three-way replication costs 300% raw capacity for two-drive fault tolerance. Reed-Solomon erasure coding delivers the same two-drive tolerance at 150% raw capacity with `EC:4+2`, or four-drive tolerance at 133% raw overhead with `EC:12+4` (see [Erasure Coding Explained](/knowledge-center/erasure-coding-explained/)). Lifecycle rules automatically age raw crawls and old checkpoints to cheaper tiers or expire temporary outputs.
+4. **Elastic scale-out.** Operators expand distributed object clusters by adding storage pools or server groups rather than migrating data onto larger arrays. Existing objects stay in place until an optional rebalance, while new writes spread across available pools weighted by free space or placement rings, though pool expansion in engines like RustFS requires a coordinated cluster restart rather than zero-downtime hot-add.
+5. **High aggregate bandwidth.** GPU fleets optimize for aggregate cluster throughput (GiB/s across hundreds of concurrent streams), not single-thread microsecond IOPS. Striping 1 MiB chunks across many NVMe drives and storage nodes scales bandwidth with cluster width, and emerging S3 Over RDMA transports are closing the remaining latency and CPU gap on hot GPU loops.
+6. **Private, self-hosted, and sovereign AI.** Regulated healthcare, finance, defense, and proprietary enterprise workloads often cannot send raw datasets to public clouds, and moving multi-PiB corpora between public cloud storage and bare-metal GPU colocation triggers punishing egress fees. Self-hosted, open-source stores like RustFS (Apache 2.0, no phoning home, air-gapped ready) let organizations own their NVMe hardware and network fabric while keeping the exact S3 API.
+7. **Hybrid-cloud and multi-cloud portability.** GPU supply spans on-premises racks, colocation neo-clouds, and hyperscaler regions. Sharing one S3 contract lets teams train privately on raw corpora backed by RustFS on-prem, then replicate only compact weights, adapters, or gold eval slices to public-cloud regions for burst serving without vendor lock-in.
+
+![Three AI storage deployment topologies sharing one S3 API contract: Public Cloud, Self-Hosted Private Sovereign GPU Cluster with RustFS, and Hybrid Multi-Cloud](/images/knowledge/why-object-storage-won-the-ai-era/deployment-topologies.svg)
+
+## Honest trade-offs: where object storage still struggles
+
+Using object storage for everything in an AI cluster creates avoidable bottlenecks. Three structural limits still require explicit engineering workarounds or complementary storage tiers:
+
+### Small-object overhead and `LIST` latency
+
+Object stores are tuned for megabyte-to-terabyte blobs, not 500 million individual 10 KiB images or JSON rows stored as separate keys. Tiny objects amplify metadata overhead, HTTP/TLS request setup, and erasure-coding padding, while scanning millions of keys with `ListObjectsV2` is slow.
+
+**Production mitigation:** Pack small records during ingestion or curation into 64 MiB–512 MiB Parquet files, WebDataset `.tar` shards, or `.mds` containers, and resolve dataset file lists from an Iceberg catalog or explicit manifest rather than bucket `LIST` calls at training startup.
+
+### No in-place POSIX mutation
+
+Standard S3 does not support mutable `mmap()`, POSIX `flock()` byte-range locks, or safe in-place updates for relational engines. FUSE bridges (`s3fs-fuse`, `mountpoint-s3`) help legacy read-heavy scripts consume buckets as directories, but they do not convert HTTP object semantics into a true POSIX filesystem.
+
+**Production boundary:** Keep OLTP databases (experiment metadata, auth, low-latency online feature stores) on block/NVMe storage, and keep interactive developer home directories, compiler caches, and `git` working trees on local NVMe or shared POSIX NAS.
+
+### HTTP/TCP latency and host-CPU tax in hot GPU loops
+
+Classic S3 moves every byte through Linux TCP/IP sockets, TLS, kernel buffer copies, and HTTP framing. For crawling, DuckDB slicing, and asynchronous checkpoints, that overhead is minor. It hurts in latency-critical hot GPU loops: synchronous distributed checkpoint stalls across thousands of accelerators, multi-TiB KV-cache offloading during long-context inference, and saturated 400 Gbps multimodal feeders. In those paths, TCP/HTTP kernel copies burn host CPU cores, raise p99 tail latency, and leave GPUs waiting on I/O.
+
+That transport tax is why S3 implementations are extending beyond TCP toward kernel-bypass RDMA fabrics, preserving the S3 namespace and API while moving bulk payloads over RDMA. In RustFS, both `NIXL/UCX` transport and `cuObject` (GPUDirect Storage for Objects, distinct from classic POSIX GDS `cuFile`/`nvidia-fs`) are enterprise-kernel, feature-gated options compiled out of the community default build and off by default. For the protocol and hardware mechanics, read [What Are RDMA and S3 Over RDMA?](/knowledge-center/what-is-rdma-and-s3-over-rdma/) and [Why S3 Over RDMA Is the Future of AI Storage](/knowledge-center/why-s3-over-rdma-is-the-future-of-ai-storage/).
+
+### When not to use object storage as your primary tier
+
+Avoid placing a workload directly on object storage when it requires:
+
+- Sub-millisecond random read/write transactional state (OLTP databases, WAL logs, hot mutable vector indexes).
+- POSIX-heavy interactive scratch spaces relying on atomic `rename()`, hard links, file locking, or mutable `mmap()`.
+- Uncompacted streams of millions of sub-16 KiB records queried individually without a compaction or table-format layer.
+
+## The short version
+
+Object storage won the AI infrastructure stack by refusing to pretend petabyte corpora are local folders. Decoupling stateless compute from a flat-namespace, immutable, erasure-coded HTTP store solved the scaling failures that broke NAS, SAN, and HDFS under billions of multimodal blobs. Once Apache Iceberg layered ACID snapshots and time travel onto S3, and engines like DuckDB turned `HTTP Range GET` into in-place columnar queries with no warehouse ETL copies, the split between unstructured blob storage and structured analytics disappeared. Across public cloud, sovereign self-hosted RustFS clusters, and hybrid topologies, the S3 contract is now the common denominator of AI data pipelines, with RDMA transport closing the last performance gap to GPU memory.
