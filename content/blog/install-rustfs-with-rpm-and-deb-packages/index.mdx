@@ -11,11 +11,11 @@ tags:
 image: /images/blog/install-rustfs-with-rpm-and-deb-packages/cover.jpeg
 ---
 
-RustFS has shipped `rpm/deb` packages since `1.0.0-rc.1`, so you can install RustFS with a single `dpkg` command. This guide walks through installing a [single-node, multi-disk](/download/server/#topology) RustFS instance on Ubuntu 24.04 using the RPM/DEB packages.
+RustFS has shipped `rpm/deb` packages since `1.0.0-rc.1`, letting you install it with a single `dpkg` command on Debian-based systems. This guide walks through installing a [single-node, multi-disk](/download/server/#topology) RustFS instance on Ubuntu 24.04 using the DEB package.
 
 ## Prepare the data disks
 
-RustFS recommends the XFS filesystem, so format your data disks as XFS first. This example uses `/dev/sda` as the data disk.
+We recommend the XFS filesystem for RustFS data disks, so format your drives as XFS first. This example uses `/dev/sda` as the data disk.
 
 1. Format the disk as XFS
 
@@ -74,7 +74,7 @@ Setting up rustfs (1.0.0~rc.1) ...
 RustFS installed. Configure /etc/default/rustfs then: systemctl start rustfs
 ```
 
-Configure the environment variables. RustFS reads its configuration from `/etc/default/rustfs` by default. Write the following into that file.
+Configure the environment variables. By default, RustFS reads its configuration from `/etc/default/rustfs`. Add the following settings to that file:
 
 ```
 RUSTFS_ACCESS_KEY=rustfs@test
@@ -130,7 +130,7 @@ Confirm the cluster information on the status page:
 
 #### Install rc
 
-Download the package that matches your operating system. For example, on Ubuntu 24.04, install the latest version of rc:
+Download the package that matches your operating system and architecture. On Ubuntu 24.04, download the latest version of rc:
 
 ```
 wget https://github.com/rustfs/cli/releases/download/v0.1.31/rustfs-cli-linux-amd64-gnu-v0.1.31.tar.gz
@@ -222,7 +222,7 @@ Make sure the target version exists on the RustFS download page before upgrading
 
 ### Upgrade
 
-Download the package for the target version. Still using Ubuntu 24.04 as the example, download the DEB package:
+Download the package for the target version. Continuing with Ubuntu 24.04, download the DEB package:
 
 ```
 curl -L -o rustfs.deb https://dl.rustfs.com/artifacts/rustfs/packages/release/rustfs_1.0.0~rc.2_amd64.deb
@@ -234,7 +234,7 @@ Run the upgrade:
 dpkg -i rustfs.deb
 ```
 
-Verify the upgrade result:
+Verify the upgraded version:
 
 ```
 rustfs 1.0.0-rc.2
@@ -260,4 +260,4 @@ The upgrade is complete.
 
 ## Summary
 
-RustFS offers multiple installation methods — source code, binaries, and containers — so you can choose the one that fits your scenario. RPM/DEB packages provide a familiar, convenient way to install and manage RustFS.
+RustFS supports multiple installation methods — source builds, standalone binaries, containers, and native packages — so you can choose the option that fits your environment. RPM and DEB packages provide a familiar, package-managed workflow for installing and upgrading RustFS on Linux.

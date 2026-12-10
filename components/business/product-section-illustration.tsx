@@ -194,7 +194,7 @@ function OnDemandMigrationVisual() {
   ];
 
   return (
-    <IllustrationFrame label="Sample">
+    <IllustrationFrame label="Migration status (sample)">
       <div className="grid w-full max-w-lg gap-3">
         <div className="border border-border bg-background p-3">
           <div className="flex items-center justify-between gap-3">
@@ -570,7 +570,7 @@ function EncryptionVisual() {
   return (
     <IllustrationFrame label="Server-side encryption">
       <div className="grid w-full max-w-lg grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <Tile icon={FileTextIcon} label="Plain object" detail="upload" />
+        <Tile icon={FileTextIcon} label="Plaintext object" detail="upload" />
         <div className="flex flex-col items-center gap-2">
           <DataFlowLine direction="horizontal" className="w-8" />
           <DataFlowPulse accent delay={0.7} className="flex size-12 items-center justify-center border border-brand/60 bg-brand/5">
@@ -675,7 +675,7 @@ function BucketMultiTargetVisual() {
     { label: "Use TLS", on: true },
     { label: "Existing objects", on: true },
     { label: "Delete markers", on: true },
-    { label: "Replicate delete", on: true },
+    { label: "Replicate deletes", on: true },
   ];
 
   return (
@@ -913,7 +913,7 @@ function FourSiteMeshVisual() {
               <Link2Icon className="size-3 text-brand" />
               full mesh · bidirectional
             </span>
-            <span className="text-brand">service account auto</span>
+            <span className="text-brand">automatic service accounts</span>
           </div>
         </div>
       </div>

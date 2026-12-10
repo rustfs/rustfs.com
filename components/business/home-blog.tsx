@@ -92,7 +92,7 @@ export default async function HomeBlog({ className }: HomeBlogProps) {
             href="/blog"
             className="motion-button group inline-flex border border-border bg-card px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
           >
-            View more on RustFS Blog
+            View more on the RustFS Blog
             <span className="motion-arrow ml-1 inline-block" aria-hidden="true">
               ↗
             </span>

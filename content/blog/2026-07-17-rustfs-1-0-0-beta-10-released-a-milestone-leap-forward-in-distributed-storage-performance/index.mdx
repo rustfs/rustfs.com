@@ -15,33 +15,33 @@ tags:
 image: /images/blog/rustfs-1-0-0-beta-10-released-a-milestone-leap-forward-in-distributed-storage-performance/cover.png
 ---
 
-Today, we’re excited to announce the official release of **RustFS 1\.0\.0\-beta\.10**\.
+Today, we’re excited to announce the release of **RustFS 1.0.0-beta.10**.
 
-This is a milestone release for RustFS\. Compared with previous versions, **1\.0\.0\-beta\.10 delivers major improvements in both performance and stability**\. In our benchmarks against MinIO, RustFS now **outperforms MinIO across PUT requests**, while the performance gap for GET requests continues to narrow\.
+This is a milestone release for RustFS. Compared with previous versions, **1.0.0-beta.10 delivers major improvements in both performance and stability**. In our benchmarks against MinIO, RustFS now **outperforms MinIO across PUT requests**, while the performance gap for GET requests continues to narrow.
 
-## Key Architectural \& Quality Improvements
+## Key Architectural & Quality Improvements
 
-While raw performance is the headline, `1.0.0-beta.10` also introduces rigorous production\-grade enhancements across the entire software stack:
+While raw performance is the headline, `1.0.0-beta.10` also introduces substantial reliability and security enhancements across the stack:
 
-- **Optimized Core Storage Path:** Streamlined data paths with reduced locking latency, enhanced IO observability, and improved overall throughput stability\.
-- **S3 Compatibility \& Replication:** Resolved a high volume of edge\-case compliance issues, bucket replication deadlocks, and lifecycle convergence lags\.
-- **Hardened Default Security:** Remediated multiple GHSA\-class authorization vulnerabilities and eliminated risky default configuration fallbacks\.
-- **Decoupled Modular Architecture:** Extracted core storage, configuration, and execution runtime contracts to systematically reduce legacy coupling with `ECStore`\.
-- **Enterprise\-Grade CI/CD Gateways:** Upgraded our release pipeline with automated Software Bill of Materials \(SBOM\) generation, SLSA provenance verification, strict dependency pinning, and multi\-layered end\-to\-end \(E2E\) regression testing\.
+- **Optimized Core Storage Path:** Streamlined data paths with reduced lock contention, enhanced I/O observability, and improved overall throughput stability.
+- **S3 Compatibility & Replication:** Resolved numerous S3 compatibility edge cases, bucket replication deadlocks, and lifecycle convergence delays.
+- **Hardened Default Security:** Remediated multiple GHSA-class authorization vulnerabilities and eliminated risky default configuration fallbacks.
+- **Decoupled Modular Architecture:** Extracted core storage, configuration, and execution runtime contracts to systematically reduce legacy coupling with `ECStore`.
+- **Enterprise-Grade CI/CD Gates:** Upgraded our release pipeline with automated Software Bill of Materials (SBOM) generation, SLSA provenance verification, strict dependency pinning, and multi-layered end-to-end (E2E) regression testing.
 
 ## Performance Benchmarks
 
-To validate these gains, we deployed both RustFS and MinIO in a mirrored enterprise environment on Azure Cloud\.
+To validate these gains, we deployed both RustFS and MinIO in identical test environments on Microsoft Azure.
 
 ### Test Environment Setup
 
-|Nodes|Disks per node|Disk storage capacity|Disk IOPS|OS|CPU cores|RAM|Cloud provider|
-|---|---|---|---|---|---|---|---|
-|4|4|300GB|32000|Ubuntu 24\.04|8|16GB|Azure|
+| Nodes | Disks per node | Disk storage capacity | Disk IOPS | OS | CPU cores | RAM | Cloud provider |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 4 | 4 | 300GB | 32000 | Ubuntu 24.04 | 8 | 16GB | Azure |
 
-### Methodology \& Version Info
+### Methodology & Version Info
 
-**Benchmarking Tool:** MinIO's open\-source `warp` tool running 11 object sizes with 64 concurrent clients for 5 minutes per run \(covering GET, PUT, and Mixed phases\)\.
+**Benchmarking Tool:** MinIO's open-source `warp` tool running 11 object sizes with 64 concurrent clients for 5 minutes per run (covering GET, PUT, and Mixed phases).
 
 - RustFS Build Profile:
 
@@ -92,108 +92,108 @@ MINIO_VOLUMES="http://rustfs-node{5...8}:19000/data/rustfs{1...4}/mnmd"
 MINIO_OPTS="--address :19000 --console-address :19001"
 ```
 
-## Benchmark Results: Evolution \& Head\-to\-Head
+## Benchmark Results: Evolution & Head-to-Head
 
-### Part 1: RustFS `1.0.0-beta.8` vs\. `1.0.0-beta.10`
+### Part 1: RustFS `1.0.0-beta.8` vs. `1.0.0-beta.10`
 
-The performance jump between our two most recent versions is extraordinary\. Writes \(PUT\) are up to **2\.4x faster**, and reads \(GET\) have consistently achieved **100%\+ improvement** across almost all payload sizes\.
-
-#### PUT
-
-|Object size|1\.0\.0\-beta\.10|1\.0\.0\-beta\.8|percentage improvement|
-|---|---|---|---|
-|1KiB|2,195\.91|1,524|**\+44\.1%**|
-|4KiB|2,150\.88|1,562|**\+37\.7%**|
-|10KiB|2,150\.42|1,518|**\+41\.7%**|
-|16KiB|2,082\.30|1,559|**\+33\.6%**|
-|32KiB|2,006\.79|1,436|**\+39\.7%**|
-|100KiB|1,850\.76|1,093|**\+69\.3%**|
-|1MiB|1,017\.72|293|**\+247\.3%**|
-|4MiB|652\.31|481|**\+35\.6%**|
-|10MiB|301\.34|267|**\+12\.9%**|
-|16MiB|190\.33|175|**\+8\.8%**|
-|32MiB|90\.67|69|**\+31\.4%**|
-
-#### GET
-
-|Object size|1\.0\.0\-beta\.10|1\.0\.0\-beta\.8|percentage improvement|
-|---|---|---|---|
-|1KiB|12,409\.74|6,125|**\+102\.6%**|
-|4KiB|12,071\.08|5,829|**\+107\.1%**|
-|10KiB|11,556\.06|5,656|**\+104\.3%**|
-|16KiB|11,239\.02|5,463|**\+105\.7%**|
-|32KiB|10,209\.60|5,194|**\+96\.6%**|
-|100KiB|7,152\.31|3,689|**\+93\.9%**|
-|1MiB|1,327\.43|705|**\+88\.3%**|
-|4MiB|1,549\.36|271|**\+471\.7%**|
-|10MiB|595\.67|248|**\+140\.2%**|
-|16MiB|370\.21|ERROR|N/A|
-|32MiB|187\.66|ERROR|N/A|
-
-### Part 2: RustFS vs\. MinIO
-
-RustFS now **outperforms MinIO across all PUT workloads**, reaching **up to 2\.x the performance of MinIO** for certain object sizes\. For GET performance, RustFS continues to **narrow the gap with MinIO**\.
+The performance gains between `1.0.0-beta.8` and `1.0.0-beta.10` are substantial: PUT operations are up to **2.4x faster**, and GET operations show **100%+ improvements** across most payload sizes.
 
 #### PUT
 
-Thanks to highly parallelized metadata serialization and lockless memory\-mapped IO operations, **RustFS outperforms MinIO across 100% of the write workloads**, delivering up to **2\.85x** the throughput\.
-
-|Object size|RustFS|MinIO|Ratio|Leader|
-|---|---|---|---|---|
-|1KiB|2,195\.91|1,470|1\.49|**RustFS** ✅|
-|4KiB|2,150\.88|1,077|2\.00|**RustFS** ✅|
-|10KiB|2,150\.42|1,075|2\.00|**RustFS** ✅|
-|16KiB|2,082\.30|1,219|1\.71|**RustFS** ✅|
-|32KiB|2,006\.79|1,155|1\.74|**RustFS** ✅|
-|100KiB|1,850\.76|712|2\.60|**RustFS** ✅|
-|1MiB|1,017\.72|470|2\.17|**RustFS** ✅|
-|4MiB|652\.31|229|2\.85|**RustFS** ✅|
-|10MiB|301\.34|146|2\.06|**RustFS** ✅|
-|16MiB|190\.33|182|1\.05|**RustFS** ✅|
-|32MiB|90\.67|69|1\.31|**RustFS** ✅|
+| Object size | 1.0.0-beta.10 | 1.0.0-beta.8 | Improvement |
+| --- | --- | --- | --- |
+| 1KiB | 2,195.91 | 1,524 | **+44.1%** |
+| 4KiB | 2,150.88 | 1,562 | **+37.7%** |
+| 10KiB | 2,150.42 | 1,518 | **+41.7%** |
+| 16KiB | 2,082.30 | 1,559 | **+33.6%** |
+| 32KiB | 2,006.79 | 1,436 | **+39.7%** |
+| 100KiB | 1,850.76 | 1,093 | **+69.3%** |
+| 1MiB | 1,017.72 | 293 | **+247.3%** |
+| 4MiB | 652.31 | 481 | **+35.6%** |
+| 10MiB | 301.34 | 267 | **+12.9%** |
+| 16MiB | 190.33 | 175 | **+8.8%** |
+| 32MiB | 90.67 | 69 | **+31.4%** |
 
 #### GET
 
-For read performance, RustFS has closed the gap to a razor\-thin margin\. Crucially, our optimized read\-ahead caching mechanism and zero\-copy data routing allow us to **beat MinIO in small\-file classes and multiple large object segments \(\>4MiB\)**\.
+| Object size | 1.0.0-beta.10 | 1.0.0-beta.8 | Improvement |
+| --- | --- | --- | --- |
+| 1KiB | 12,409.74 | 6,125 | **+102.6%** |
+| 4KiB | 12,071.08 | 5,829 | **+107.1%** |
+| 10KiB | 11,556.06 | 5,656 | **+104.3%** |
+| 16KiB | 11,239.02 | 5,463 | **+105.7%** |
+| 32KiB | 10,209.60 | 5,194 | **+96.6%** |
+| 100KiB | 7,152.31 | 3,689 | **+93.9%** |
+| 1MiB | 1,327.43 | 705 | **+88.3%** |
+| 4MiB | 1,549.36 | 271 | **+471.7%** |
+| 10MiB | 595.67 | 248 | **+140.2%** |
+| 16MiB | 370.21 | ERROR | N/A |
+| 32MiB | 187.66 | ERROR | N/A |
 
-|Object size|RustFS|MinIO|Ratio|Leader|
-|---|---|---|---|---|
-|1KiB|12,409\.74|11,938|1\.04|**RustFS** ✅|
-|4KiB|12,071\.08|11,769|1\.03|**RustFS** ✅|
-|10KiB|11,556\.06|11,009|1\.05|**RustFS** ✅|
-|16KiB|11,239\.02|10,963|1\.03|**RustFS** ✅|
-|32KiB|10,209\.60|10,887|0\.94|MinIO|
-|100KiB|7,152\.31|9,965|0\.72|MinIO|
-|1MiB|1,327\.43|5,893|0\.23|MinIO|
-|4MiB|1,549\.36|1,234|1\.26|**RustFS** ✅|
-|10MiB|595\.67|550|1\.08|**RustFS** ✅|
-|16MiB|370\.21|315|1\.18|**RustFS** ✅|
-|32MiB|187\.66|166|1\.13|**RustFS** ✅|
+### Part 2: RustFS vs. MinIO
 
-## Important Migration \& Upgrade Notes
+RustFS now **outperforms MinIO across all tested PUT workloads**, reaching **over 2x the performance of MinIO** for several object sizes. For GET performance, RustFS continues to **narrow the gap with MinIO**.
 
-To align with modern security best practices and prevent unauthorized access on default deployments, **we have deprecated the hardcoded default fallback credentials** \(`rustfsadmin`\)\.
+#### PUT
 
-### Security Enhancements:
+Thanks to highly parallelized metadata serialization and lock-free memory-mapped I/O operations, **RustFS outperforms MinIO across all tested write workloads**, delivering up to **2.85x** the throughput.
 
-- Users must now **explicitly specify** values for `RUSTFS_ACCESS_KEY` and `RUSTFS_SECRET_KEY` prior to launching the server\.
-- The runtime will no longer allow the server to boot if default placeholders are left unchanged\.
+| Object size | RustFS | MinIO | Ratio | Leader |
+| --- | --- | --- | --- | --- |
+| 1KiB | 2,195.91 | 1,470 | 1.49 | **RustFS** ✅ |
+| 4KiB | 2,150.88 | 1,077 | 2.00 | **RustFS** ✅ |
+| 10KiB | 2,150.42 | 1,075 | 2.00 | **RustFS** ✅ |
+| 16KiB | 2,082.30 | 1,219 | 1.71 | **RustFS** ✅ |
+| 32KiB | 2,006.79 | 1,155 | 1.74 | **RustFS** ✅ |
+| 100KiB | 1,850.76 | 712 | 2.60 | **RustFS** ✅ |
+| 1MiB | 1,017.72 | 470 | 2.17 | **RustFS** ✅ |
+| 4MiB | 652.31 | 229 | 2.85 | **RustFS** ✅ |
+| 10MiB | 301.34 | 146 | 2.06 | **RustFS** ✅ |
+| 16MiB | 190.33 | 182 | 1.05 | **RustFS** ✅ |
+| 32MiB | 90.67 | 69 | 1.31 | **RustFS** ✅ |
 
-### Action Required for Existing Clusters:
+#### GET
 
-- If your active `RUSTFS_SECRET_KEY` is still set to `rustfsadmin`, you must add an additional environment variable: `RUSTFS_RPC_SECRET`\.
-- *Note:* The value of `RUSTFS_RPC_SECRET` **must be different** from `RUSTFS_SECRET_KEY`\.
-- If you are already utilizing custom access/secret keys, no additional action is required\.
+For read workloads, RustFS has narrowed the gap substantially. Our optimized read-ahead caching and zero-copy data routing help RustFS **outperform MinIO on small objects and large object sizes (>4MiB)**.
+
+| Object size | RustFS | MinIO | Ratio | Leader |
+| --- | --- | --- | --- | --- |
+| 1KiB | 12,409.74 | 11,938 | 1.04 | **RustFS** ✅ |
+| 4KiB | 12,071.08 | 11,769 | 1.03 | **RustFS** ✅ |
+| 10KiB | 11,556.06 | 11,009 | 1.05 | **RustFS** ✅ |
+| 16KiB | 11,239.02 | 10,963 | 1.03 | **RustFS** ✅ |
+| 32KiB | 10,209.60 | 10,887 | 0.94 | MinIO |
+| 100KiB | 7,152.31 | 9,965 | 0.72 | MinIO |
+| 1MiB | 1,327.43 | 5,893 | 0.23 | MinIO |
+| 4MiB | 1,549.36 | 1,234 | 1.26 | **RustFS** ✅ |
+| 10MiB | 595.67 | 550 | 1.08 | **RustFS** ✅ |
+| 16MiB | 370.21 | 315 | 1.18 | **RustFS** ✅ |
+| 32MiB | 187.66 | 166 | 1.13 | **RustFS** ✅ |
+
+## Important Migration & Upgrade Notes
+
+To align with modern security best practices and prevent unauthorized access on default deployments, **we have deprecated the hardcoded default fallback credentials** (`rustfsadmin`).
+
+### Security Enhancements
+
+- Users must now **explicitly specify** values for `RUSTFS_ACCESS_KEY` and `RUSTFS_SECRET_KEY` before launching the server.
+- The runtime will no longer allow the server to boot if default placeholders are left unchanged.
+
+### Action Required for Existing Clusters
+
+- If your active `RUSTFS_SECRET_KEY` is still set to `rustfsadmin`, you must add an additional environment variable: `RUSTFS_RPC_SECRET`.
+- *Note:* The value of `RUSTFS_RPC_SECRET` **must be different** from `RUSTFS_SECRET_KEY`.
+- If you already use custom access and secret keys, no additional action is required.
 
 ## Ecosystem Updates
 
-An enterprise\-grade object storage system relies on an equally robust developer toolset\. Along with the server, we have released critical updates to our CLI utility and Kubernetes Operator\.
+An enterprise-grade object storage system relies on an equally solid developer toolset. Alongside the server, we have released updates to our CLI utility and Kubernetes Operator.
 
-### `rc` CLI \(v0\.1\.27\) — The Native Command\-Line Utility
+### `rc` CLI (v0.1.27) — The Native Command-Line Utility
 
-Our dedicated CLI companion, `rc` \(similar to MinIO’s `mc`\), has been updated with enhanced multi\-stream upload logic and faster local\-to\-remote directory syncs\.
+Our dedicated CLI companion, `rc` (similar to MinIO’s `mc`), has been updated with improved multi-stream upload logic and faster local-to-remote directory syncs.
 
-- **Quick Setup \& Verification:**
+- **Quick Setup & Verification:**
 
 ```Plain Text
 # Set a cluster connection alias
@@ -213,21 +213,21 @@ $ rc cp test-object.txt rustfs/benchmark-bucket
 test-object.txt -> rustfs/benchmark-bucket/test-object.txt (29 B)
 ```
 
-For detailed usage, explore the [RustFS CLI GitHub Repository](https://github.com/rustfs/cli)\.
+For detailed usage, explore the [RustFS CLI GitHub Repository](https://github.com/rustfs/cli).
 
-### RustFS Operator \(v0\.0\.5\) — Native Kubernetes Orchestration
+### RustFS Operator (v0.0.5) — Native Kubernetes Orchestration
 
-Our cloud\-native **RustFS Operator** has achieved full\-infrastructure automation, adding native **multi\-tenant management** and **dynamic storage pool expansion**\.
+The **RustFS Operator** automates Kubernetes lifecycle management, adding native **multi-tenant management** and **dynamic storage pool expansion**.
 
 - Step 1: Add the Official Helm Repository
 
-Our charts are published natively to [ArtifactHub](https://artifacthub.io/packages/helm/operator/rustfs-operator)\.
+Our charts are published on [Artifact Hub](https://artifacthub.io/packages/helm/operator/rustfs-operator).
 
 ```Plain Text
 $ helm repo add operator https://operator.rustfs.com
 ```
 
-- Step 2: Install the Operator \& Management Console
+- Step 2: Install the Operator & Management Console
 
 ```Plain Text
 helm install operator operator/rustfs-operator --version 0.0.5
@@ -242,9 +242,9 @@ operator-rustfs-operator-978454bf4-zgdp9            1/1     Running   0         
 operator-rustfs-operator-console-7cfbf88c84-m7ct2   1/1     Running   0          3d14h
 ```
 
-- Step 3: Deploy a Declarative Multi\-Tenant Cluster
+- Step 3: Deploy a Declarative Multi-Tenant Cluster
 
-Simply apply the following custom resource \(CRD\) to automatically provision a resilient 4\-node tenant cluster with 16 storage disks:
+Apply the following Tenant custom resource to provision a resilient 4-node tenant cluster with 16 storage volumes:
 
 ```YAML
 kubectl apply -f - <<EOF
@@ -263,7 +263,7 @@ spec:
 EOF
 ```
 
-Check the tenant info
+Verify the tenant status and pods:
 
 ```SQL
 # kubectl -n tenant-svt get tenant
@@ -278,14 +278,14 @@ svt-minimal-dev-pool-2   1/1     Running   0               3d14h
 svt-minimal-dev-pool-3   1/1     Running   0               3d14h
 ```
 
-For full Helm value mappings and advanced configuration profiles, visit our [RustFS Kubernetes Operator GitHub Repository](https://github.com/rustfs/operator)\.
+For full Helm value mappings and advanced configuration profiles, visit our [RustFS Kubernetes Operator GitHub Repository](https://github.com/rustfs/operator).
 
-## What’s Next: The Road to General Availability \(GA\)
+## What’s Next: The Road to General Availability (GA)
 
-The milestones achieved in **1\.0\.0\-beta\.10** represent the maturation of RustFS into a reliable, high\-performance distributed storage engine\. As we charge toward our GA release, we will focus our development cycles on refining Galois Field lookup matrices for Reed\-Solomon Erasure Coding, optimizing multi\-tenant network policies, and further expanding unified analytical S3 Tables structures\.
+**1.0.0-beta.10** marks an important step in maturing RustFS into a reliable, high-performance distributed storage engine. Heading into GA, we are focusing our engineering work on refining Galois Field lookup tables for Reed-Solomon erasure coding, optimizing multi-tenant network policies, and expanding S3 Tables support.
 
-We are an open\-source, community\-driven project\. If you have any feature requests, bug reports, or questions, please join our growing community of developers on GitHub:
+We are an open-source, community-driven project. If you have feature requests, bug reports, or questions, join our community on GitHub:
 
-- **Core RustFS Server:** [github\.com/rustfs/rustfs](https://github.com/rustfs/rustfs)
-- **Command Line Tool \(****`rc`****\):** [github\.com/rustfs/cli](https://github.com/rustfs/cli)
-- **Kubernetes Operator:** [github\.com/rustfs/operator](https://github.com/rustfs/operator)
+- **Core RustFS Server:** [github.com/rustfs/rustfs](https://github.com/rustfs/rustfs)
+- **Command-Line Tool (`rc`):** [github.com/rustfs/cli](https://github.com/rustfs/cli)
+- **Kubernetes Operator:** [github.com/rustfs/operator](https://github.com/rustfs/operator)

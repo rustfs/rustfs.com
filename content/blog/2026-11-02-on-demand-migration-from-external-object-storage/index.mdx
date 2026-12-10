@@ -66,7 +66,7 @@ rc alias set rustfs http://localhost:9000 <your-access-key> <your-secret-key> --
 
 The local bucket in this walkthrough is `migration`. The R2 bucket is `dl-rustfs`. Versioning was enabled on `migration`, and Object Lock was disabled. The walkthrough did not need Object Lock to enable on-demand migration, and it did not treat versioning as a requirement for enabling it. With versioning enabled, a local delete marker can hide the source key.
 
-The R2 S3 endpoint has the form `https://<account-id>.r2.cloudflarestorage.com`. If the bucket uses a jurisdiction, copy the endpoint from the R2 dashboard. Screenshots in this post use placeholders for the account id and access key. The form states that RustFS stores the secret and does not return it to the Console.
+The R2 S3 endpoint has the form `https://<account-id>.r2.cloudflarestorage.com`. If the bucket uses a jurisdiction, copy the endpoint from the R2 dashboard. Screenshots in this post use placeholders for the account ID and access key. The form states that RustFS stores the secret and does not return it to the Console.
 
 ## 1. Create an empty local bucket
 
@@ -83,7 +83,7 @@ The unconfigured page in this walkthrough says that no migration source is confi
 
 ## 3. Choose the provider
 
-In **Enable on-demand migration**, set the source. This lab selected **Cloudflare R2**. Replace the account id and keys with your own read token. Leave the session token empty unless the token requires one. Leave **Local prefix** empty to expose the whole source namespace. This walkthrough saved no extra prefix (**All keys**, **No added prefix**).
+In **Enable on-demand migration**, set the source. This lab selected **Cloudflare R2**. Replace the account ID and keys with your own read token. Leave the session token empty unless the token requires one. Leave **Local prefix** empty to expose the whole source namespace. This walkthrough saved no extra prefix (**All keys**, **No added prefix**).
 
 | Field | Value in this walkthrough |
 | --- | --- |
@@ -92,7 +92,7 @@ In **Enable on-demand migration**, set the source. This lab selected **Cloudflar
 | Region | `us-east-1` (the form also accepts `auto`) |
 | Source Bucket | `dl-rustfs` |
 | Addressing style | Automatic |
-| Access Key | R2 access key id |
+| Access Key | R2 access key ID |
 | Secret Key | R2 secret |
 | Session token | Empty |
 | Local prefix | Empty |
@@ -109,7 +109,7 @@ The configuration status becomes **Migration active**. Until something is read o
 
 ## 5. Pull one object on a GET miss
 
-Read the local bucket with `rc`. Do not send this request to the R2 endpoint. In this walkthrough the local bucket was still empty, and one missing object was pulled. The first miss returns the object to the client and stores it locally. A later read of the same key is served from RustFS.
+Read the local bucket with `rc`. Do not send this request to the R2 endpoint. In this walkthrough, the local bucket was still empty, and one missing object was pulled. The first miss returns the object to the client and stores it locally. A later read of the same key is served from RustFS.
 
 ```bash
 rc cp rustfs/migration/artifacts/rustfs/packages/nightly/rustfs-nightly-2026-11-02.deb /tmp/
@@ -139,7 +139,7 @@ Leave **Source listing prefix** empty to scan the configured source namespace. R
 | --- | --- | --- | --- | --- |
 | 128 | 0 | 0 | 0 | 0 B |
 
-The full backfill that followed, with an empty prefix, finished as follows. These figures are that lab job. They are not a rate, and they are not a sizing guide for another bucket.
+The full backfill that followed, with an empty prefix, finished as follows. These figures are from that lab job. They are not a rate, and they are not a sizing guide for another bucket.
 
 | Listed | Pulled | Skipped | Failed objects | Data |
 | --- | --- | --- | --- | --- |
@@ -155,7 +155,7 @@ On the on-demand migration page, check:
 2. **Background backfill** — the latest job shows the listed, pulled, skipped, and failed counts.
 3. **Browser** and `rc` — list the prefix with `rc ls`, and read a local key again with `rc cp`.
 
-In this walkthrough the runtime panel showed **Migrated data** 8.1 GiB and **Migrated objects** 128. The latest backfill showed Listed 128, Pulled 127, Skipped 1, Failed objects 0, and Data 8.0 GiB. The runtime panel and the backfill job are separate readouts in the lab record. The bucket list showed `migration` with 128 objects and 8.1 GiB.
+In this walkthrough, the runtime panel showed **Migrated data** 8.1 GiB and **Migrated objects** 128. The latest backfill showed Listed 128, Pulled 127, Skipped 1, Failed objects 0, and Data 8.0 GiB. The runtime panel and the backfill job are separate readouts in the lab record. The bucket list showed `migration` with 128 objects and 8.1 GiB.
 
 ![On-demand migration runtime and completed backfill after the Cloudflare R2 pull, with placeholders in the endpoint](/images/blog/on-demand-migration-from-external-object-storage/runtime-after-backfill.png)
 

@@ -229,7 +229,7 @@ export default function RustfsConfigGenerator() {
       return "Console port must be a number between 1 and 65535.";
     }
     if (!config.volumes.trim()) {
-      return "Volumes path is required (for example /data).";
+      return "A volumes path is required (for example, /data).";
     }
     if (!config.accessKey.trim()) {
       return "Access key is required.";
@@ -241,10 +241,10 @@ export default function RustfsConfigGenerator() {
       return "Log directory is required.";
     }
     if (config.otelEnabled && !config.otelEndpoint.trim()) {
-      return "OpenTelemetry endpoint is required while OTEL is enabled.";
+      return "An OpenTelemetry endpoint is required when OpenTelemetry is enabled.";
     }
     if (config.virtualHostEnabled && !config.serverDomains.trim()) {
-      return "Server domains are required when virtual host mode is enabled.";
+      return "Server domains are required when virtual-host mode is enabled.";
     }
     if (config.kmsEnabled) {
       if (config.kmsBackend === "local") {
@@ -479,7 +479,7 @@ export default function RustfsConfigGenerator() {
                     className="size-4 accent-brand"
                   />
                   <span className="text-sm font-medium text-foreground">
-                    Enable Virtual Host Mode
+                    Enable virtual-host mode
                   </span>
                 </label>
                 {config.virtualHostEnabled ? (
@@ -522,16 +522,16 @@ export default function RustfsConfigGenerator() {
                 </label>
                 <Note type="info">
                   <p>
-                    The VOLUMES value depends on your installation topology.
-                    Please refer to our{" "}
+                    The VOLUMES value depends on your deployment topology. See the{" "}
                     <span className="whitespace-nowrap">
                       <Link
                         href="/download/server/#topology"
                         className="font-semibold text-brand underline underline-offset-4 transition-colors hover:text-foreground"
                       >
-                        installation topology selection
+                        deployment topology guide
                       </Link>
                     </span>
+                    .
                   </p>
                 </Note>
                 <label className="block">
@@ -550,7 +550,7 @@ export default function RustfsConfigGenerator() {
                 </label>
                 <Note type="tip">
                   <p>
-                    Best EC config? See our{" "}
+                    Not sure which EC layout to use? Try the{" "}
                     <Link
                       href="/erasure-code-calculator"
                       className="font-semibold text-brand underline underline-offset-4 transition-colors hover:text-foreground"
@@ -608,7 +608,7 @@ export default function RustfsConfigGenerator() {
                 </label>
               </div>
               <Note type="warning" className="mt-5">
-                Do not use rustfsadmin. Set strong, unique access and secret keys
+                Do not use the default rustfsadmin credentials. Set strong, unique access and secret keys
                 before starting the server.
               </Note>
             </div>
@@ -811,7 +811,7 @@ export default function RustfsConfigGenerator() {
                 </label>
                 <label className="block">
                   <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                    OTEL endpoint
+                    OpenTelemetry endpoint
                   </span>
                   <Input
                     value={config.otelEndpoint}
@@ -851,7 +851,7 @@ export default function RustfsConfigGenerator() {
                 </div>
                 <Note type="info" className="mt-4">
                   <p>
-                    For detailed usage of each configuration, refer to the{" "}
+                    For details on each configuration option, see the{" "}
                     <Link
                       href="https://docs.rustfs.com/en"
                       target="_blank"
@@ -885,7 +885,7 @@ export default function RustfsConfigGenerator() {
 
           <section className="lg:sticky lg:top-24" aria-labelledby="rustfs-config-output-heading">
             <h2 id="rustfs-config-output-heading" className="text-sm font-semibold text-foreground">
-              rustfs config output
+              RustFS config output
             </h2>
             <div className="mt-3 border border-[#1A2030] bg-[#0B0E14] text-[#F4F6FA]">
               <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3" aria-hidden="true">

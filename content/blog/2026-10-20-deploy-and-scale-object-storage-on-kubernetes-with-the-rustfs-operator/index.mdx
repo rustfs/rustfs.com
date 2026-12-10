@@ -38,7 +38,7 @@ helm repo add operator https://operator.rustfs.com
 helm repo update
 ```
 
-> This repository hosts both the `rustfs-operator` and `rustfs-tenant` charts. They are also published on [ArtifactHub](https://artifacthub.io/packages/search?repo=operator), if you prefer to browse there. See [RustFS Helm chart is available on ArtifactHub](/blog/rustfs-helm-chart-is-available-on-artifacthub/) for the announcement.
+> This repository hosts both the `rustfs-operator` and `rustfs-tenant` charts. They are also published on [Artifact Hub](https://artifacthub.io/packages/search?repo=operator), if you prefer to browse there. See [RustFS Helm Chart Is Now Available on Artifact Hub](/blog/rustfs-helm-chart-is-available-on-artifacthub/) for the announcement.
 
 ### Install the Operator
 
@@ -133,7 +133,7 @@ Click **Create Tenant**. Under the hood, the console writes a Tenant CR and the 
 
 ### Option 2: the Tenant Helm chart
 
-If you prefer a GitOps workflow, declare the Tenant with the dedicated Tenant Helm chart. It lives in the same Helm repository as the Operator chart (and on ArtifactHub), so it works out of the box:
+If you prefer a GitOps workflow, declare the Tenant with the dedicated Tenant Helm chart. It lives in the same Helm repository as the Operator chart (and on Artifact Hub), so it works out of the box:
 
 ```bash
 helm search repo operator -l | grep tenant
@@ -287,7 +287,7 @@ Links:
 
 - RustFS Operator: [https://github.com/rustfs/operator](https://github.com/rustfs/operator)
 - Helm repository: [https://operator.rustfs.com](https://operator.rustfs.com)
-- ArtifactHub: [https://artifacthub.io/packages/search?repo=operator](https://artifacthub.io/packages/search?repo=operator)
+- Artifact Hub: [https://artifacthub.io/packages/search?repo=operator](https://artifacthub.io/packages/search?repo=operator)
 
 Keep exploring rustfs.com:
 

@@ -167,7 +167,7 @@ export default function AppHeader() {
   const showHomeAnnouncement = pathname === '/' && homeAnnouncement.enabled
   const navs = [
     {
-      label: 'Integration',
+      label: 'Integrations',
       url: '/integration/',
       classes: '',
     },
@@ -257,7 +257,7 @@ export default function AppHeader() {
             <ThemeToggle />
             <div className="-mr-1 lg:hidden">
               <Popover>
-                <Popover.Button className="relative z-10 flex h-8 w-8 items-center justify-center focus:not-data-focus:outline-hidden" aria-label="Toggle Navigation">
+                <Popover.Button className="relative z-10 flex h-8 w-8 items-center justify-center focus:not-data-focus:outline-hidden" aria-label="Toggle navigation">
                   {({ open }) => (
                     <svg aria-hidden="true" className="h-3.5 w-3.5 overflow-visible stroke-foreground/70" fill="none" strokeWidth="2" strokeLinecap="round">
                       <path d="M0 1H14M0 7H14M0 13H14" className={`origin-center transition motion-reduce:transition-none ${open ? 'scale-90 opacity-0' : ''}`} />

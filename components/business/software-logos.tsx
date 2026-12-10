@@ -79,7 +79,7 @@ export default function SoftwareLogos() {
         <HomeSectionHeader
           eyebrow="Integrations"
           title="Works with the storage ecosystem"
-          description="RustFS keeps S3 compatibility at the center, so existing analytics, observability, AI, and delivery tools can keep using the object storage interfaces they already know."
+          description="RustFS puts S3 compatibility at the core, so your analytics, observability, AI, and application pipelines continue using the object storage APIs they already support."
         />
       </div>
 

@@ -68,13 +68,13 @@ const sections: FeaturePageSection[] = [
       {
         title: "Flexible rules",
         description:
-          "Limit replication with prefix and tag filters. Objects that match no enabled rule stay local. Existing-object replication and delete propagation are configured separately; verify backfill completion before relying on a destination for recovery.",
+          "Scope replication using prefix and tag filters; unmatched objects stay local. Existing-object replication and delete propagation are configured separately—verify backfill completion before relying on a replica for recovery.",
         href: "https://docs.rustfs.com/en/administration/data/bucket/replication",
       },
       {
         title: "Multi-target",
         description:
-          "Configure multiple destinations with separate filters and replication modes. S3-compatible targets require enabled versioning, suitable permissions, and compatible replication operations. Validate each destination before production use.",
+          "Configure multiple targets with independent filters and replication modes. S3-compatible destinations require versioning, appropriate IAM permissions, and supported replication APIs—validate each target before production use.",
         href: "https://docs.rustfs.com/en/administration/data/bucket/replication",
       },
     ],
@@ -86,17 +86,17 @@ const sections: FeaturePageSection[] = [
       {
         title: "Bidirectional sync between sites",
         description:
-          "Participating sites exchange replicated state so applications can write at more than one location while object versions and supported identity data stay aligned.",
+          "Participating sites synchronize replicated state so applications can write across locations while object versions and supported IAM metadata stay aligned.",
         href: "https://docs.rustfs.com/en/operations/high-availability/site-replication",
       },
       {
         title: "Multi-site configuration",
         description:
-          "Configure multiple remote sites in one site-replication relationship. Each site needs a stable S3 API endpoint, reachability, and bucket versioning.",
+          "Link multiple remote clusters into a single site-replication group. Each site requires a reachable S3 API endpoint and bucket versioning.",
         href: "https://docs.rustfs.com/en/operations/high-availability/site-replication",
       },
       {
-        title: "Convenient ops",
+        title: "Console & CLI management",
         description: (
           <>
             Set up and manage site replication from the Web Console or the{" "}
@@ -106,7 +106,7 @@ const sections: FeaturePageSection[] = [
             >
               rc CLI
             </Link>
-            . Keep administration credentials on a secured host.
+            . Store administrative credentials on a secured host.
           </>
         ),
       },
@@ -127,7 +127,7 @@ export default function ReplicationPage() {
         {
           title: "Site resilience",
           description:
-            "Maintain another copy of object data in an independent location, reducing reliance on a single site when infrastructure or a location becomes unavailable.",
+            "Maintain a replica of object data in an independent location to reduce single-site exposure during infrastructure or facility outages.",
         },
         {
           title: "Disaster recovery",

@@ -45,12 +45,12 @@ export default function LinuxDownloadSection({ platform, release, className }: L
       {/* Platform Header */}
       <PlatformHeader platform={platform} />
 
-      {/* One-click Installation Script */}
+      {/* Automated Install Script */}
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-foreground">{'One-click Installation Script'}</h3>
+        <h3 className="text-lg font-semibold text-foreground">{'Automated Install Script'}</h3>
         <CodeBlock
           code={["curl -O https://rustfs.com/install_rustfs.sh && bash install_rustfs.sh"]}
-          title={'One-click Installation Script'}
+          title={'Install Script'}
         />
       </div>
 
@@ -127,7 +127,7 @@ export default function LinuxDownloadSection({ platform, release, className }: L
 
           <div className="space-y-2">
             <Note type="info">
-              {'ARM64 optimized for better performance'}
+              {'Native ARM64 build for 64-bit ARM servers'}
             </Note>
             <Note type="tip">
               {'Default credentials: rustfsadmin / rustfsadmin'}

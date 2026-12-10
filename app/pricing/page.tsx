@@ -109,7 +109,7 @@ export default function PricingPage() {
           </h1>
           <div className="mt-6 flex flex-col items-start gap-6">
             <p className="w-full text-base leading-8 text-muted-foreground">
-              Self-host RustFS under Apache 2.0 with no license fee. Evaluation starts from the download and install guides. Petabyte-scale production is a separate planning step for topology, erasure coding, and operations. Optional paid support is available from the RustFS team. This page does not list prices or SLAs.
+              Self-host RustFS under the Apache 2.0 license with no license fees. Start evaluating with the download and installation guides; when you are ready for petabyte-scale production, plan topology, erasure coding, and day-two operations with our team. Optional paid support is available on request—pricing and SLAs are scoped per engagement and are not listed on this page.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
               <DownloadLink className="!h-12 !px-5 !py-0 leading-none" />
@@ -135,7 +135,7 @@ export default function PricingPage() {
           <PricingCard
             label="Production"
             title="Enterprise"
-            description="Optional paid support for teams moving from evaluation to production. Contact the team for scope. Prices and SLAs are not published here."
+            description="Optional paid support for teams moving from evaluation to production. Contact us to scope your deployment; custom pricing and SLAs are provided upon request."
             emphasized
             chips={["Planning", "Migration"]}
             action={{ label: "Talk to an expert", href: "/contact-us/" }}
@@ -143,7 +143,7 @@ export default function PricingPage() {
               "Migration planning",
               "Capacity and topology review",
               "Operational readiness guidance",
-              "Enterprise requirements discovery",
+              "Enterprise requirements scoping",
             ]}
           />
         </div>
@@ -171,7 +171,7 @@ export default function PricingPage() {
               {[
                 ["Evaluate", "Run RustFS before you talk to sales."],
                 ["Plan", "Review topology and migration requirements."],
-                ["Operate", "Add support when you operate production clusters."],
+                ["Operate", "Add enterprise support as you scale production clusters."],
               ].map(([title, detail]) => (
                 <div key={title} className="flex flex-col justify-center px-6 py-5 sm:px-8">
                   <span className="block text-sm font-semibold text-foreground">{title}</span>
@@ -183,9 +183,9 @@ export default function PricingPage() {
 
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             {[
-              [Code2Icon, "Evaluate without sales friction", "Download the server, run Docker, or install through Kubernetes before starting a commercial conversation."],
-              [Building2Icon, "Plan around your environment", "Storage topology, compliance, network, and observability needs vary by organization and workload."],
-              [LifeBuoyIcon, "Add support when it matters", "Use enterprise support for production migration, operations, and long-term deployment confidence."],
+              [Code2Icon, "Evaluate without sales friction", "Download the server, run Docker, or install on Kubernetes before starting a commercial conversation."],
+              [Building2Icon, "Plan around your environment", "Storage topology, compliance, networking, and observability requirements vary by organization and workload."],
+              [LifeBuoyIcon, "Add support when it matters", "Rely on enterprise support for production migrations, day-two operations, and long-term cluster reliability."],
             ].map(([Icon, title, description]) => (
               <article
                 key={title as string}

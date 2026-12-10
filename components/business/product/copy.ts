@@ -21,7 +21,7 @@ export const stories = {
   protocol: {
     headline: ["Multi-protocol object access"],
     summary:
-      "S3 clients connect directly to RustFS. WebDAV, Swift and FTPS have their own entry points, and the MCP server connects to the S3 API.",
+      "S3 clients connect directly to RustFS. WebDAV, Swift, and FTPS expose dedicated endpoints, and the MCP server connects through the S3 API.",
     guide: "Protocol reference",
     next: "S3 protocol guide",
     href: "https://docs.rustfs.com/en/administration/protocols/s3",
@@ -38,7 +38,7 @@ export const stories = {
     headline: ["On-demand migration"],
     summary:
       "When a requested object is missing locally, RustFS reads it from the source and stores a copy. Later reads use the local object.",
-    guide: "Migration, lifecycle and tables",
+    guide: "Migration, lifecycle, and tables",
     next: "On-demand migration guide",
     href: "https://docs.rustfs.com/en/administration/data/bucket/on-demand-migration",
   },
@@ -74,9 +74,9 @@ export const replica = {
   west: "Virginia",
   east: "Frankfurt",
   rule: "Example bucket rule",
-  version: "Versioning on at both sites",
+  version: "Versioning enabled at both sites",
   select: "Object key",
-  match: "Version v3 copied to target",
+  match: "Version v3 replicated to destination",
   skip: "Outside the prefix. The version stays local.",
 } as const;
 
@@ -97,8 +97,8 @@ export const protocols = {
   states: [
     "Primary API",
     "Built-in gateway, opt-in",
-    "Optional build and Keystone",
-    "FTPS enabled with TLS configured",
+    "Optional build with Keystone",
+    "FTPS enabled when TLS is configured",
     "Separate service with S3 credentials",
   ],
 } as const;
@@ -106,7 +106,7 @@ export const protocols = {
 export const rdmaLab = {
   label: "RDMA / HTTP throughput at matched concurrency",
   run: "Lab run",
-  note: "18–19 Nov 2026 · 2 clients, 2 servers, 6 SSDs, EC:3. Server builds and run durations differed.",
+  note: "Nov 18–19, 2026 · 2 clients, 2 servers, 6 SSDs, EC:3. Server builds and run durations differed.",
   full: "Full lab results",
   unit: "concurrent",
 } as const;
@@ -122,7 +122,7 @@ export const manifest = {
   reset: "Reset example",
   missing: "Source only",
   available: "Local copy",
-  start: "No read request yet.",
+  start: "No read requests yet.",
   fetched: "Read miss. Fetched from source and stored locally.",
   hit: "Local hit. Served directly from RustFS.",
 } as const;
@@ -133,7 +133,7 @@ export const quorum = {
   lost: "Read quorum lost",
   surviving: "Shards online",
   decoded: "Decoded bytes · hex",
-  threshold: "Any 4 shards are enough to read this stripe.",
+  threshold: "Any 4 surviving shards can reconstruct this stripe.",
   toggle: "Toggle drive",
 } as const;
 
@@ -154,7 +154,7 @@ export const telemetry = {
   used: "Capacity used",
   history: "Used capacity · 6 hours",
   drives: "Disks online",
-  capacity: "Used / capacity",
+  capacity: "Used / total",
   pressure: "Capacity pressure",
   normal: "Healthy",
   degraded: "Disk offline",

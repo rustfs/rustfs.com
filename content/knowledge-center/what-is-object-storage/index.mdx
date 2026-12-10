@@ -96,8 +96,8 @@ mid-2000s.) The research consensus: if you give up in-place mutation and deep
 hierarchies, you can build systems that scale out almost without limit.
 
 Then Amazon shipped the proof. **Amazon S3 launched on March 14, 2006** — a
-web service exposing exactly this model: buckets, keys, HTTP verbs, and a pay
-per GB price. It arrived alongside AWS's EC2 the same year, and together they
+web service exposing exactly this model: buckets, keys, HTTP verbs, and pay-per-GB
+pricing. It arrived alongside AWS's EC2 the same year, and together they
 defined cloud computing. S3's interface was simple enough to reimplement and
 useful enough that everyone did. That combination turned the S3 API into the
 industry's de facto standard — the one interface every storage system, backup
@@ -118,7 +118,7 @@ The wave that followed is worth knowing, because it explains today's landscape:
 - **2020** — Amazon S3 moves to strong read-after-write consistency for every
   operation, retiring the "eventually consistent" caveat that had shaped a
   decade of workarounds.
-- **Today** — the open-source generation continues: and **RustFS** (Rust,
+- **Today** — the open-source generation continues, and **RustFS** (Rust,
   Apache 2.0, S3-compatible) is part of that story — the same architecture
   class as the systems above, rebuilt for modern hardware in a memory-safe
   language.
@@ -205,12 +205,12 @@ needs:
   recursive locks, no rename storms. Adding objects is embarrassingly parallel.
 - **HTTP semantics** — every language, every platform, every CDN already
   speaks HTTP. No driver installs, no mount tables.
-- **Immutability** — caches can be aggressive, checksums can be absolute,
+- **Immutability** — caches can be aggressive, checksums never go stale,
   replication can be asynchronous, and consistency can be strong (the 2020 S3
   change proved immutability and strong consistency are compatible).
 - **Rich metadata** — policy (lifecycle rules, retention, access tiers) can
   operate on what the data *is*, not just where it sits.
-- **Erasure coding instead of copies** — durability mathematically, at half
+- **Erasure coding instead of copies** — mathematical durability at half
   the overhead of 3× replication for the same fault tolerance.
 
 And the honest limits, because they shape real architectures:
@@ -240,8 +240,8 @@ storage:
 - **Cloud-native infrastructure** — container registries, CI artifacts, logs,
   and traces are all objects; Kubernetes stateful ecosystems standardized on
   S3 APIs years ago.
-- **Compliance and retention** — object locking (write-once-read-many) makes
-  deletion-before-deadline impossible by construction.
+- **Compliance and retention** — Object Lock (write-once-read-many) prevents
+  deletion before a retention deadline expires.
 
 ## The systems that define the category
 
@@ -259,7 +259,7 @@ Two trends matter when you read this table. First, **S3 compatibility is the
 interoperability contract**: even systems with their own native APIs expose
 S3 endpoints, because the ecosystem — backup tools, frameworks, data
 engines — assumes it. Second, the **core verbs are a small, learnable set**:
-`PUT`, `GET`, `DELETE`, `LIST`, plus multipart upload for big files, presigned
+`PUT`, `GET`, `DELETE`, `LIST`, plus multipart upload for large objects, presigned
 URLs for temporary access, and versioning/lifecycle controls. Everything else
 is convenience layered on top.
 
@@ -282,7 +282,7 @@ deep dive:
 - The **S3 API surface** — buckets, objects, versioning, lifecycle — is the
   contract, so the tools you already use work unchanged.
 
-If you want the low-level story behind point one and two — the finite-field
+If you want the low-level story behind points one and two — the finite-field
 arithmetic, the generator matrices, the recovery path — read
 [Erasure Coding Explained](/knowledge-center/erasure-coding-explained/). To
 play with the durability/capacity trade-off for your own drive count, the

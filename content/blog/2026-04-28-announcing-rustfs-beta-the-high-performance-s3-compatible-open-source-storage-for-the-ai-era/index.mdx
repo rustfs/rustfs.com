@@ -5,8 +5,8 @@ title: >-
 slug: >-
   announcing-rustfs-beta-the-high-performance-s3-compatible-open-source-storage-for-the-ai-era
 description: >-
-  Today, we are excited to announce the release of RustFS Beta. Built as a
-  distributed object storage system...
+  Announcing RustFS Beta after 100 Alpha releases, bringing distributed erasure
+  coding, S3 compatibility, mTLS, KMS, OIDC, and Kubernetes Operator support.
 date: '2026-04-28T17:52:35.000Z'
 tags:
   - Announcements
@@ -16,13 +16,13 @@ image: >-
 ---
 Today, we are excited to announce the release of **RustFS Beta**.
 
-Built as a **distributed object storage system for the AI era**, RustFS has seen remarkable growth since it went open source in July 2025. In less than a year, RustFS has reached **26.5K GitHub stars**, **1.1K forks**, and attracted **130+ contributors worldwide**. Our DockerHub images have surpassed **2.2 million pulls**, while RustFS has ranked **#1 on GitHub Trending eight times** and topped **GitHub Rust Trending more than 40 times**.
+Built as a **distributed object storage system for the AI era**, RustFS has seen remarkable growth since it went open source in July 2025. In less than a year, RustFS has reached **26.5K GitHub stars**, **1.1K forks**, and attracted **130+ contributors worldwide**. Our Docker Hub images have surpassed **2.2 million pulls**, while RustFS has ranked **#1 on GitHub Trending eight times** and topped **GitHub Rust Trending more than 40 times**.
 
 These milestones have made RustFS one of the **fastest-growing open-source object storage projects**.
 
-After **2,800+ Git commits** and **100 Alpha releases**, the project has matured significantly in architecture, stability, and ecosystem readiness. Based on this progress, we believe the project is ready to move from **Alpha to Beta** .
+After **2,800+ Git commits** and **100 Alpha releases**, the project has matured significantly in architecture, stability, and ecosystem readiness. Based on this progress, we believe the project is ready to move from **Alpha to Beta**.
 
-![](/images/blog/announcing-rustfs-beta-the-high-performance-s3-compatible-open-source-storage-for-the-ai-era/image-1-1024x662.png)
+![RustFS Alpha to Beta release milestone graphic](/images/blog/announcing-rustfs-beta-the-high-performance-s3-compatible-open-source-storage-for-the-ai-era/image-1-1024x662.png)
 
 The RustFS Beta release marks an important milestone in our journey to build a high-performance, cloud-native, distributed object storage platform designed for modern AI and data-intensive workloads.
 
@@ -38,87 +38,25 @@ RustFS fills this gap by delivering **high performance, distributed erasure codi
 
 RustFS Beta delivers a robust set of enterprise-grade features, including:
 
-*   **Fully S3 Compatibility:** Comprehensive object lifecycle management with seamless integration for a S3-compatible ecosystem.
+*   **Broad S3 Compatibility:** Comprehensive bucket and object lifecycle management that integrates cleanly with S3-compatible tools and SDKs.
 *   **Security First:** Built-in support for mTLS, KMS, and OIDC identity management.
 *   **High Availability:** Distributed clustering with multi-node and multi-disk support.
 
-Capability Grouping
-
-Core Capabilities
-
-S3 storage
-
-Bucket/Object lifecycle management
-
-Object Versioning and Object Lock
-
-Distributed Erasure Coding
-
-Multipart upload
-
-Checksums and integrity verification
-
-Compliance & Security
-
-IAM users, groups, policies, and service accounts
-
-OIDC login and web identity
-
-KMS service
-
-SSE-S3、SSE-KMS 以及 SSE-C
-
-STS
-
-mTLS
-
-Security audit
-
-Operation & Observibility
-
-Event notification
-
-OTEL
-
-Storage Capacity Monitoring
-
-Cluster node health check
-
-rc（rustfs client command line）
-
-MinIO migration
-
-Protocol
-
-S3
-
-WebDAV
-
-Swift API
-
-FTP/FTPS
-
-High Availability
-
-Distributed Clustering (Multi Node Multi Disks)
-
-Node Healing, Scaling, and Rebalancing
-
-Cloud-native
-
-Helm Chart
-
-Operator
-
-AI
-
-MCP Server
+| Capability Area | Core Capabilities |
+| --- | --- |
+| **S3 Storage** | Bucket and object lifecycle management; Object Versioning and Object Lock; Distributed erasure coding; Multipart upload; Checksums and integrity verification |
+| **Compliance & Security** | IAM users, groups, policies, and service accounts; OIDC login and web identity; KMS service; SSE-S3, SSE-KMS, and SSE-C; STS; mTLS; Security audit logging |
+| **Operations & Observability** | Event notifications; OpenTelemetry; Storage capacity monitoring; Cluster node health checks; rc (RustFS CLI client); MinIO migration |
+| **Protocols** | S3; WebDAV; Swift API; FTP/FTPS |
+| **High Availability** | Distributed clustering (multi-node, multi-disk); Node healing, scaling, and rebalancing |
+| **Cloud-Native** | Helm chart; Kubernetes Operator |
+| **AI** | MCP Server |
 
 ## Getting Started with RustFS
 
-RustFS supports multiple operating systems, including **Linux**, **macOS**, and **Windows**, as well as multiple deployment methods such as **binary installation**, **Docker**, **Helm Charts**, and the **RustFS Operator**.
+RustFS supports multiple operating systems, including **Linux**, **macOS**, and **Windows**, as well as multiple deployment methods such as **binary installation**, **Docker**, **Helm charts**, and the **RustFS Operator**.
 
-Using Linux as an example, getting started with RustFS is straightforward:
+Here is how to get started with RustFS on Linux:
 
 *   Binary installation
 
@@ -150,17 +88,17 @@ helm repo add rustfs https://charts.rustfs.com
 helm install my-rustfs rustfs/rustfs --version 0.0.99
 ```
 
-For detailed installation instructions and deployment guides, please refer to [our documentation](https://docs.rustfs.com/installation/).
+For detailed installation instructions and deployment guides, see [our documentation](https://docs.rustfs.com/installation/).
 
-## What’s next
+## What’s Next
 
 The Beta release marks an important milestone for RustFS, but it is only the beginning.
 
-Looking ahead, we will continue investing in **performance optimization**, **security hardening**, and **enterprise-grade high availability**, making RustFS even more stable and production-ready as we work toward our **planned General Availability (GA) release in July** .
+Looking ahead, we will continue investing in **performance optimization**, **security hardening**, and **enterprise-grade high availability**, making RustFS even more stable and production-ready as we work toward our **planned General Availability (GA) release in July**.
 
 Our goal remains clear: **to build a modern, high-performance distributed object storage system designed for AI and data-intensive workloads**.
 
-We welcome you to try RustFS in your own environments, share feedback through GitHub Issues, and contribute through star, issue, as well as pull requests.
+We invite you to try RustFS in your own environment, share feedback via GitHub Issues, star the repository, and contribute through pull requests.
 
-*   RustFS GitHub Repo：[https://github.com/rustfs/rustfs](https://github.com/rustfs/rustfs)
-*   RustFS client GitHub Repo：[https://github.com/rustfs/cli](https://github.com/rustfs/cli)
+*   **RustFS GitHub Repository:** [https://github.com/rustfs/rustfs](https://github.com/rustfs/rustfs)
+*   **RustFS CLI GitHub Repository:** [https://github.com/rustfs/cli](https://github.com/rustfs/cli)

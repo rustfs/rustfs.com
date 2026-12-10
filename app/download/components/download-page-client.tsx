@@ -150,11 +150,11 @@ function ReleasePanel({ release }: { release: GitHubRelease | null }) {
               {version}
             </p>
             <p className="mt-3 text-sm text-muted-foreground">
-              Server binary, Docker image, and source archive.
+              Server binaries, Docker images, and source archives.
             </p>
           </div>
           <span className="inline-flex items-center gap-2 text-sm font-semibold text-brand">
-            Open release
+            View release
             <ArrowUpRightIcon className="motion-arrow size-4" />
           </span>
         </div>
@@ -226,11 +226,11 @@ function WindowsLauncherInstall() {
     },
     {
       title: 'Choose a data folder',
-      body: 'Pick a local folder for object data. Create the folder first; Launcher expects it to exist.',
+      body: 'Choose an existing local folder for object data. Create the folder first if it does not already exist.',
     },
     {
       title: 'Launch RustFS',
-      body: 'Click Launch RustFS. The app stays in the system tray and can update Launcher and the bundled server.',
+      body: 'Click Launch RustFS. The app runs in the system tray and can update both RustFS Launcher and the bundled server.',
     },
   ];
 
@@ -504,7 +504,7 @@ function LinuxServerInstall({ release }: { release: GitHubRelease | null }) {
           <div>
             <ServerInstallCommandCard
               title="Install script"
-              summary="One-click install for a Linux host. The script selects the build and sets up the RustFS service."
+              summary="Automated install script for Linux hosts. Selects the matching build and sets up the RustFS service."
               code={linuxInstallScript}
             />
             <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -554,7 +554,7 @@ function LinuxServerInstall({ release }: { release: GitHubRelease | null }) {
             <div className="mt-6 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
               <ServerInstallCommandCard
                 title="DEB amd64"
-                summary="Install the GNU deb package on Debian, Ubuntu, and other deb-based distributions."
+                summary="Install the GNU DEB package on Debian, Ubuntu, and other Debian-based distributions."
                 code={[
                   `curl -O ${debAmd64.url}`,
                   `sudo dpkg -i ${debAmd64.filename}`,
@@ -563,7 +563,7 @@ function LinuxServerInstall({ release }: { release: GitHubRelease | null }) {
               />
               <ServerInstallCommandCard
                 title="DEB arm64"
-                summary="Use the arm64 GNU deb package on Debian or Ubuntu systems running 64-bit ARM."
+                summary="Use the arm64 GNU DEB package on 64-bit ARM Debian or Ubuntu hosts."
                 code={[
                   `curl -O ${debArm64.url}`,
                   `sudo dpkg -i ${debArm64.filename}`,
@@ -576,7 +576,7 @@ function LinuxServerInstall({ release }: { release: GitHubRelease | null }) {
 
         <div className="mt-8">
           <Note type="info">
-            Linux binaries and GNU DEB/RPM packages download from dl.rustfs.com. Filenames come from the current release.
+            Linux binaries and GNU DEB/RPM packages are served from dl.rustfs.com using filenames from the latest release.
           </Note>
         </div>
       </div>
@@ -655,10 +655,10 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
       id: 'linux',
       label: 'Linux binary',
       title: 'Install directly on a server',
-      summary: 'Best when RustFS should run as a small native service with explicit control over disks and systemd.',
+      summary: 'Best when you want to run RustFS as a lightweight native service with direct control over drives and systemd.',
       bestFor: 'Production hosts, bare metal, VMs',
       Icon: LinuxIcon,
-      commandTitle: 'Fast validation',
+      commandTitle: 'Quick install',
       command: linuxInstallScript,
       chips: ['MUSL / GNU', 'DEB / RPM', 'x86_64 / ARM64', 'system service'],
     },
@@ -666,7 +666,7 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
       id: 'docker',
       label: 'Docker',
       title: 'Run a persistent container',
-      summary: 'Use Docker for local validation, S3 client testing, and a clean disposable runtime.',
+      summary: 'Use Docker for local development, S3 client testing, and a clean, disposable runtime.',
       bestFor: 'Local dev, demos, smoke tests',
       Icon: DockerIcon,
       commandTitle: 'Single-node container',
@@ -680,8 +680,8 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
     {
       id: 'compose',
       label: 'Compose',
-      title: 'Keep a repeatable lab stack',
-      summary: 'Use Compose when the setup should live in source control and be reproduced by teammates.',
+      title: 'Run a repeatable lab stack',
+      summary: 'Use Docker Compose when you want a version-controlled setup that teammates can reproduce consistently.',
       bestFor: 'Team labs, reproducible local stacks',
       Icon: LayersIcon,
       commandTitle: 'Compose stack',
@@ -696,7 +696,7 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
       id: 'kubernetes',
       label: 'Kubernetes',
       title: 'Install with Helm',
-      summary: 'Use Helm for cloud-native deployment, GitOps review, and repeatable cluster configuration.',
+      summary: 'Use Helm or the RustFS Operator for Kubernetes deployments, GitOps workflows, and repeatable cluster configuration.',
       bestFor: 'Kubernetes, GitOps, cluster rollout',
       Icon: KubernetesIcon,
       commandTitle: 'Helm install',
@@ -710,8 +710,8 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
     {
       id: 'workstation',
       label: 'macOS',
-      title: 'Validate from a workstation',
-      summary: 'Use workstation binaries for client testing, demos, and compatibility checks outside Linux servers.',
+      title: 'Run locally on macOS',
+      summary: 'Use native macOS binaries for local development, client testing, and demos.',
       bestFor: 'Client validation, isolated testing',
       Icon: MonitorIcon,
       commandTitle: 'macOS Homebrew',
@@ -730,7 +730,7 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
       id: 'windows',
       label: 'Windows',
       title: 'Start with RustFS Launcher',
-      summary: 'RustFS Launcher is a desktop app with the RustFS server bundled inside. Download the installer, choose a local data folder, and click Launch RustFS. There is no terminal and no config file to edit.',
+      summary: 'RustFS Launcher is a desktop app that bundles the RustFS server. Download the installer, choose a local data folder, and click Launch RustFS—no terminal or manual configuration required.',
       bestFor: 'Windows 10 and 11, 64-bit. Windows on ARM runs the same installer through emulation.',
       Icon: WindowsIcon,
       chips: ['Per-user install', 'System tray', 'In-app updates'],
@@ -914,7 +914,7 @@ export default function DownloadPageClient() {
               Download RustFS
             </h1>
             <p className="mt-5 w-full text-sm leading-7 text-muted-foreground">
-              Choose the product first, then use the install path that matches the environment where it runs.
+              Choose a component below, then select the installation method that matches your environment.
             </p>
           </div>
 
@@ -923,7 +923,7 @@ export default function DownloadPageClient() {
               href="/download/server"
               eyebrow="Data service"
               title="RustFS Server"
-              description="Server binary, Docker image, and source archive."
+              description="Deploy the S3-compatible object storage server via binaries, containers, or Kubernetes."
               methods={['Linux', 'DEB / RPM', 'Docker', 'Compose', 'Kubernetes', 'macOS', 'Windows']}
               Icon={ServerIcon}
             />
@@ -987,8 +987,8 @@ export function ServerDownloadPage({ release }: ServerDownloadPageProps) {
 
           <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold text-foreground">Prefer browsing every release artifact?</p>
-              <p className="mt-1 text-xs leading-6 text-muted-foreground">Use GitHub when you need older versions, checksums, or non-default packages.</p>
+              <p className="text-sm font-semibold text-foreground">Need a specific release artifact?</p>
+              <p className="mt-1 text-xs leading-6 text-muted-foreground">Browse GitHub Releases for previous versions, checksums, and platform packages.</p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Button asChild variant="outline" size="lg" className="h-11 px-4 text-sm font-semibold">
@@ -1012,9 +1012,9 @@ export function ServerDownloadPage({ release }: ServerDownloadPageProps) {
             </h2>
             <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-7 text-muted-foreground">
               <li>
-                Please change <code className="text-foreground">RUSTFS_ACCESS_KEY</code> and{' '}
-                <code className="text-foreground">RUSTFS_SECRET_KEY</code> immediately. Do not keep the default value{' '}
-                <code className="text-foreground">rustfsadmin</code>. On Windows, change these in RustFS Launcher after launch.
+                Change <code className="text-foreground">RUSTFS_ACCESS_KEY</code> and{' '}
+                <code className="text-foreground">RUSTFS_SECRET_KEY</code> immediately—do not keep the default{' '}
+                <code className="text-foreground">rustfsadmin</code> credentials. On Windows, update these credentials in RustFS Launcher after starting the server.
               </li>
               <li>
                 For step-by-step instructions, see the{' '}

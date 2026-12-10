@@ -154,7 +154,7 @@ export default function IntegrationCatalog({ categories }: IntegrationCatalogPro
         className="mt-4 border border-border bg-background p-4 sm:p-5"
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Documentation paths</p>
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Integration guides</p>
           <div className="flex items-center gap-3 font-mono text-[10px] font-semibold uppercase tracking-[0.18em]">
             <p className="text-brand">{activeTabLabel}</p>
             <span className="h-3 w-px bg-border" aria-hidden="true" />
@@ -175,7 +175,7 @@ export default function IntegrationCatalog({ categories }: IntegrationCatalogPro
                 </span>
                 <div className="text-right font-mono text-[9px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
                   <p>{project.categoryLabel}</p>
-                  <p className="mt-1 text-brand">Case.{String(index + 1).padStart(2, "0")}</p>
+                  <p className="mt-1 text-brand">Guide.{String(index + 1).padStart(2, "0")}</p>
                 </div>
               </div>
 

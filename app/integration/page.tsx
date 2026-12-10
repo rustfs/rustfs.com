@@ -7,8 +7,8 @@ import IntegrationContributionGuide from "./contribution-guide";
 import IntegrationCatalog from "./integration-catalog";
 
 export const metadata: Metadata = {
-  title: "RustFS Integration Directory | AI, DevOps, Security, Big Data, Reverse Proxy",
-  description: "Explore RustFS integration documentation by category, including AI, DevOps, Backup, Security, Big Data, and Reverse Proxy workflows.",
+  title: "RustFS Integration Directory | AI, DevOps, Security, Big Data & Reverse Proxies",
+  description: "Explore RustFS integration guides by category, including AI, DevOps, backup, security, big data, and reverse proxy workflows.",
   keywords: [
     "RustFS integrations",
     "RustFS AI integration",
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "RustFS Integration Directory",
-    description: "Category-based integration documentation for RustFS-compatible workflows.",
+    description: "Browse integration guides by category for S3-compatible RustFS workflows.",
     url: `${SITE_CONFIG.primaryDomain}/integration/`,
     siteName: "RustFS",
     type: "website",
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "RustFS Integration Directory",
-    description: "Browse integration documentation by category with hash-shareable tabs.",
+    description: "Browse RustFS integration guides across AI, DevOps, backup, security, big data, and reverse proxies.",
     images: [`${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`],
   },
 };
@@ -62,7 +62,7 @@ export default function IntegrationPage() {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: "RustFS Integration Directory",
-    description: "Category-based integration documentation for RustFS-compatible workflows.",
+    description: "Browse integration guides by category for S3-compatible RustFS workflows.",
     url: `${SITE_CONFIG.primaryDomain}/integration/`,
     mainEntity: {
       "@type": "ItemList",
@@ -173,15 +173,15 @@ export default function IntegrationPage() {
               Find your integration path.
             </h2>
             <p className="mt-5 text-base leading-7 text-muted-foreground">
-              Browse implementation guides by workload. Each card names the task and labels the link as a RustFS guide, a site write-up, or upstream product documentation.
+              Browse integration guides by workload. Each card summarizes the use case and indicates whether the link points to RustFS documentation, an engineering walkthrough, or upstream docs.
             </p>
             <p className="mt-4 text-sm leading-7 text-muted-foreground">
-              These high-value entries still need a version-checked tutorial on docs.rustfs.com. The cards open the closest existing write-up.
+              Dedicated version-pinned tutorials on docs.rustfs.com are still in progress for the following GitLab workflows; the cards below open our closest published walkthrough:
             </p>
             <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-7 text-muted-foreground">
-              <li>GitLab object storage for CI artifacts. docs.rustfs.com has no GitLab page, so the card opens the site walkthrough.</li>
-              <li>GitLab OIDC sign-in for the RustFS console. The Keycloak guide is a different identity provider.</li>
-              <li>GitLab LFS and the package registry as their own tested procedures. The site walkthrough only notes that the same object-storage pattern can cover them.</li>
+              <li>GitLab object storage for CI artifacts — opens the RustFS blog walkthrough until a dedicated docs.rustfs.com guide is published.</li>
+              <li>GitLab OIDC sign-in for the RustFS Console — covered in the blog walkthrough (distinct from the Keycloak OIDC guide).</li>
+              <li>GitLab LFS and package registry — the walkthrough notes that the same S3 object-storage pattern applies, though separate end-to-end procedures are not yet documented.</li>
             </ul>
           </div>
 
@@ -218,7 +218,7 @@ export default function IntegrationPage() {
                 ClickHouse, Inc. InfluxDB® is a trademark of InfluxData, Inc. NGINX® is a registered
                 trademark of F5, Inc. Loki and Tempo are trademarks of Grafana Labs. Trino is a
                 trademark of the Trino Software Foundation. DuckDB is a trademark of the DuckDB
-                Foundation. All other product names, logos, and brands are property of their
+                Foundation. All other product names, logos, and brands are the property of their
                 respective owners.
               </p>
             </div>

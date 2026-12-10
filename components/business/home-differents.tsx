@@ -10,11 +10,11 @@ const comparisonRows = [
   },
   {
     other: "Telemetry and logging may leave local control boundaries",
-    rustfs: "Self-hosted control plane with no phoning home",
+    rustfs: "Self-hosted control plane that never phones home",
   },
   {
     other: "License terms can restrict commercial redistribution",
-    rustfs: "Business-friendly Apache 2.0 license",
+    rustfs: "Permissive Apache 2.0 license",
   },
   {
     other: "S3 behavior can differ across products and gateways",
@@ -25,7 +25,7 @@ const comparisonRows = [
     rustfs: "Broad multi-architecture support",
   },
   {
-    other: "Pricing and support can drift as storage grows",
+    other: "Pricing and support costs can escalate as storage grows",
     rustfs: "Predictable open-source foundation and support path",
   },
 ];

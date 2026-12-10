@@ -35,7 +35,7 @@ If a node makes outbound HTTPS calls, an outdated trust store could accept a for
 
 ## What RustFS 1.0.4 fixes
 
-1.0.4 addresses the issue on two paths.
+RustFS 1.0.4 addresses the issue in two layers.
 
 ### 1. Upgrade in-process TLS and trust-root crates
 
@@ -45,11 +45,11 @@ If a node makes outbound HTTPS calls, an outdated trust store could accept a for
 | `webpki-root-certs` | `1.0.11` | [RUSTSEC-2026-0383](https://rustsec.org/advisories/RUSTSEC-2026-0383) |
 | `rustls-webpki` | `0.103.16` | [RUSTSEC-2026-0382](https://rustsec.org/advisories/RUSTSEC-2026-0382) |
 
-These RustSec advisories are part of the same emSign distrust response family as **CVE-2026-111943** on the Go side. RustFS is not a Go runtime patch; it remediates the Rust WebPKI / root-bundle path.
+These RustSec advisories correspond to the same emSign distrust incident tracked as **CVE-2026-111943** in the Go ecosystem. Because RustFS is written in Rust, this release remediates the Rust WebPKI and system root-bundle paths.
 
 ### 2. Harden the Docker image system trust store
 
-During image build, RustFS explicitly disables `emSign ECC Root CA - G3` and verifies that the published trust store no longer contains that root. This does not rely only on whether the base distribution `ca-certificates` package has already caught up.
+During container image builds, RustFS explicitly disables `emSign ECC Root CA - G3` and verifies that the published trust store no longer contains that root, rather than relying solely on the base distribution's `ca-certificates` package.
 
 Release notes: [RustFS 1.0.4](https://github.com/rustfs/rustfs/releases/tag/1.0.4).
 
@@ -105,7 +105,7 @@ Keep your original `values.yaml` so custom settings are not overwritten.
 
 ## Feedback
 
-If you hit any issue while upgrading, please open a ticket on [GitHub Issues](https://github.com/rustfs/rustfs/issues).
+If you run into any issues while upgrading, please open an issue on [GitHub Issues](https://github.com/rustfs/rustfs/issues).
 
 ## Related links
 

@@ -154,7 +154,7 @@ export default function ContactForm() {
 
     if (!hCaptchaToken) {
       setSubmitStatus('error')
-      setSubmitError('Please complete the captcha verification')
+      setSubmitError('Please complete the CAPTCHA verification.')
       return
     }
 
@@ -349,7 +349,7 @@ export default function ContactForm() {
               name="message"
               required
               rows={6}
-              placeholder="Please tell us about your inquiry, requirements, or how we can help you. Include any specific details about your use case, expected scale, or technical requirements."
+              placeholder="Tell us about your use case, expected scale, technical requirements, or how our team can help."
               value={formData.message}
               onChange={handleChange}
               className="w-full text-foreground"

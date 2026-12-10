@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "product/high-availability-scale/" },
   title: "RustFS High Availability & Scalability | Enterprise Distributed Storage",
   description:
-    "Scale from petabytes to exabytes with distributed erasure coding, automated self-healing, and strong data durability.",
+    "Scale from petabytes to exabytes with distributed erasure coding, automated healing, and quorum-based durability.",
   keywords: [
     "RustFS",
     "distributed object storage",
@@ -27,17 +27,17 @@ const sections: FeaturePageSection[] = [
       {
         title: "Enterprise-grade distributed architecture",
         description:
-          "Meets high-availability requirements for large-scale datasets.",
+          "Designed for high availability across large-scale multi-node datasets.",
       },
       {
         title: "Flexible multi-node and multi-disk topologies",
         description:
-          "Supports customized enterprise storage policies.",
+          "Configure storage pools and failure domains to match your durability policies.",
       },
       {
         title: "Quorum-scoped fault tolerance",
         description:
-          "With erasure coding, reads and writes continue while the set still meets quorum. A documented 12+4 multi-node layout tolerates one server failure and up to four disk losses. EC:0 has no redundancy.",
+          "With erasure coding, reads and writes continue while the erasure set maintains quorum. A documented 12+4 multi-node layout tolerates one server failure and up to four drive failures. EC:0 provides no redundancy.",
         href: "https://docs.rustfs.com/en/operations/cluster-lifecycle",
       },
     ],
@@ -48,18 +48,18 @@ const sections: FeaturePageSection[] = [
       {
         title: "Distributed EC",
         description:
-          "Improves cluster resilience and disaster recovery.",
+          "Protects data across drives and nodes to improve cluster resilience.",
         href: "/knowledge-center/erasure-coding-explained",
       },
       {
-        title: "Optimized EC configurations",
+        title: "Tunable EC profiles",
         description:
-          "Balances storage efficiency and data reliability.",
+          "Balance usable capacity against drive-failure tolerance per workload.",
       },
       {
         title: "EC Calculator",
         description:
-          "Matches workloads to best-practice configurations.",
+          "Model raw capacity, usable capacity, and fault tolerance before deployment.",
       },
     ],
   },
@@ -69,17 +69,17 @@ const sections: FeaturePageSection[] = [
       {
         title: "Horizontal and vertical scaling",
         description:
-          "Supports data management from petabytes to exabytes.",
+          "Scale cluster capacity from petabytes to exabytes across nodes and storage pools.",
       },
       {
         title: "Automated data rebalancing",
         description:
-          "Keeps disk utilization even across the cluster.",
+          "Redistributes objects to keep drive utilization balanced across storage pools.",
       },
       {
         title: "Pool expansion",
         description:
-          "Add capacity as a new pool, keep existing pools unchanged, then restart and verify. Existing objects stay in place until rebalance. The runbook does not describe this as zero-downtime. Availability depends on remaining quorum.",
+          "Add capacity as a new storage pool while keeping existing pools intact, then restart and verify. Existing objects remain in place until rebalanced; expansion is not zero-downtime, and availability during restarts depends on maintaining quorum.",
         href: "https://docs.rustfs.com/en/operations/cluster-lifecycle",
       },
     ],
@@ -88,19 +88,19 @@ const sections: FeaturePageSection[] = [
     title: "Node healing",
     items: [
       {
-        title: "Automated data self-healing",
+        title: "Automated healing",
         description:
-          "Restores data after drive or node loss.",
+          "Reconstructs missing shards automatically after drive or node failures.",
       },
       {
         title: "Data integrity verification",
         description:
-          "Helps maintain cluster data integrity.",
+          "Verifies object and shard integrity across cluster drives.",
       },
       {
         title: "Real-time progress tracking",
         description:
-          "Shows healing progress and cluster health.",
+          "Monitor healing progress, degraded drives, and cluster health in real time.",
       },
     ],
   },
@@ -111,22 +111,22 @@ export default function HighAvailabilityScalePage() {
     <FeaturePage
       demo={<Availability />}
       title="High Availability & Scale"
-      description="Distributed deployment and erasure coding keep object storage available while a set still meets read and write quorum. Scale-out adds pools. It does not promise unlimited fault tolerance or zero-downtime expansion."
+      description="Distributed erasure coding keeps object storage available as long as each erasure set maintains read and write quorum. Clusters scale out by adding storage pools, within explicit quorum bounds rather than unlimited fault tolerance or zero-downtime expansion."
       sections={sections}
       variant="scale"
       highlightsTitle="Reliability & Efficiency"
       highlights={[
         {
-          title: "Enterprise Solution",
-          description: "Built for enterprise requirements for high availability and reliability at large scale.",
+          title: "Production-ready architecture",
+          description: "Engineered for high availability and quorum-backed durability at petabyte scale.",
         },
         {
           title: "Cost efficiency",
-          description: "Strong cost efficiency, with lower storage cost and less operational work.",
+          description: "Erasure coding lowers raw storage overhead and reduces ongoing operational effort.",
         },
         {
-          title: "High Flexibility",
-          description: "Adapts object management to different workloads and data scales.",
+          title: "Flexible topologies",
+          description: "Supports multi-node, multi-disk layouts tailored to your workload and growth targets.",
         },
       ]}
       links={[

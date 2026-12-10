@@ -57,7 +57,7 @@ export default function MacOSDownloadSection({ platform, release, className }: M
 
         <Note type="info">
           <Link href="https://brew.sh/" target="_blank" className="hover:underline" rel="noopener noreferrer">
-            {'Homebrew is required for installation'}
+            {'Requires Homebrew (brew.sh)'}
           </Link>
         </Note>
       </div>
@@ -102,7 +102,7 @@ export default function MacOSDownloadSection({ platform, release, className }: M
               {'Default credentials: rustfsadmin / rustfsadmin'}
             </Note>
             <Note type="tip">
-              {'Apple Silicon optimized for better performance'}
+              {'Native Apple Silicon (M-series) build'}
             </Note>
           </div>
         </div>

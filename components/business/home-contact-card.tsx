@@ -26,7 +26,7 @@ export default function HomeContactCard() {
               Talk to the RustFS team.
             </h3>
             <p className="relative mt-4 w-full text-sm leading-7 text-brand-foreground/75">
-              Bring deployment context for topology, migration, or production support.
+              Share your cluster topology, migration plan, or production support requirements.
             </p>
           </div>
 

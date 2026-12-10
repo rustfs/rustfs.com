@@ -66,7 +66,7 @@ const calculateStripeSizes = (servers: number, drivesPerServer: number) => {
       stripeSizes: [] as number[],
       numServersPerShard,
       numShards,
-      error: "Minimum 4 servers are recommended for high availability.",
+      error: "At least 4 servers are recommended for high availability.",
     };
   }
 
@@ -141,7 +141,7 @@ export default function ErasureCodeCalculator() {
         stripeSizes: [] as number[],
         numServersPerShard: 0,
         numShards: 0,
-        error: "Number of drives per server must be between 1 and 256.",
+        error: "Drives per server must be between 1 and 256.",
       };
     }
 
@@ -179,7 +179,7 @@ export default function ErasureCodeCalculator() {
     }
 
     if (stripeSize > 0 && parityOptions.length === 0) {
-      return "Invalid configuration set. Please try another combination.";
+      return "Invalid configuration. Try a different server and drive combination.";
     }
 
     return null as string | null;
@@ -379,10 +379,10 @@ export default function ErasureCodeCalculator() {
       "Raw capacity": niceBytes(results.rawBytes),
       "Usable capacity": niceBytes(results.usableBytes),
       "Storage efficiency": `${Math.floor(results.efficiency * 100)}%`,
-      "Drive failure tolerance": `${results.driveFailuresTotal} drives across cluster`,
+      "Drive failure tolerance": `${results.driveFailuresTotal} drives across the cluster`,
       "Drive tolerance per stripe": `${results.driveFailures} out of ${stripeSize}`,
-      "Server failure tolerance": `${results.serverFailuresTotal} servers across cluster`,
-      "Server tolerance per shard": `${results.serverFailuresPerShard} out of ${stripeInfo.numServersPerShard}`,
+      "Server failure tolerance": `${results.serverFailuresTotal} servers across the cluster`,
+      "Server tolerance per erasure set": `${results.serverFailuresPerShard} out of ${stripeInfo.numServersPerShard}`,
     };
   };
 
@@ -449,8 +449,8 @@ export default function ErasureCodeCalculator() {
             Size a RustFS erasure set before you deploy
           </h1>
           <p className="mt-6 text-sm leading-7 text-muted-foreground">
-            Model raw capacity, usable capacity, stripe layout, and failure tolerance from the
-            hardware shape you plan to run.
+            Model raw capacity, usable capacity, stripe layout, and failure tolerance for your
+            planned hardware configuration.
           </p>
         </div>
 
@@ -485,7 +485,7 @@ export default function ErasureCodeCalculator() {
             <div className="border-b border-border px-6 py-6">
               <h2 className="text-lg font-semibold text-foreground">Cluster input</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Hardware first, then choose the erasure layout.
+                Enter your hardware configuration first, then choose the erasure coding layout.
               </p>
             </div>
 
@@ -547,7 +547,7 @@ export default function ErasureCodeCalculator() {
 
               <label className="block">
                 <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  Drive TiB
+                  Drive size (TiB)
                 </span>
                 <Input
                   type="number"
@@ -594,8 +594,8 @@ export default function ErasureCodeCalculator() {
                   </SelectContent>
                 </Select>
                 <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                  Drives per erasure set. Larger stripes improve efficiency when the hardware
-                  shape allows it.
+                  Drives per erasure set. Larger stripes improve storage efficiency when your
+                  cluster topology supports them.
                 </p>
               </label>
 
@@ -750,7 +750,7 @@ export default function ErasureCodeCalculator() {
             <div className="border-b border-border px-6 py-6">
               <h2 className="text-lg font-semibold text-foreground">Capacity output</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Usable data after parity reservation.
+                Usable capacity after parity overhead.
               </p>
             </div>
 
@@ -811,7 +811,7 @@ export default function ErasureCodeCalculator() {
                   <div className="mt-2 text-sm leading-6 text-muted-foreground">
                     {validationError
                       ? "--"
-                      : `${results.driveFailuresTotal} drives across cluster`}
+                      : `${results.driveFailuresTotal} drives across the cluster`}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {validationError
@@ -828,12 +828,12 @@ export default function ErasureCodeCalculator() {
                   <div className="mt-2 text-sm leading-6 text-muted-foreground">
                     {validationError
                       ? "--"
-                      : `${results.serverFailuresTotal} servers across cluster`}
+                      : `${results.serverFailuresTotal} servers across the cluster`}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {validationError
                       ? ""
-                      : `${results.serverFailuresPerShard} out of ${stripeInfo.numServersPerShard} servers per shard`}
+                      : `${results.serverFailuresPerShard} out of ${stripeInfo.numServersPerShard} servers per erasure set`}
                   </div>
                 </div>
               </div>

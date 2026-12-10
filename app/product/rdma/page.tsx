@@ -4,9 +4,9 @@ import FeaturePage, { type FeaturePageSection } from "@/components/business/feat
 import RdmaProductContent from "@/components/business/rdma-product";
 import type { Metadata } from "next";
 
-const title = "S3 Over RDMA | Optional one-sided RDMA data path | RustFS";
+const title = "S3 Over RDMA | Optional One-Sided RDMA Data Path | RustFS";
 const description =
-  "S3 HTTPS handles SigV4 auth and object selection while optional one-sided RDMA transports (NIXL/UCX, cuObject) accelerate object byte transfers.";
+  "S3 HTTPS handles SigV4 authentication and object selection, while optional one-sided RDMA transports (NIXL/UCX, cuObject) accelerate object transfers.";
 
 export const metadata: Metadata = {
   alternates: { canonical: "product/rdma/" },
@@ -54,7 +54,7 @@ export default function RdmaProductPage() {
     <FeaturePage
       demo={<RdmaLab />}
       title="S3 Over RDMA"
-      description="S3 HTTPS carries SigV4 authentication, authorization, object selection, and the final storage result. Object bytes move with one-sided RDMA started by the RustFS server. NIXL/UCX and cuObject are optional last-hop transports behind that pipeline. Both are enterprise-kernel capabilities, compiled out of the default build, and off at runtime until an operator enables them."
+      description="S3 HTTPS handles SigV4 authentication, authorization, object selection, and the final storage result, while object payloads transfer via one-sided RDMA initiated by the RustFS server. NIXL/UCX and cuObject are optional last-hop transports behind that pipeline—both are enterprise-kernel capabilities, excluded from the default build and disabled at runtime until explicitly enabled."
       sections={sections}
       variant="rdma"
       highlightsTitle="Control plane and data path"
@@ -72,7 +72,7 @@ export default function RdmaProductPage() {
         {
           title: "Off unless enabled",
           description:
-            "NIXL/UCX and cuObject are enterprise-kernel options. Both are feature-gated and stay off until an operator turns the matching switch on.",
+            "NIXL/UCX and cuObject are enterprise-kernel options, feature-gated at build time and disabled until explicitly enabled.",
         },
       ]}
       links={[

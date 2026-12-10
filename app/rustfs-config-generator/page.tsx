@@ -4,7 +4,7 @@ import RustfsConfigGenerator from "@/components/business/rustfs-config-generator
 export const metadata: Metadata = {
   title: "RustFS Config Generator | Generate /etc/default/rustfs Online",
   description:
-    "Generate a RustFS /etc/default/rustfs config file in seconds — set S3 API and console ports, volumes, access keys, log level, and OpenTelemetry.",
+    "Generate a RustFS /etc/default/rustfs configuration file in seconds—configure S3 API and Console ports, volumes, access keys, log level, and OpenTelemetry.",
   keywords: [
     "RustFS config generator",
     "/etc/default/rustfs",
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "RustFS Config Generator | Generate /etc/default/rustfs Online",
     description:
-      "Generate a RustFS /etc/default/rustfs config file in seconds — set S3 API and console ports, volumes, access keys, log level, and OpenTelemetry.",
+      "Generate a RustFS /etc/default/rustfs configuration file in seconds—configure S3 API and Console ports, volumes, access keys, log level, and OpenTelemetry.",
     type: "website",
     url: "/rustfs-config-generator/",
     locale: "en_US",
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "RustFS Config Generator | Generate /etc/default/rustfs Online",
     description:
-      "Generate a RustFS /etc/default/rustfs config file in seconds — set S3 API and console ports, volumes, access keys, log level, and OpenTelemetry.",
+      "Generate a RustFS /etc/default/rustfs configuration file in seconds—configure S3 API and Console ports, volumes, access keys, log level, and OpenTelemetry.",
     images: ["/images/og/rustfs-config-generator.png"],
   },
 };

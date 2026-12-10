@@ -11,7 +11,7 @@ export const SITE_CONFIG = {
 
 // Site meta information
 export const SITE_METADATA = {
-  title: "RustFS | High-Performance S3 Object Storage for AI & Cloud-Native",
+  title: "RustFS | High-Performance S3 Object Storage for AI & Cloud-Native Workloads",
   description: 'RustFS is an open-source, Apache 2.0-licensed distributed object storage system built in Rust.',
   keywords: 'RustFS, object storage, distributed storage, open source, Rust, Amazon S3, Apache 2.0, cloud native storage, AI infrastructure',
 } as const
@@ -72,17 +72,17 @@ export const appConfig = {
     {
       key: 'linux' as DownloadOptionKey,
       label: 'Linux',
-      description: 'For various Linux distributions'
+      description: 'For Linux distributions'
     },
     {
       key: 'docker' as DownloadOptionKey,
       label: 'Docker',
-      description: 'Deploy using Docker containers'
+      description: 'Deploy as a Docker container'
     },
     {
       key: 'fallback' as DownloadOptionKey,
       label: 'Other Platforms',
-      description: 'View all available versions'
+      description: 'Browse all releases'
     }
   ]
 } as const;

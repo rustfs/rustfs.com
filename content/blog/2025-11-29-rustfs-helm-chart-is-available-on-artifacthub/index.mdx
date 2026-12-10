@@ -1,9 +1,9 @@
 ---
-title: RustFS helm chart is available on artifacthub
+title: RustFS Helm Chart Is Now Available on Artifact Hub
 slug: rustfs-helm-chart-is-available-on-artifacthub
 description: >-
-  RustFS now supports deployment on Kubernetes clusters via a Helm Chart. To
-  simplify the usage of the Helm...
+  Deploy RustFS on Kubernetes with the official RustFS Helm chart, now published
+  on Artifact Hub.
 date: '2025-11-29T05:05:59.000Z'
 tags:
   - Artifacthub
@@ -15,23 +15,23 @@ tags:
 image: >-
   /images/blog/rustfs-helm-chart-is-available-on-artifacthub/chatgpt-image-2025-11-29-21_10_52.png
 ---
-[RustFS](https://rustfs.com) now supports deployment on Kubernetes clusters via a Helm Chart. To simplify the usage of the Helm Chart, we have published the RustFS Helm Chart on Artifacthub.
+[RustFS](https://rustfs.com) can now be deployed on Kubernetes clusters using a Helm chart. To make installation simpler, we have published the official RustFS Helm chart on Artifact Hub.
 
-### RustFS Helm Chart Search
+### Finding the RustFS Helm Chart
 
-Search for **rustfs** on [Artifacthub](https://artifacthub.io/), and you will see three results:
+Search for **rustfs** on [Artifact Hub](https://artifacthub.io/), and you will see three results:
 
-![](/images/blog/rustfs-helm-chart-is-available-on-artifacthub/2025-11-29-20.33.17-1024x354.png)
+![Artifact Hub search results for rustfs showing the official RustFS Helm chart](/images/blog/rustfs-helm-chart-is-available-on-artifacthub/2025-11-29-20.33.17-1024x354.png)
 
-Select the Helm Chart marked **Official**. This is the Helm Chart officially published by RustFS, while the other two are published by community contributors.
+Select the chart marked **Official**. This is the chart maintained by the RustFS team; the other two are published by community contributors.
 
-You can read the README to learn more details about the RustFS Helm Chart.
+Review the chart README for full configuration options and deployment details.
 
 ## Using the RustFS Helm Chart
 
-Click the **INSTALL** button on the right side of Artifacthub to see the instructions for using the RustFS Helm Chart, which are divided into two steps:
+Click **INSTALL** on the right side of the Artifact Hub page to view the installation commands, which consist of two steps:
 
-*   Add the repo:
+*   Add the Helm repository:
 
 ```
 helm repo add rustfs https://charts.rustfs.com
@@ -43,7 +43,7 @@ helm repo add rustfs https://charts.rustfs.com
 helm install my-rustfs rustfs/rustfs
 ```
 
-If you want to install a specific version, you can first list all available versions:
+To install a specific version, update your repository cache and list the available releases:
 
 ```
 # Update repo
@@ -57,15 +57,15 @@ rustfs/rustfs	0.0.69       	1.0.0-alpha.69	RustFS helm chart to deploy RustFS on
 rustfs/rustfs	0.0.68       	1.0.0-alpha.68	RustFS helm chart to deploy RustFS on kubernete...
 ```
 
-Then you can specify a version using `--version`, for example:
+Then specify the target release with `--version`, for example:
 
 ```
 helm install rustfs rustfs/rustfs --version 0.0.70
 ```
 
-## Installation Verification
+## Verify the Installation
 
-You can check the status of RustFS pods:
+Check the status of the RustFS pods:
 
 ```
 kubectl -n rustfs get pods -w
@@ -84,8 +84,8 @@ NAME     CLASS   HOSTS            ADDRESS         PORTS     AGE
 rustfs   nginx   your.rustfs.com   10.43.237.152   80, 443   29m
 ```
 
-Open `https://your.rustfs.com` in your browser and log in to the RustFS instance using the default username and password: `rustfsadmin`.
+Open `https://your.rustfs.com` in your browser and sign in to the RustFS Console with the default username and password: `rustfsadmin`.
 
 ## Feedback
 
-If you encounter any issues during use, feel free to submit them via Issues on [RustFS Helm Chart repository](https://github.com/rustfs/rustfs/tree/main/helm) .
+If you run into any issues, please open an issue in the [RustFS Helm Chart repository](https://github.com/rustfs/rustfs/tree/main/helm).

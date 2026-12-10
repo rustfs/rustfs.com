@@ -22,7 +22,7 @@ export default function AppFooter() {
               >
                 Email: hello@rustfs.com
               </a>
-              <span>3550 Lenox Road, NE Atlanta, Georgia 30326</span>
+              <span>3550 Lenox Road NE, Atlanta, Georgia 30326</span>
             </div>
           </div>
           {footerNavigation.map((section, sectionIndex) => (
@@ -54,7 +54,7 @@ export default function AppFooter() {
 
         <div className="mt-12 border-t border-border pt-8 text-xs text-muted-foreground">
           <p>
-            All product names, logos, and brands are property of their respective owners. All company, product and service names used in this website are for identification purposes only. Use of these names, logos, and brands does not imply endorsement.
+            All product names, logos, and brands are the property of their respective owners. All company, product, and service names used on this website are for identification purposes only. Use of these names, logos, and brands does not imply endorsement.
           </p>
           <div className="mt-8 flex flex-col gap-4 border-t border-border/50 pt-8 sm:flex-row sm:items-center sm:justify-between">
             <p>&copy; {new Date().getFullYear()} RustFS. All rights reserved.</p>

@@ -31,14 +31,14 @@ export default function Subscribe() {
             Subscribe
           </h2>
           <p className="mt-4 text-muted-foreground">
-            Stay updated with the latest news and updates
+            Stay up to date with RustFS releases and engineering updates.
           </p>
         </div>
 
         <div className="text-center">
           <div id="kit-form" className='flex w-full flex-col items-center'></div>
           <p className="mt-3 text-sm text-muted-foreground">
-            We respect your privacy
+            We respect your privacy.
           </p>
         </div>
       </div>

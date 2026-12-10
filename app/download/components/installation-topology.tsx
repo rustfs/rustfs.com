@@ -20,7 +20,7 @@ const topologies: Topology[] = [
   {
     id: 'single-disk',
     code: 'SNSD',
-    name: 'Single-node single-disk',
+    name: 'Single-node, single-disk',
     icon: ServerIcon,
     useCase: 'Personal labs, local development, and non-production testing with minimal resource use.',
     tradeoff: 'No data redundancy. Keep this path for disposable validation, not durable production data.',
@@ -30,20 +30,20 @@ const topologies: Topology[] = [
   {
     id: 'single-node-multi-disk',
     code: 'SNMD',
-    name: 'Single-node multiple-disk',
+    name: 'Single-node, multi-disk',
     icon: SquareStackIcon,
     useCase: 'Small organizations managing tens of terabytes that need local erasure coding across drives.',
-    tradeoff: 'Disk failure tolerance improves, but service availability still depends on one node.',
+    tradeoff: 'Protects against drive failures, but availability still depends on a single node.',
     command: ['rustfs /disk{1...4}'],
     notes: ['1 node', 'Multiple disks', 'Local EC'],
   },
   {
     id: 'multi-node-multi-disk',
     code: 'MNMD',
-    name: 'Multi-node multiple-disk',
+    name: 'Multi-node, multi-disk',
     icon: NetworkIcon,
     useCase: 'Medium and large enterprises scaling from hundreds of terabytes to petabyte-scale object storage.',
-    tradeoff: 'Requires network, identity, observability, capacity, upgrade planning, and full production operations.',
+    tradeoff: 'Requires upfront planning for networking, IAM, observability, capacity, upgrades, and day-two operations.',
     command: ['rustfs http://node{1...4}/disk{1...4}'],
     notes: ['Multiple nodes', 'Multiple disks', 'Production'],
   },
@@ -150,10 +150,10 @@ export default function InstallationTopology() {
           <div className="mb-10">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">Deployment topology</p>
             <h2 className="mt-4 w-full type-headline-md sm:type-headline-lg text-foreground">
-              Pick topology after you know the failure domain.
+              Choose a topology that matches your failure domain.
             </h2>
             <p className="mt-4 w-full text-sm leading-7 text-muted-foreground">
-              RustFS can start on one machine, but production planning should be explicit about disks, nodes, and recovery expectations.
+              You can start RustFS on a single machine, while production deployments require planning drives, nodes, and failure-recovery targets.
             </p>
           </div>
         </div>
@@ -210,7 +210,7 @@ export default function InstallationTopology() {
             <div className="border-b border-border p-6 sm:p-8 lg:border-b-0 lg:border-r">
               <div className="border border-border">
                 <div className="grid grid-cols-[1fr_auto] border-b border-border text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  <span className="px-3 py-3">Topology shape</span>
+                  <span className="px-3 py-3">Topology layout</span>
                   <span className="border-l border-border px-3 py-3 text-brand">{activeTopology.code}</span>
                 </div>
                 <TopologyDiagram key={activeTopology.id} id={activeTopology.id} name={activeTopology.name} />
@@ -231,13 +231,13 @@ export default function InstallationTopology() {
                   <p className="mt-3 text-sm leading-7 text-foreground">{activeTopology.useCase}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Watch</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Trade-offs</p>
                   <p className="mt-3 text-sm leading-7 text-muted-foreground">{activeTopology.tradeoff}</p>
                 </div>
               </div>
 
               <div className="p-6 sm:p-8">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Shape</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Example command</p>
                 <code className="mt-4 block min-w-0 whitespace-pre-wrap break-words border border-border bg-background p-4 font-mono text-sm leading-6 text-foreground">
                   {activeTopology.command.join('\n')}
                 </code>

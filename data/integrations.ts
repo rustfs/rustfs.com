@@ -80,7 +80,7 @@ export const integrationCategories: IntegrationCategory[] = [
       },
       {
         name: "Feast",
-        description: "Keep the Feast feature registry and offline parquet sources in S3-compatible object storage.",
+        description: "Keep the Feast feature registry and offline Parquet sources in S3-compatible object storage.",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/ai/feast",
         logo: "/images/integrations/feast-logo.png",
         projectUrl: "https://feast.dev",
@@ -158,7 +158,7 @@ export const integrationCategories: IntegrationCategory[] = [
       },
       {
         name: "OpenTelemetry",
-        description: "Export RustFS telemetry with the OpenTelemetry (OTEL) standard.",
+        description: "Export RustFS telemetry using OpenTelemetry (OTel).",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/observability/opentelemetry",
         logo: "/images/integrations/opentelemetry-logo.svg",
         projectUrl: "https://opentelemetry.io",
@@ -179,7 +179,7 @@ export const integrationCategories: IntegrationCategory[] = [
       },
       {
         name: "Fluent Bit",
-        description: "Deliver Fluent Bit logs and events to S3-compatible object storage with the S3 output.",
+        description: "Deliver Fluent Bit logs and events to S3-compatible object storage with the S3 output plugin.",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/observability/fluent-bit",
         logo: "/images/integrations/fluent-bit-logo.png",
         projectUrl: "https://fluentbit.io",
@@ -193,7 +193,7 @@ export const integrationCategories: IntegrationCategory[] = [
       },
       {
         name: "rclone",
-        description: "Sync and manage files in S3-compatible object storage with rclone.",
+        description: "Sync and manage objects in S3-compatible object storage with rclone.",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/others/rclone",
         logo: "/images/integrations/rclone-logo.svg",
         projectUrl: "https://rclone.org",
@@ -255,7 +255,7 @@ export const integrationCategories: IntegrationCategory[] = [
       },
       {
         name: "Velero",
-        description: "Back up and restore Kubernetes clusters with Velero backups in S3-compatible object storage.",
+        description: "Back up and restore Kubernetes clusters with Velero using S3-compatible object storage.",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/backup/velero",
         logo: "/images/integrations/velero-logo.svg",
         projectUrl: "https://velero.io",
@@ -283,14 +283,14 @@ export const integrationCategories: IntegrationCategory[] = [
     projects: [
       {
         name: "Keycloak",
-        description: "Use OIDC single sign-on for secure and centralized access control.",
+        description: "Use OIDC single sign-on for centralized access control.",
         docsUrl: "https://docs.rustfs.com/en/security-compliance/oidc/keycloak",
         logo: "/images/integrations/keycloak-logo.svg",
         projectUrl: "https://www.keycloak.org",
       },
       {
         name: "GitLab",
-        description: "Configure GitLab as OIDC identity provider for enterprise login governance.",
+        description: "Configure GitLab as an OIDC identity provider for centralized enterprise sign-in.",
         docsUrl: "/blog/gitlab-rustfs-integration",
         linkText: "Configure GitLab OIDC with RustFS",
       },
@@ -303,7 +303,7 @@ export const integrationCategories: IntegrationCategory[] = [
     projects: [
       {
         name: "Apache Iceberg™",
-        description: "Use Apache Iceberg™ open table formats with RustFS as the reliable object storage layer.",
+        description: "Use the Apache Iceberg™ open table format with RustFS as the underlying object storage layer.",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/big-data/iceberg",
         logo: "/images/integrations/iceberg-logo.svg",
         projectUrl: "https://iceberg.apache.org",
@@ -395,14 +395,14 @@ export const integrationCategories: IntegrationCategory[] = [
       },
       {
         name: "Delta Lake",
-        description: "Use Delta Lake table format with RustFS as the reliable object storage layer.",
+        description: "Use the Delta Lake table format with RustFS as the underlying object storage layer.",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/big-data/delta-lake",
         logo: "/images/integrations/delta-logo.svg",
         projectUrl: "https://delta.io",
       },
       {
         name: "AutoMQ",
-        description: "Run AutoMQ streaming with S3-compatible object storage as its log storage.",
+        description: "Run AutoMQ streaming backed by S3-compatible object storage.",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/big-data/automq",
         logo: "/images/integrations/automq-logo.svg",
         projectUrl: "https://www.automq.com",
@@ -489,14 +489,14 @@ export const integrationCategories: IntegrationCategory[] = [
       },
       {
         name: "Qdrant",
-        description: "Store Qdrant collection snapshots in S3-compatible object storage through S3-backed snapshots.",
+        description: "Store Qdrant collection snapshots directly in S3-compatible object storage.",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/database/qdrant",
         logo: "/images/integrations/qdrant-logo.svg",
         projectUrl: "https://qdrant.tech",
       },
       {
         name: "Weaviate",
-        description: "Back up Weaviate collections into S3-compatible object storage with the backup-s3 module.",
+        description: "Back up Weaviate collections to S3-compatible object storage with the backup-s3 module.",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/database/weaviate",
         logo: "/images/integrations/weaviate-logo.svg",
         projectUrl: "https://weaviate.io",
@@ -524,7 +524,7 @@ export const integrationCategories: IntegrationCategory[] = [
       },
       {
         name: "JuiceFS",
-        description: "Build JuiceFS shared file systems on S3-compatible object storage.",
+        description: "Build JuiceFS shared filesystems on S3-compatible object storage.",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/others/juicefs",
         logo: "/images/integrations/juicefs-logo.svg",
         projectUrl: "https://juicefs.com",
@@ -555,7 +555,7 @@ export const integrationCategories: IntegrationCategory[] = [
       },
       {
         name: "Apache Camel",
-        description: "Route data in and out of S3-compatible object storage with Camel integration routes.",
+        description: "Move data in and out of S3-compatible object storage with Apache Camel routes.",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/cloud-native/camel",
         logo: "/images/integrations/camel-logo.svg",
         projectUrl: "https://camel.apache.org",
@@ -569,26 +569,26 @@ export const integrationCategories: IntegrationCategory[] = [
     projects: [
       {
         name: "Nginx",
-        description: "Expose RustFS endpoints through a battle-tested reverse proxy layer.",
+        description: "Expose RustFS endpoints behind Nginx as a reverse proxy.",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/reverse-proxy/nginx",
       },
       {
         name: "Traefik",
-        description: "Route RustFS traffic dynamically with cloud-native gateway policies.",
+        description: "Route RustFS traffic dynamically with Traefik and cloud-native gateway policies.",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/reverse-proxy/traefik",
         logo: "/images/integrations/traefik-logo.svg",
         projectUrl: "https://traefik.io",
       },
       {
         name: "Caddy",
-        description: "Publish RustFS services quickly with modern proxy and TLS defaults.",
+        description: "Expose RustFS endpoints behind Caddy with automatic HTTPS and clean proxy defaults.",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/reverse-proxy/caddy",
         logo: "/images/integrations/caddy-logo.svg",
         projectUrl: "https://caddyserver.com",
       },
       {
         name: "HAProxy",
-        description: "Balance S3 traffic across nodes for high availability and scale.",
+        description: "Load-balance S3 traffic across RustFS nodes for high availability and scale.",
         docsUrl: "https://docs.rustfs.com/en/developer/integration/reverse-proxy/haproxy",
         logo: "/images/integrations/haproxy-logo.svg",
         projectUrl: "https://www.haproxy.com",
