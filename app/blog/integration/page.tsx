@@ -12,6 +12,20 @@ export const metadata: Metadata = {
   alternates: {
     canonical: `${SITE_CONFIG.primaryDomain}/blog/integration/`,
   },
+  openGraph: {
+    title: `${integrationListing.h1} | RustFS Blog`,
+    description: integrationListing.overview,
+    type: "website",
+    url: `${SITE_CONFIG.primaryDomain}/blog/integration/`,
+    images: [
+      {
+        url: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`,
+        width: 1200,
+        height: 630,
+        alt: "RustFS — High-Performance S3 Object Storage",
+      },
+    ],
+  },
 };
 
 export default function IntegrationBlogPage() {

@@ -6,7 +6,8 @@ RustFS supports distributed deployment, erasure coding, data management, identit
 
 ## Documentation
 
-- [Official documentation](https://docs.rustfs.com/): Deployment, configuration, administration, developer, and API guides.
+- [Official documentation](https://docs.rustfs.com/en): Deployment, configuration, administration, developer, and API guides.
+- [Integration directory](https://rustfs.com/integration/): Guides for connecting RustFS with AI/ML, DevOps, backup, security, big data, and reverse proxy tools.
 - [GitHub repository](https://github.com/rustfs/rustfs): Source code, issues, contribution history, and the Apache 2.0 license.
 - [GitHub releases](https://github.com/rustfs/rustfs/releases): Published RustFS versions and release assets.
 
@@ -27,11 +28,21 @@ RustFS supports distributed deployment, erasure coding, data management, identit
 - [Download RustFS Server](https://rustfs.com/download/server/): Server installation options.
 - [Download rc](https://rustfs.com/download/cli/): RustFS command-line client installation options.
 - [Erasure code calculator](https://rustfs.com/erasure-code-calculator/): Compare durability and storage efficiency configurations.
+- [Configuration generator](https://rustfs.com/rustfs-config-generator/): Generate a ready-to-use `/etc/default/rustfs` configuration file.
 - [Docker Hub](https://hub.docker.com/r/rustfs/rustfs): Official RustFS container images.
+
+## Knowledge Center & Migration
+
+- [Knowledge Center](https://rustfs.com/knowledge-center/): First-principles guides on object storage, erasure coding, and durability math.
+- [What is object storage?](https://rustfs.com/knowledge-center/what-is-object-storage/): History, architecture, and comparison against block and file storage.
+- [Erasure coding explained](https://rustfs.com/knowledge-center/erasure-coding-explained/): Data/parity layouts, fault tolerance, and storage overhead.
+- [Migrating from MinIO to RustFS](https://rustfs.com/blog/migrating-from-minio-to-rustfs-a-technical-guide/): Technical guide for migrating S3 workloads from MinIO to RustFS.
+- [On-demand migration](https://rustfs.com/blog/on-demand-migration-from-external-object-storage/): Pull objects transparently from external S3-compatible object storage into RustFS.
 
 ## Project resources
 
 - [Blog](https://rustfs.com/blog/): Engineering articles, release announcements, migration guides, and project news.
+- [Pricing & Enterprise Support](https://rustfs.com/pricing/): Apache 2.0 open-source licensing and enterprise support options.
 - [About RustFS](https://rustfs.com/about/): Project background, values, and milestones.
 - [Community discussions](https://github.com/rustfs/rustfs/discussions): Questions and community conversations.
 - [Contact](https://rustfs.com/contact-us/): Contact the RustFS team.

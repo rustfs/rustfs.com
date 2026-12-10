@@ -18,3 +18,25 @@
 /product/site-replication /product/replication/ 301
 /product/site-replication/ /product/replication/ 301
 /product/replication /product/replication/ 301
+
+# Permanent trailing-slash canonicalization for top-level routes (avoids Cloudflare default 307).
+/about /about/ 301
+/blog /blog/ 301
+/contact-us /contact-us/ 301
+/cookie-policy /cookie-policy/ 301
+/demo /demo/ 301
+/download /download/ 301
+/download/cli /download/cli/ 301
+/download/server /download/server/ 301
+/erasure-code-calculator /erasure-code-calculator/ 301
+/integration /integration/ 301
+/knowledge-center /knowledge-center/ 301
+/pricing /pricing/ 301
+/privacy-policy /privacy-policy/ 301
+/product/data-management /product/data-management/ 301
+/product/high-availability-scale /product/high-availability-scale/ 301
+/product/multiple-protocol-access /product/multiple-protocol-access/ 301
+/product/operational-observability /product/operational-observability/ 301
+/product/rdma /product/rdma/ 301
+/product/security-compliance /product/security-compliance/ 301
+/rustfs-config-generator /rustfs-config-generator/ 301

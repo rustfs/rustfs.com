@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: KnowledgeArticlePageProps): P
   const seoImage = resolveSeoImage(article.image);
 
   return {
-    title: `${article.title} | RustFS Knowledge Center`,
+    title: article.title.length > 55 ? article.title : `${article.title} | RustFS`,
     description: article.description,
     alternates: {
       canonical: url,
@@ -194,24 +194,51 @@ export default async function KnowledgeArticlePage({ params }: KnowledgeArticleP
             dangerouslySetInnerHTML={{
               __html: JSON.stringify({
                 "@context": "https://schema.org",
-                "@type": "Article",
-                headline: article.title,
-                description: article.description,
-                image: resolveSeoImage(article.image),
-                datePublished: article.date,
-                dateModified: article.date,
-                publisher: {
-                  "@type": "Organization",
-                  name: "RustFS",
-                  logo: {
-                    "@type": "ImageObject",
-                    url: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.logoPath}`
+                "@graph": [
+                  {
+                    "@type": "Article",
+                    headline: article.title,
+                    description: article.description,
+                    image: resolveSeoImage(article.image),
+                    datePublished: article.date,
+                    dateModified: article.date,
+                    publisher: {
+                      "@type": "Organization",
+                      name: "RustFS",
+                      logo: {
+                        "@type": "ImageObject",
+                        url: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.logoPath}`
+                      }
+                    },
+                    mainEntityOfPage: {
+                      "@type": "WebPage",
+                      "@id": `${SITE_CONFIG.primaryDomain}/knowledge-center/${article.slug}/`
+                    }
+                  },
+                  {
+                    "@type": "BreadcrumbList",
+                    itemListElement: [
+                      {
+                        "@type": "ListItem",
+                        position: 1,
+                        name: "Home",
+                        item: `${SITE_CONFIG.primaryDomain}/`
+                      },
+                      {
+                        "@type": "ListItem",
+                        position: 2,
+                        name: "Knowledge Center",
+                        item: `${SITE_CONFIG.primaryDomain}/knowledge-center/`
+                      },
+                      {
+                        "@type": "ListItem",
+                        position: 3,
+                        name: article.title,
+                        item: `${SITE_CONFIG.primaryDomain}/knowledge-center/${article.slug}/`
+                      }
+                    ]
                   }
-                },
-                mainEntityOfPage: {
-                  "@type": "WebPage",
-                  "@id": `${SITE_CONFIG.primaryDomain}/knowledge-center/${article.slug}/`
-                }
+                ]
               })
             }}
           />
