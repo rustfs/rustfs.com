@@ -72,13 +72,13 @@ docker run -d \
   /data
 ```
 
-> **Note:** the RustFS container runs as a non-root user. Make sure the data volume or directory (for example, the `rustfs-data` volume above) is owned by UID `10001`.
+> **Note:** The RustFS container runs as a non-root user. Make sure the data volume or directory (for example, the `rustfs-data` volume above) is owned by UID `10001`.
 
 Once the container is up, log in to the console at `http://<your-ip>:9001` with the access key and secret key you set above.
 
 ### 2. Enable a Bucket as an S3 Table
 
-In the left navigation of the RustFS console you'll find a dedicated **S3 Table** section.
+In the left navigation of the RustFS console, you'll find a dedicated **S3 Table** section.
 
 ![The S3 Table section in the RustFS console](/images/blog/rustfs-s3-tables-iceberg-rest-catalog-quickstart/console-s3table-section.png)
 
@@ -193,7 +193,7 @@ Success! Refresh the RustFS UI and switch to the 'db_analytics' namespace to see
 
 ### 4. Verify the Result in the Console
 
-Open the RustFS web console, go to **S3 Table**, and find the bucket you wrote to — `test` in the example above. Inside the `test` table bucket you'll see the **db_analytics** namespace and, under it, the **user_events** table.
+Open the RustFS web console, go to **S3 Table**, and find the bucket you wrote to — `test` in the example above. Inside the `test` table bucket, you'll see the **db_analytics** namespace and, under it, the **user_events** table.
 
 ![The db_analytics namespace and user_events table in the RustFS console](/images/blog/rustfs-s3-tables-iceberg-rest-catalog-quickstart/console-namespace-table.png)
 

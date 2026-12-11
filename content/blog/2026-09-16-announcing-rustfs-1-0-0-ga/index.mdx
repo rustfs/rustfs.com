@@ -1,7 +1,7 @@
 ---
-title: "Announcing RustFS 1.0.0 GA: Production-Ready, Open Source, S3-Compatible Object Storage"
+title: "Announcing RustFS 1.0.0 GA: Production-Ready, Open-Source, S3-Compatible Object Storage"
 slug: announcing-rustfs-1-0-0-ga
-description: "RustFS 1.0.0 GA is here: our open source, S3-compatible object storage is now production-ready. Explore the journey, core features, and Docker quick start."
+description: "RustFS 1.0.0 GA is here: our open-source, S3-compatible object storage is now production-ready. Explore the journey, core features, and Docker quick start."
 date: '2026-09-16T00:00:00.000Z'
 tags:
   - Announcements
@@ -32,7 +32,7 @@ RustFS has come a long way from an empty editor window to a generally available 
 
 ## What RustFS Has Achieved
 
-Since open sourcing in July 2025, RustFS has grown rapidly and reached a series of milestones:
+Since going open source in July 2025, RustFS has grown rapidly and reached a series of milestones:
 
 * **32,000+ GitHub stars**
 * **10 million+** image pulls on Docker Hub
@@ -46,15 +46,15 @@ Since open sourcing in July 2025, RustFS has grown rapidly and reached a series 
 
 ### [Data Management](/product/data-management/)
 
-* Full bucket lifecycle management
-* Full object lifecycle management
+* Bucket management
+* Object management
 * Multipart upload for large objects
 * Erasure coding (EC)
 * Data tiering
 * Lifecycle management
 * [S3 Tables](/blog/rustfs-s3-tables-iceberg-rest-catalog-quickstart/) — Apache Iceberg REST Catalog built into the storage kernel
 
-### [Multi-protocol access](/product/multiple-protocol-access/)
+### [Multi-Protocol Access](/product/multiple-protocol-access/)
 
 * Amazon S3-compatible API
 * WebDAV
@@ -107,7 +107,7 @@ docker compose -f docker-compose-simple.yml up -d
 
 > Before running the command, change `RUSTFS_ACCESS_KEY` and `RUSTFS_SECRET_KEY` to values other than the default `rustfsadmin`.
 
-Then open `http://ip:9001` in your browser to access the RustFS console:
+Then open `http://ip:9001` in your browser to access the RustFS Console:
 
 ![RustFS web console showing the bucket management page after a fresh 1.0.0 GA installation](/images/blog/announcing-rustfs-1-0-0-ga/console-buckets.png)
 
@@ -121,9 +121,9 @@ The [binary-replacement post](/blog/binary-replacement-a-simple-way-to-migrate-f
 
 ## What's Next?
 
-The 1.0.0 GA release is a major milestone for RustFS — and a new beginning. As more and more users run RustFS in production, our next steps are to:
+The 1.0.0 GA release is a major milestone for RustFS — and a new beginning. As more teams run RustFS in production, our next priorities are to:
 
-* Actively respond to user and customer feedback and keep polishing RustFS to make it more robust
-* Add support for **S3 Vectors** and build **RustFS 2.0** around AI, bringing RustFS into AI data centers
+* Respond to community and enterprise feedback while continuing to harden stability and performance
+* Add support for **S3 Vectors** and build **RustFS 2.0** for AI data centers
 
-If you have any questions, reach us through our website at [https://rustfs.com](https://rustfs.com) or open an issue on the RustFS GitHub repository: [https://github.com/rustfs/rustfs](https://github.com/rustfs/rustfs).
+If you have any questions, reach out through our website at [https://rustfs.com](https://rustfs.com) or open an issue in the RustFS GitHub repository: [https://github.com/rustfs/rustfs](https://github.com/rustfs/rustfs).

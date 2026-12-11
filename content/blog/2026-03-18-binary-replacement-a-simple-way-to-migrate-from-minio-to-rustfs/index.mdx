@@ -11,23 +11,23 @@ tags:
   - General Usage
 image: '/images/blog/binary-replacement-a-simple-way-to-migrate-from-minio-to-rustfs/s3-2-rustfs-migration.png'
 ---
-Today we are excited to announce that RustFS has introduced a key feature in the latest release (`1.0.0-alpha.89`): users can now migrate from MinIO to RustFS through direct binary replacement.
+Today, we are announcing a new capability in RustFS (`1.0.0-alpha.89`): migrating from MinIO to RustFS via direct binary replacement.
 
-As is widely known, MinIO has archived its [open source repository](https://github.com/minio/minio). However, there are still tens of millions of instances worldwide running older open-source versions of MinIO. These versions no longer receive security updates, and over time the security risks associated with these instances continue to grow.
+MinIO has archived its [open-source repository](https://github.com/minio/minio), yet tens of millions of deployments worldwide still run older open-source MinIO releases. Because those versions no longer receive security updates, their operational risk continues to grow.
 
-[RustFS](https://rustfs.com) is an S3-compatible distributed object storage system written in Rust and released under the Apache License 2.0. The project has already surpassed 23k stars on GitHub. RustFS can serve as a fully compatible replacement for MinIO.
+[RustFS](https://rustfs.com) is an S3-compatible distributed object storage system written in Rust and released under the Apache License 2.0. The project has surpassed 23k stars on GitHub and serves as an S3-compatible alternative to MinIO.
 
 ## Benefits of Migration
 
-*   **Cost Savings**: You don’t need to provision new storage infrastructure for RustFS. Existing MinIO storage infrastructure can be reused directly, which significantly reduces storage costs.Especially for users whose data volumes exceed hundreds of gigabytes or even petabytes.
-*   **Security Assurance**: Instances running the MinIO open-source edition no longer receive security updates and therefore face growing security risks. RustFS is actively maintained, and the team can respond to security issues in a timely manner.
-*   **Seamless Integration**: Because RustFS is fully S3-compatible, this conversion does not introduce significant changes to existing workflows. As a result, RustFS can be seamlessly integrated into existing systems with minimal disruption.
+*   **Cost Savings**: You do not need to provision new storage hardware for RustFS. Reusing your existing MinIO volumes directly reduces migration and infrastructure costs—especially for deployments storing hundreds of gigabytes to petabytes of data.
+*   **Ongoing Security Maintenance**: Open-source MinIO instances no longer receive security patches and face growing security risks. RustFS is actively maintained, with prompt responses to reported vulnerabilities.
+*   **Minimal Disruption**: Because RustFS implements the standard S3 API, migrating requires minimal changes to existing applications and workflows.
 
-## How to Migrate?
+## How to Migrate
 
-Binary and docker installation can be converted directly.
+Both standalone binary and Docker deployments can be converted in place.
 
-### For Binary Installation
+### Binary Deployment
 
 For example, if your MinIO instance was started with the following command:
 
@@ -37,7 +37,7 @@ minio server /data/minio --console-address ":9001"
 
 ![Your MinIO Instance](/images/blog/binary-replacement-a-simple-way-to-migrate-from-minio-to-rustfs/rkzulxu5be.png)
 
-Then you can follow the steps below to complete the migration.
+Follow the steps below to complete the migration:
 
 *   Step 1: Download the latest version
 
@@ -56,19 +56,19 @@ chmod +x rustfs
 
 *   Step 3: Start the RustFS instance
 
-Starting the RustFS instance with MinIO data,
+Start RustFS pointing to the existing MinIO data directory:
 
 ```
 ./rustfs /data/minio --address ":9000" --console-enable --console-address ":9001" --access-key "rustfsadmin" --secret-key "rustfsadmin"
 ```
 
-After the conversion, you can verify the migration by accessing `http://ip:9001`.
+After starting RustFS, verify the migration by opening `http://ip:9001` in your browser.
 
 ![Your RustFS Instance](/images/blog/binary-replacement-a-simple-way-to-migrate-from-minio-to-rustfs/bjlrwg_cwx.png)
 
-### For Docker Installation
+### Docker Deployment
 
-If your instance installed with `docker-compose.yml`,
+If your MinIO instance was deployed with `docker-compose.yml`:
 
 ```
 services:
@@ -144,16 +144,16 @@ volumes:
   data4:
 ```
 
-## Supported Migrated Items
+## What Migrates Automatically
 
-Because the internal data formats of MinIO and RustFS are different, not all MinIO data can currently be migrated automatically. The latest version supports migration of the following items:
+Because MinIO and RustFS use different internal on-disk formats, not every configuration item migrates automatically. Release `1.0.0-alpha.89` supports migrating:
 
 1.  Bucket metadata
-2.  Objects, including labels, object locks, and versioning
+2.  Objects, including tags, Object Lock settings, and versioning
 3.  Bucket replication configuration
 4.  IAM configuration
 5.  Lifecycle management
-6.  Layer management
+6.  Storage tiering
 
 The following items are currently **not supported**:
 
@@ -162,20 +162,20 @@ The following items are currently **not supported**:
 3.  MinIO online configuration
 4.  LDAP and OIDC
 
-If you encounter any issue during the migration, please feedback in [GitHub repo issue](https://github.com/rustfs/rustfs/issues).
+If you run into any issues during migration, please report them on [GitHub Issues](https://github.com/rustfs/rustfs/issues).
 
 ## RustFS Roadmap
 
-Currently, RustFS is in the alpha. The planned timeline for upcoming releases will be:
+RustFS is currently in alpha. Our planned release timeline is:
 
 *   **Beta**: We plan to move RustFS to beta in April.
 *   **GA**: We plan to release the GA version in July.
 
-Also, we plan to support RDMA, DPU etc, and we will build RustFS as the key storage system for AI infrastructure in AI era.
+We also plan to add support for RDMA and DPU offload as we build RustFS into a core storage layer for AI infrastructure.
 
 ## Get Started with RustFS
 
-Try RustFS today and experience seamless migration from MinIO.
+Try RustFS today to evaluate migrating your workloads from MinIO.
 
 *   GitHub: https://github.com/rustfs/rustfs
 *   Website: https://rustfs.com

@@ -14,7 +14,7 @@ image: /images/blog/pool-expansion-cold-and-hot-expansion/cover.png
 
 Capacity planning never ends for a storage system. As data grows, an existing cluster eventually runs short on space, and an enterprise-grade [object storage](/knowledge-center/what-is-object-storage/) system has to let you add capacity quickly and with as little impact on applications as possible.
 
-RustFS scales out by adding storage pools (pool expansion), and capacity grows linearly with each pool. There are two ways to do it: **cold expansion** and **hot expansion**. Cold expansion has evolved with every RustFS release, is now stable, and has been validated in several customers' production environments. Hot expansion is newer. It has finished internal testing, it is currently in **Beta**, and it is expected to ship with the latest release.
+RustFS scales out by adding storage pools (pool expansion), and capacity grows linearly with each pool. There are two ways to do it: **cold expansion** and **hot expansion**. Cold expansion has evolved with every RustFS release, is now stable, and has been validated in several customers' production environments. Hot expansion is newer. It has completed internal testing, is currently in **Beta**, and is expected to ship with the latest release.
 
 Cold expansion involves a short outage (seconds). Hot expansion is performed online, with zero downtime. Choose the mode that fits your requirements. Both modes share one strict rule:
 
@@ -186,7 +186,7 @@ The hot expansion workflow is:
 
 ### Initialize the cluster
 
-Follow the cold expansion section to initialize a single-node, four-drive cluster, and confirm that the service is healthy:
+Follow the cold expansion steps above to initialize a single-node, four-drive cluster, and confirm that the service is healthy:
 
 ```text
 rc admin pool list rustfs
@@ -205,7 +205,7 @@ Pools:
 
 In the RustFS Console, open **Cluster Management > Pool Management > Expansion** to use hot expansion.
 
-First, click **Enter Maintenance Mode**. Maintenance mode does not interrupt S3 reads and writes. **It does lock the current topology and blocks some pool-related operations, such as rebalance and decommission.**
+First, click **Enter Maintenance Mode**. Maintenance mode does not interrupt S3 reads and writes. **It does lock the current topology and block some pool-related operations, such as rebalancing and decommissioning.**
 
 ![Hot expansion: entering maintenance mode](/images/blog/pool-expansion-cold-and-hot-expansion/hot-01-maintenance-mode.webp)
 
@@ -255,10 +255,10 @@ rc cp 1.txt rustfs/pool-expansion
 ## Wrapping up
 
 - Pool expansion is how a RustFS cluster adds storage capacity, and a core capability of any enterprise storage product.
-- Cold expansion is stable and costs a short outage (seconds). Hot expansion is online with zero downtime, but it is still in Beta and is being refined.
+- Cold expansion is stable and requires a brief outage (seconds). Hot expansion is online with zero downtime, but it is still in Beta and is being refined.
 - In both modes, the new pool's striping and erasure coding configuration must match the existing pools. Follow that rule and the procedure, and capacity grows linearly.
 
-If you run into any problem while using pool expansion, please report it on GitHub: [github.com/rustfs/rustfs](https://github.com/rustfs/rustfs). In upcoming posts we will cover pool management features such as data rebalance and pool decommission.
+If you run into any issues while using pool expansion, please report them on GitHub: [github.com/rustfs/rustfs](https://github.com/rustfs/rustfs). In upcoming posts, we will cover pool management features such as data rebalancing and pool decommissioning.
 
 Keep exploring rustfs.com:
 

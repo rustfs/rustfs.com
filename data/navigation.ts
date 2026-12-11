@@ -24,7 +24,7 @@ export const productNavigation: NavigationItem[] = [
     ],
   },
   {
-    title: "Multi-protocol access",
+    title: "Multi-Protocol Access",
     href: "/product/multiple-protocol-access/",
     features: [
       { title: "S3 API compatibility", href: "/product/multiple-protocol-access/#s3-api-compatibility" },
@@ -41,7 +41,7 @@ export const productNavigation: NavigationItem[] = [
       { title: "S3 HTTPS and RDMA", href: "/product/rdma/#s3-over-rdma" },
       { title: "Last-hop transports", href: "/product/rdma/#last-hop-transports" },
       { title: "I/O flow", href: "/product/rdma/#io-flow" },
-      { title: "Laboratory results", href: "/product/rdma/#laboratory-performance" },
+      { title: "Lab benchmarks", href: "/product/rdma/#laboratory-performance" },
     ],
   },
   {
@@ -75,12 +75,12 @@ export const productNavigation: NavigationItem[] = [
     ],
   },
   {
-    title: "Operations & observability",
+    title: "Operations & Observability",
     href: "/product/operational-observability/",
     features: [
       { title: "Multi-tenant management", href: "/product/operational-observability/#multi-tenant-management" },
       { title: "Console operations", href: "/product/operational-observability/#console-operations" },
-      { title: "OTEL support", href: "/product/operational-observability/#otel-support" },
+      { title: "OpenTelemetry support", href: "/product/operational-observability/#otel-support" },
       { title: "Cluster insights", href: "/product/operational-observability/#cluster-insights" },
       { title: "RustFS client CLI (rc)", href: "/product/operational-observability/#rustfs-client-cli" },
     ],
@@ -91,7 +91,7 @@ export const resourceNavigation: NavigationItem[] = [
   {
     title: "EC Calculator",
     href: "/erasure-code-calculator/",
-    description: "Optimal EC configurations for durability and storage efficiency.",
+    description: "Calculate erasure-coding layouts for durability and storage efficiency.",
   },
   {
     title: "Config Generator",
@@ -99,19 +99,19 @@ export const resourceNavigation: NavigationItem[] = [
     description: "Generate a ready-to-use /etc/default/rustfs configuration file.",
   },
   {
-    title: "Multi-tenant management",
+    title: "Multi-Tenant Management",
     href: "/product/operational-observability/#multi-tenant-management",
     description: "Operator-driven elastic scaling, MNMD provisioning, and tenant isolation.",
   },
   {
     title: "Documentation",
     href: "https://docs.rustfs.com/en",
-    description: "Deploy, configure, and manage RustFS from quickstarts to API references.",
+    description: "Deploy, configure, and operate RustFS, from quickstarts to API references.",
   },
   {
     title: "Blog",
     href: "/blog/",
-    description: "Production best practices, technical deep dives, and expert insights.",
+    description: "Production practices, engineering deep dives, and release notes.",
   },
   {
     title: "Knowledge Center",
@@ -125,15 +125,15 @@ export const footerNavigation = [
     title: "Product",
     links: [
       { title: "Replication", href: "/product/replication/" },
-      { title: "S3-compatible", href: "/product/multiple-protocol-access/#s3-api-compatibility" },
+      { title: "S3 Compatibility", href: "/product/multiple-protocol-access/#s3-api-compatibility" },
       { title: "S3 Tables", href: "/product/data-management/#s3-tables" },
-      { title: "On-demand migration", href: "/product/data-management/#on-demand-migration" },
-      { title: "Multi-protocol access", href: "/product/multiple-protocol-access/" },
+      { title: "On-Demand Migration", href: "/product/data-management/#on-demand-migration" },
+      { title: "Multi-Protocol Access", href: "/product/multiple-protocol-access/" },
       { title: "S3 Over RDMA", href: "/product/rdma/" },
       { title: "Data Management", href: "/product/data-management/" },
       { title: "High Availability & Scale", href: "/product/high-availability-scale/" },
-      { title: "Operations & observability", href: "/product/operational-observability/" },
-      { title: "Multi-tenant management", href: "/product/operational-observability/#multi-tenant-management" },
+      { title: "Operations & Observability", href: "/product/operational-observability/" },
+      { title: "Multi-Tenant Management", href: "/product/operational-observability/#multi-tenant-management" },
       { title: "Security & Compliance", href: "/product/security-compliance/" },
 
     ],
@@ -141,7 +141,7 @@ export const footerNavigation = [
   {
     title: "Resources",
     links: [
-      { title: "RustFS Download", href: "/download/" },
+      { title: "Download RustFS", href: "/download/" },
       { title: "Download rc (CLI)", href: "/download/cli/" },
       { title: "Blog", href: "/blog/" },
       { title: "Knowledge Center", href: "/knowledge-center/" },

@@ -134,13 +134,13 @@ function S3PathDiagram() {
             </p>
           </div>
           <p className="mt-4 text-xs leading-5 text-muted-foreground">
-            The server starts one-sided RDMA. GET writes into registered client memory.
+            The server initiates one-sided RDMA. GET writes directly into registered client memory.
           </p>
         </div>
       </div>
       <ul className="mt-5 grid gap-3 border-t border-border pt-4 text-xs leading-5 text-muted-foreground sm:grid-cols-2">
         <LegendItem kind="data">
-          Solid: object bytes move with one-sided RDMA. The last hop may be NIXL/UCX or cuObject.
+          Solid: object bytes transfer over one-sided RDMA. The last hop uses NIXL/UCX or cuObject.
         </LegendItem>
         <LegendItem kind="control">
           Dashed: S3 HTTPS control plane for authentication, authorization, object selection, and the storage result.
@@ -217,13 +217,13 @@ function IoFlowDiagram() {
       </div>
       <ul className="mt-5 grid gap-3 border-t border-border pt-4 text-xs leading-5 text-muted-foreground lg:grid-cols-3">
         <LegendItem kind="data">
-          Solid: object and shard data. The client last hop is NIXL/UCX or cuObject. Node-to-node shards may use NIXL.
+          Solid: object and shard data. The client last hop uses NIXL/UCX or cuObject; node-to-node shard traffic can use NIXL.
         </LegendItem>
         <LegendItem kind="control">
           Dashed: HTTPS / gRPC control plane for authentication, sessions, locks, metadata, and object selection.
         </LegendItem>
         <LegendItem kind="backend">
-          Orange: backend NVMe / RDMA. This path is separate from S3 Over RDMA and from the NIXL/UCX last hop.
+          Orange: backend NVMe over RDMA. This path is separate from S3 over RDMA and from the NIXL/UCX last hop.
         </LegendItem>
       </ul>
       <p className="mt-3 text-xs leading-5 text-muted-foreground">
@@ -360,10 +360,10 @@ export default function RdmaProductContent() {
     <>
       <Section id="s3-over-rdma" title="S3 HTTPS and one-sided RDMA">
         <p>
-          The client sends a signed S3 request and registers memory for the object bytes. RustFS keeps SigV4 authentication, authorization, object selection, and the storage result on S3 HTTPS. That listener is the main server address (<span className="font-mono text-sm text-foreground">RUSTFS_ADDRESS</span>, default :9000). Object bytes do not enter the HTTP body.
+          The client sends a signed S3 request and registers a memory buffer for the object payload. RustFS keeps SigV4 authentication, authorization, object selection, and storage responses on S3 HTTPS via the main server listener (<span className="font-mono text-sm text-foreground">RUSTFS_ADDRESS</span>, default :9000). Object bytes never enter the HTTP body.
         </p>
         <p>
-          The server starts one-sided RDMA. It reads the client buffer for PUT and UploadPart, and it writes into registered client memory for GET. Window notifications and acknowledgments use the native transport channel.
+          The server initiates one-sided RDMA: it reads the client buffer for PUT and UploadPart, and writes directly into registered client memory for GET. Window notifications and acknowledgments travel over the native transport channel.
         </p>
         <S3PathDiagram />
         <CheckList
@@ -371,17 +371,17 @@ export default function RdmaProductContent() {
             {
               title: "Control plane stays signed S3",
               description:
-                "Authentication, authorization, object selection, and the storage result stay on S3 HTTPS. The data path does not replace that control plane.",
+                "Authentication, authorization, object selection, and storage responses remain on S3 HTTPS. The RDMA data path does not replace the control plane.",
             },
             {
               title: "Server-initiated RDMA",
               description:
-                "PUT and UploadPart are a server RDMA read of the client buffer. GET is a server RDMA write into registered client memory.",
+                "PUT and UploadPart execute as server-initiated RDMA reads from the client buffer. GET executes as a server-initiated RDMA write into registered client memory.",
             },
             {
               title: "Enterprise kernel, off by default",
               description:
-                "S3 Over RDMA is an enterprise-kernel capability. It is not compiled into the community default build, and it is not on unless an operator enables a last-hop transport.",
+                "S3 over RDMA is an enterprise-kernel capability. It is not compiled into the default community build and remains disabled unless an operator explicitly enables a last-hop transport.",
             },
           ]}
         />
@@ -389,10 +389,10 @@ export default function RdmaProductContent() {
 
       <Section id="last-hop-transports" title="Two optional last-hop transports">
         <p>
-          One pipeline can use either of two last-hop transports for object bytes: NIXL/UCX, or cuObject. NVIDIA calls cuObject GPUDirect Storage for Objects. It is not classic POSIX GDS (cuFile / nvidia-fs). RustFS does not implement classic filesystem GDS on this path.
+          A deployment can use either of two last-hop transports for object bytes: NIXL/UCX or cuObject. NVIDIA refers to cuObject as GPUDirect Storage for Objects; it is not classic POSIX GDS (cuFile / nvidia-fs), and RustFS does not implement classic filesystem GDS on this path.
         </p>
         <p>
-          Both transports are feature-gated. Each runtime switch defaults to false. Node-to-node shard traffic can use NIXL separately. cuObject is not that node-to-node path.
+          Both transports are feature-gated, and each runtime flag defaults to false. Node-to-node shard traffic can use NIXL independently; cuObject is not used for internode transfers.
         </p>
         <div className="mt-8 w-full max-w-full overflow-x-auto border border-border bg-card">
           <table className="w-full min-w-[52rem] border-collapse text-left text-sm">
@@ -415,7 +415,7 @@ export default function RdmaProductContent() {
                   <span className="font-mono text-xs text-foreground">RUSTFS_NIXL_ENABLE</span>, default false
                 </td>
                 <td className="px-5 py-4 leading-6 text-muted-foreground">
-                  Optional last hop. The server issues UCX read and write.
+                  Optional last hop. The server issues one-sided UCX reads and writes.
                 </td>
               </tr>
               <tr className="align-top">
@@ -431,17 +431,17 @@ export default function RdmaProductContent() {
             </tbody>
           </table>
           <p className="border-t border-border px-5 py-4 text-xs leading-6 text-muted-foreground">
-            Both options belong to the enterprise kernel. They are absent from the community default build, and the runtime switches stay off until set. Node-to-node shards can use NIXL with <span className="font-mono text-foreground">RUSTFS_INTERNODE_DATA_TRANSPORT=nixl</span>.
+            Both options belong to the enterprise kernel. They are excluded from the default community build, and their runtime switches remain off until configured. Internode shard traffic can use NIXL via <span className="font-mono text-foreground">RUSTFS_INTERNODE_DATA_TRANSPORT=nixl</span>.
           </p>
         </div>
       </Section>
 
       <Section id="io-flow" title="I/O flow">
         <p>
-          The client last hop, traffic between RustFS nodes, and the path to physical storage are separate. The client last hop is optionally NIXL/UCX or cuObject, and that choice stays off until enabled. Authentication, sessions, locks, metadata, and object selection stay on HTTPS or gRPC.
+          The client last hop, internode traffic between RustFS servers, and the backend storage path are independent. The client last hop optionally uses NIXL/UCX or cuObject and remains disabled until enabled explicitly. Authentication, sessions, locks, metadata, and object selection stay on HTTPS or gRPC.
         </p>
         <p>
-          Between nodes, shard data can use NIXL when <span className="font-mono text-sm text-foreground">RUSTFS_INTERNODE_DATA_TRANSPORT=nixl</span>. Backend block devices can use NVMe over RDMA. That backend path is drawn separately from S3 Over RDMA and from the NIXL/UCX last hop. PUT writes erasure-coded shards. GET rebuilds the object from those shards and returns it to the client.
+          Between nodes, shard data can use NIXL when <span className="font-mono text-sm text-foreground">RUSTFS_INTERNODE_DATA_TRANSPORT=nixl</span> is set. Backend block devices can use NVMe over RDMA, which operates independently from S3 over RDMA and the NIXL/UCX last hop. PUT writes erasure-coded shards, and GET reconstructs the object from those shards before returning it to the client.
         </p>
         <IoFlowDiagram />
         <CheckList
@@ -449,17 +449,17 @@ export default function RdmaProductContent() {
             {
               title: "Optional client last hop",
               description:
-                "Object PUT and GET may use NIXL/UCX or cuObject. Both default off. Node-to-node shards can use NIXL on their own switch. cuObject is not the path between nodes.",
+                "Object PUT and GET can use NIXL/UCX or cuObject, and both are disabled by default. Internode shard transfers can enable NIXL through a separate setting; cuObject is not used between nodes.",
             },
             {
               title: "Control plane on HTTPS / gRPC",
               description:
-                "Authentication, sessions, locks, metadata, and object selection use the control plane, including between nodes. Window notifications and acknowledgments use the native transport channel.",
+                "Authentication, sessions, locks, metadata, and object selection use the control plane, including for internode traffic. Window notifications and acknowledgments travel over the native transport channel.",
             },
             {
               title: "Backend NVMe / RDMA stays separate",
               description:
-                "Block devices may use NVMe over RDMA. PUT is erasure-coded into storage. GET is rebuilt from shards before it returns to the client. This is not the S3 Over RDMA last hop.",
+                "Block devices can use NVMe over RDMA. PUT writes erasure-coded shards to storage, and GET reconstructs objects from shards before returning them to the client. This backend path is distinct from the S3 over RDMA last hop.",
             },
           ]}
         />
@@ -467,10 +467,10 @@ export default function RdmaProductContent() {
 
       <Section id="laboratory-performance" title="Laboratory performance">
         <p>
-          In a laboratory test on 18–19 November 2026, S3 Over RDMA throughput was higher than HTTP for the object sizes and operations that both protocols measured. Same-concurrency throughput ratios in this campaign were 1.45x to 2.05x. These figures are one lab campaign. They are not a production SLA, and they do not describe every deployment.
+          In a laboratory test on November 18–19, 2026, S3 over RDMA delivered higher throughput than HTTP across the object sizes and operations measured on both protocols. Same-concurrency throughput ratios in this run ranged from 1.45x to 2.05x. These figures reflect a single lab benchmark — they are not a production SLA and will vary by deployment.
         </p>
         <p>
-          The charts show the highest valid scan round for each protocol, object size, and operation. An em dash means this two-client EC:3 campaign has no valid HTTP measurement for that cell. The bar is omitted. It is not a zero result. The matched-concurrency table is a separate cut of the same campaign, so a peak value can differ from the row at a fixed concurrency.
+          The charts show the highest valid benchmark run for each protocol, object size, and operation. An em dash indicates that this two-client EC:3 test had no valid HTTP measurement for that cell — the bar is omitted rather than plotted as zero. The matched-concurrency table slices the same test run at fixed concurrency, so peak values can differ from fixed-concurrency rows.
         </p>
         <div className="mt-8 grid w-full min-w-0 gap-4 lg:grid-cols-2">
           <ThroughputChart
@@ -484,12 +484,12 @@ export default function RdmaProductContent() {
             read={(row) => ({ rdma: row.getRdmaGiBps, http: row.getHttpGiBps })}
           />
         </div>
-        <p className="text-xs leading-6 text-muted-foreground">{labSetup} PUT is scaled to 4 GiB/s and GET is scaled to 12 GiB/s, so bar height is comparable inside a chart and not across the two charts.</p>
+        <p className="text-xs leading-6 text-muted-foreground">{labSetup} The PUT axis scales to 4 GiB/s and the GET axis scales to 12 GiB/s, so bar heights are comparable within each chart rather than across charts.</p>
         <PeakTable />
         <div className="mt-10 w-full max-w-full overflow-x-auto border border-border bg-card">
           <table className="w-full min-w-[52rem] border-collapse text-left text-sm">
             <caption className="border-b border-border px-5 py-4 text-left text-base font-semibold text-foreground">
-              Same concurrency, RDMA and HTTP
+              Matched concurrency: RDMA vs. HTTP
             </caption>
             <thead>
               <tr className="border-b border-border font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
@@ -515,7 +515,7 @@ export default function RdmaProductContent() {
             </tbody>
           </table>
           <p className="border-t border-border px-5 py-4 text-xs leading-6 text-muted-foreground">
-            {labSetup} Each throughput ratio is the value reported for that row in the laboratory campaign. It is not recomputed from the rounded GiB/s cells. These ratios are not a production commitment.
+            {labSetup} Each throughput ratio is reported directly from the laboratory run rather than recomputed from the rounded GiB/s values. These ratios do not represent a production SLA.
           </p>
         </div>
       </Section>

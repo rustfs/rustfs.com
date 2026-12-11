@@ -5,7 +5,7 @@ import { CookieSettingsButton } from '@/components/business/cookie-consent'
 export const metadata: Metadata = {
   alternates: { canonical: "cookie-policy/" },
   title: 'Cookie Policy | RustFS',
-  description: 'Learn how RustFS uses cookies and similar technologies on the official website.',
+  description: 'Learn how RustFS uses cookies and similar technologies on rustfs.com.',
 }
 
 const sectionClassName = 'border-t border-border pt-8 first:border-t-0 first:pt-0'
@@ -26,7 +26,7 @@ export default function CookiePolicyPage() {
               Cookie Policy
             </h1>
             <p className="mt-6 max-w-3xl text-base leading-8 text-muted-foreground">
-              How the RustFS official website uses cookies, local storage, scripts, and similar technologies.
+              How rustfs.com uses cookies, local storage, scripts, and similar technologies.
             </p>
           </div>
           <p className="border border-border bg-card px-4 py-3 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
@@ -84,21 +84,21 @@ export default function CookiePolicyPage() {
                     <td className="border-b border-border px-4 py-3">RustFS</td>
                     <td className="border-b border-border px-4 py-3">Stores your analytics choice and the policy version in local storage.</td>
                     <td className="border-b border-border px-4 py-3">Necessary</td>
-                    <td className="border-b border-border px-4 py-3">Treated as expired after 6 months</td>
+                    <td className="border-b border-border px-4 py-3">Expires after 6 months</td>
                   </tr>
                   <tr>
                     <td className="border-b border-border px-4 py-3 font-mono text-xs text-foreground">theme</td>
                     <td className="border-b border-border px-4 py-3">RustFS</td>
-                    <td className="border-b border-border px-4 py-3">Remembers the light or dark appearance selected by the user in local storage.</td>
+                    <td className="border-b border-border px-4 py-3">Stores your selected light or dark theme in local storage.</td>
                     <td className="border-b border-border px-4 py-3">Preference</td>
-                    <td className="border-b border-border px-4 py-3">Until deleted by the user</td>
+                    <td className="border-b border-border px-4 py-3">Until cleared</td>
                   </tr>
                   <tr>
                     <td className="border-b border-border px-4 py-3 font-mono text-xs text-foreground">rustfs-language-banner-dismissed</td>
                     <td className="border-b border-border px-4 py-3">RustFS</td>
-                    <td className="border-b border-border px-4 py-3">Remembers that the user dismissed the language suggestion.</td>
+                    <td className="border-b border-border px-4 py-3">Remembers that you dismissed the language banner.</td>
                     <td className="border-b border-border px-4 py-3">Preference</td>
-                    <td className="border-b border-border px-4 py-3">Until deleted by the user</td>
+                    <td className="border-b border-border px-4 py-3">Until cleared</td>
                   </tr>
                   <tr>
                     <td className="border-b border-border px-4 py-3 font-mono text-xs text-foreground">hCaptcha security identifiers</td>

@@ -2,23 +2,23 @@
 title: How to Harden RustFS Security with Cloudflare Tunnel
 slug: how-to-harden-your-rustfs-security-with-cloudflare-tunnel
 description: >-
-  By default, RustFS uses a port 9001 for the Web Console and a port 9000 for
-  API access....
+  Secure RustFS with Cloudflare Tunnel to access the S3 API and Web Console
+  over HTTPS without exposing ports 9000 or 9001 to the public internet.
 date: '2026-01-24T05:58:04.000Z'
 tags:
   - RustFS
   - Security
 image: /images/blog/how-to-harden-your-rustfs-security-with-cloudflare-tunnel/rustfs-with-cloudflare-2-1024x519.png
 ---
-![](/images/blog/how-to-harden-your-rustfs-security-with-cloudflare-tunnel/rustfs-with-cloudflare-2-1024x519.png)
+![RustFS with Cloudflare Tunnel architecture banner](/images/blog/how-to-harden-your-rustfs-security-with-cloudflare-tunnel/rustfs-with-cloudflare-2-1024x519.png)
 
-By default, [RustFS](https://github.com/rustfs/rustfs) uses a port `9001` for the Web Console and a port `9000` for API access. To ensure security and compliance, users always deploy RustFS with HTTPS enabled, even with a **reverse proxy (such as Nginx, Traefik, or Caddy)**. The blog will share an even more secure way, which uses **Cloudflare tunnel** to access your RustFS instance without exposing ports directly to the public internet, and make RustFS more secure eventually.
+By default, [RustFS](https://github.com/rustfs/rustfs) serves the S3 API on port `9000` and the Web Console on port `9001`. For security and compliance, production deployments typically enable HTTPS—often behind a **reverse proxy such as Nginx, Traefik, or Caddy**. This guide walks through an alternative approach using **Cloudflare Tunnel**, letting you access your RustFS instance over HTTPS without exposing ports directly to the public internet.
 
-## RustFS installation
+## Install RustFS
 
-RustFS has several installation methods, such as binary, Docker, and Helm Chart. For detailed instructions, please refer to the [installation instructions](https://rustfs.com/download/). This blog will show how to install RustFS via docker with `docker-compose.yml`.
+You can install RustFS using standalone binaries, Docker, or a Helm chart—see the [download and installation guide](https://rustfs.com/download/) for all options. This guide deploys RustFS via Docker Compose using a `docker-compose.yml` file.
 
-Creating a `docker-compose.yml` file with the following content,
+Create a `docker-compose.yml` file with the following configuration:
 
 ```
 services:
@@ -59,13 +59,13 @@ volumes:
   data4:
 ```
 
-Running the command to deploy the RustFS instance:
+Start the RustFS container:
 
 ```
 docker compose up -d
 ```
 
-Verifying the installation:
+Verify that the container is running:
 
 ```
 docker compose ps
@@ -77,16 +77,16 @@ rustfs    rustfs/rustfs:1.0.0-alpha.81  "/entrypoint.sh rust…"  rustfs    22 m
 
 Configuring a Cloudflare Tunnel consists of two main parts: **Domain Configuration** and **Tunnel Configuration**.
 
-### 1\. Domain Configuration (optional but recommended)
+### 1\. Domain Configuration (Optional, Recommended)
 
-Proper domain configuration ensures seamless access to RustFS later. So you should have a domain.
+Adding a custom domain to Cloudflare gives you a clean, stable endpoint for accessing RustFS. You will need a domain you control.
 
 *   Log in to your Cloudflare account and navigate to the **Domain** section.
 *   In the left sidebar, go to **Account Home**. If you already own a domain, select **Onboard a domain**; otherwise, choose **Buy a domain**.
-*   If onboarding, enter your domain name and follow the guides until you select **Continue to activation**.
+*   If onboarding, enter your domain name and follow the prompts until you select **Continue to activation**.
 *   Finally, the domain **Status** will appear as **Active** on your dashboard.
 
-![](/images/blog/how-to-harden-your-rustfs-security-with-cloudflare-tunnel/image-1024x205.png)
+![Cloudflare dashboard showing an active domain status](/images/blog/how-to-harden-your-rustfs-security-with-cloudflare-tunnel/image-1024x205.png)
 
 ### 2\. Tunnel Configuration
 
@@ -94,35 +94,35 @@ Proper domain configuration ensures seamless access to RustFS later. So you shou
 *   Navigate to **Networks -> Tunnels** and click **Create a tunnel**.
 *   Select **cloudflared** as the connector type.
 *   In the **Install and run connectors** section, choose the operating system matching your RustFS server and follow the installation instructions.
-*   Once installed, you can verify the service status on RustFS server.
+*   Once installed, verify the connector service status on your RustFS server.
 *   In the **Route Traffic** section, configure the **Hostname** and **Service**:
-    *   **Hostname**: Select the domain you added earlier. You can also specify a Subdomain (e.g., `rustfs`).
+    *   **Hostname**: Select the domain you added earlier. You can also specify a subdomain (e.g., `rustfs`).
     *   **Service**: Select the type and URL. For this setup, choose HTTP (or HTTPS if enabled internally) and set the URL to localhost:9001.
 *   Click **Complete setup**.
 
-![](/images/blog/how-to-harden-your-rustfs-security-with-cloudflare-tunnel/image-1-1024x411.png)
+![Cloudflare Zero Trust dashboard showing a healthy tunnel status](/images/blog/how-to-harden-your-rustfs-security-with-cloudflare-tunnel/image-1-1024x411.png)
 
-The tunnel **Status** should now show as a green **HEALTHY** badge.
+The tunnel **Status** should now display a green **HEALTHY** badge.
 
-**Note** : In the Hostname settings, go to **Additional application settings -> HTTP Settings**. In the **HTTP Host Header** field, enter the domain name you are using to access RustFS. This prevents SignatureDoesNotMatch errors during S3 API calls.
+**Note**: In the Hostname settings, go to **Additional application settings -> HTTP Settings**. In the **HTTP Host Header** field, enter the domain name you are using to access RustFS. This prevents SignatureDoesNotMatch errors during S3 API calls.
 
 ## Login Verification
 
-Congratulations! You can now access your RustFS instance via your configured domain. In the above configuration, RustFS instance URL will be https://rustfs.xiaomage.vip.
+You can now access your RustFS instance via your configured domain. With the example configuration above, the RustFS instance URL is https://rustfs.xiaomage.vip.
 
-![](/images/blog/how-to-harden-your-rustfs-security-with-cloudflare-tunnel/image-2-1024x550.png)
+![RustFS Web Console login screen accessed through Cloudflare Tunnel](/images/blog/how-to-harden-your-rustfs-security-with-cloudflare-tunnel/image-2-1024x550.png)
 
-Log in the RustFS instance with default credentials `rustfsadmin / rustfsadmin`.
+Sign in to the RustFS Console with the default credentials (`rustfsadmin / rustfsadmin`).
 
-You can now interact with RustFS using various tools like, `mc`, `rc` or `rclone`.
+You can now interact with RustFS using S3 CLI tools such as `mc`, `rc`, or `rclone`.
 
 ### Using RustFS with `mc`
 
-`mc` is the client for MinIO, since RustFS is S3-compatible and serves as a MinIO alternative, so it `mc` will work perfectly with RustFS.
+`mc` is the MinIO Client. Because RustFS implements the S3 API, you can use `mc` directly with RustFS.
 
 #### Prerequisites
 
-Installing `mc` with the [MinIO documentation](https://github.com/minio/mc) and checking the version to make sure installation works fine.
+Install `mc` by following the [MinIO Client documentation](https://github.com/minio/mc), then check the version to confirm the installation succeeded:
 
 ```
 mc --version
@@ -155,11 +155,11 @@ mc ls rustfs/hello
 
 ### Using RustFS with `rclone`
 
-`rclone` is a powerful command-line tool for syncing files across different cloud storage providers, which can also operate RustFS.
+`rclone` is a command-line utility for syncing and managing objects across cloud storage providers, including S3-compatible backends like RustFS.
 
 #### Prerequisites
 
-Installing the rclone CLI according to the [official guide](https://rclone.org/install/) and checking the version `rclone` to make sure installation works fine.
+Install the rclone CLI using the [official installation guide](https://rclone.org/install/), then check the `rclone` version to verify the installation:
 
 ```
 rclone --version
@@ -170,7 +170,7 @@ rclone --version
 
 1.  **Configure Rclone**
 
-Run `rclone config` and follow the guidance. Finally, the `~/.config/rclone/rclone.conf` configuration will be generated and should be like this:
+Run `rclone config` and follow the interactive prompts. The generated `~/.config/rclone/rclone.conf` file should look like this:
 
 ```
 [rustfs]
@@ -183,7 +183,7 @@ region = us-east-1
 force_path_style = true
 ```
 
-**Note**: Since RustFS is not included in rclone’s provider list, use Minio as the provider. In the future, we will open a PR to add RustFS to the provider list.
+**Note**: Because RustFS is not yet listed as a built-in provider in rclone, select Minio as the provider. We plan to submit an upstream PR to add RustFS to the provider list.
 
 2.  **Basic Commands**
 
@@ -199,13 +199,13 @@ rclone cat rustfs:hello/1.txt --s3-sign-accept-encoding=false
 123456
 ```
 
-**NOTE**: The `--s3-sign-accept-encoding=false` flag is required because Cloudflare modifies the Accept-Encoding header. In the S3 protocol, this change triggers a SignatureDoesNotMatch error. See [RustFS Issue #1492](https://github.com/rustfs/rustfs/issues/1492) for details.
+**Note**: The `--s3-sign-accept-encoding=false` flag is required because Cloudflare modifies the Accept-Encoding header. In the S3 protocol, this change triggers a SignatureDoesNotMatch error. See [RustFS Issue #1492](https://github.com/rustfs/rustfs/issues/1492) for details.
 
 ### Using RustFS with `rc`
 
 #### Prerequisites
 
-`rc` is the native RustFS CLI. The current version is `0.1.1` and can be installed via Cargo or compiled from source. After installation, check the version to make sure the installation works fine.
+`rc` is the native RustFS CLI. At the time of writing, the latest version is `0.1.1`, which you can install with Cargo or build from source. Verify the installation by checking the version:
 
 ```
 rc --version
@@ -214,7 +214,7 @@ rc --version
 
 #### Usage
 
-`rc` supports standard commands like `alias`, `ls`, `mb`, and `rb`, similar to mc.
+`rc` supports familiar S3 commands such as `alias`, `ls`, `mb`, and `rb`, similar to mc.
 
 ```
 # Set alias
@@ -232,4 +232,4 @@ rc mb rustfs/client
 ✓ Bucket 'rustfs/client' created successfully.
 ```
 
-For more features, run `rc --help`. If you encounter issues, please provide feedback on [GitHub Issues](https://github.com/rustfs/cli/issues).
+Run `rc --help` to see all available commands. If you encounter issues, please report them on [GitHub Issues](https://github.com/rustfs/cli/issues).

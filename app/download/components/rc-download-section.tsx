@@ -116,7 +116,7 @@ function MacOSInstallCard() {
         <h3 className="text-xl font-semibold text-foreground">Homebrew</h3>
       </div>
       <p className="mt-3 text-sm leading-7 text-muted-foreground">
-        The shortest path for macOS operators who already manage tools through Homebrew.
+        The fastest way to install rc on macOS with Homebrew.
       </p>
       <CodeBlock code={['brew install rustfs/tap/rc', 'rc --help']} title="macOS" className="mt-5" />
     </article>
@@ -131,7 +131,7 @@ function WindowsInstallCard() {
         <h3 className="text-xl font-semibold text-foreground">Scoop</h3>
       </div>
       <p className="mt-3 text-sm leading-7 text-muted-foreground">
-        A clean Windows install path that keeps the rc binary updateable from the terminal.
+        Install and update rc on Windows directly from the terminal using Scoop.
       </p>
       <CodeBlock
         code={[
@@ -179,7 +179,7 @@ function SourceInstallCard() {
           <h3 className="text-xl font-semibold text-foreground">Build from source</h3>
         </div>
         <p className="mt-3 text-sm leading-7 text-muted-foreground">
-          Pick this route when you need to inspect code, patch locally, or test unreleased rc behavior.
+          Build from source when you need to inspect the code, apply local patches, or test unreleased changes.
         </p>
         <CodeBlock
           code={[
@@ -353,7 +353,7 @@ function LinuxBinarySection({
               />
               <InstallCommandCard
                 title="RPM aarch64"
-                summary="Use the aarch64 rpm when your Linux system uses 64-bit ARM package repositories."
+                summary="Install the aarch64 RPM on 64-bit ARM Linux systems."
                 code={[
                   `curl -O ${rpmArm64.url}`,
                   `sudo rpm -ivh ${rpmArm64.filename}`,
@@ -373,7 +373,7 @@ function LinuxBinarySection({
             <div className="mt-6 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
               <InstallCommandCard
                 title="DEB amd64"
-                summary="Install rc with dpkg on Debian, Ubuntu, and other deb-based distributions."
+                summary="Install rc with dpkg on Debian, Ubuntu, and other Debian-based distributions."
                 code={[
                   `curl -O ${debAmd64.url}`,
                   `sudo dpkg -i ${debAmd64.filename}`,
@@ -382,7 +382,7 @@ function LinuxBinarySection({
               />
               <InstallCommandCard
                 title="DEB arm64"
-                summary="Choose the ARM64 deb package for Ubuntu or Debian systems on 64-bit ARM machines."
+                summary="Install the ARM64 DEB package on 64-bit ARM Debian or Ubuntu systems."
                 code={[
                   `curl -O ${debArm64.url}`,
                   `sudo dpkg -i ${debArm64.filename}`,
@@ -395,7 +395,7 @@ function LinuxBinarySection({
 
         <div className="mt-8">
           <Note type="info">
-            For older or pinned rc versions, use the GitHub Release page and choose the matching Linux package for your architecture.
+            For older or pinned rc versions, use the GitHub Releases page and choose the matching Linux package for your architecture.
           </Note>
         </div>
       </div>
@@ -478,7 +478,7 @@ export default function RcDownloadSection({ cliRelease }: RcDownloadSectionProps
               RustFS CLI Client (rc)
             </h1>
             <p className="mt-4 w-full text-lg font-semibold leading-8 text-foreground sm:text-xl">
-              rc is the operator surface after RustFS is running.
+              The command-line interface for managing RustFS buckets, objects, and clusters.
             </p>
             <div className="mt-6">
               <Button asChild variant="outline" size="lg" className="h-11 px-4 text-sm font-semibold">

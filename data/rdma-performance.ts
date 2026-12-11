@@ -83,4 +83,4 @@ export const sameConcurrency: ConcurrencyRow[] = [
 ];
 
 export const labSetup =
-  "Laboratory data, 18–19 November 2026 (Asia/Shanghai). Two clients, two servers, six SSDs, EC:3. RDMA scans used a 100-second window and HTTP scans used a 60-second window. The server builds also differed.";
+  "Lab test data, November 18–19, 2026 (Asia/Shanghai). Two clients, two servers, six SSDs, EC:3. RDMA runs used a 100-second window and HTTP runs used a 60-second window; server builds also differed.";

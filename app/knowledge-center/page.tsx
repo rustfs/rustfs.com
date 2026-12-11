@@ -4,7 +4,7 @@ import { SITE_CONFIG } from "@/app.config";
 import KnowledgeIndex from "./knowledge-index";
 
 export const metadata: Metadata = {
-  title: "RustFS Knowledge Center | Object storage concepts explained",
+  title: "RustFS Knowledge Center | Object Storage Concepts Explained",
   description:
     "Deep dives into the ideas behind RustFS and S3-compatible object storage: erasure coding, durability math, data placement, and the internals that keep your data safe.",
   alternates: { canonical: `${SITE_CONFIG.primaryDomain}/knowledge-center/` },

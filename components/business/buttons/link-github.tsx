@@ -19,7 +19,7 @@ export default function LinkGitHub({ className, showText = false }: { className?
     >
       <GitHubIcon className="h-4 w-4" />
       <span className="text-xs text-muted-foreground">
-        {showText ? "Stars on GitHub" : "GitHub"}
+        {showText ? "Star on GitHub" : "GitHub"}
       </span>
     </Link>
   );

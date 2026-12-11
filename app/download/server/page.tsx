@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   alternates: { canonical: "download/server/" },
   title: 'Download RustFS Server | Linux, Docker & Kubernetes',
-  description: 'Install the RustFS server with a Linux binary, Docker, Compose, Kubernetes, macOS, or RustFS Launcher on Windows.',
+  description: 'Install RustFS Server on Linux, Docker, Docker Compose, Kubernetes, macOS, or Windows (via RustFS Launcher).',
 };
 
 export default async function DownloadServerPage() {

@@ -283,7 +283,7 @@ Nawāt does not delete a local output immediately after upload. After publishing
 
 The current verification checks file name, relative path, and file size. If a file is missing or its size does not match, the publish operation fails and the local copy remains in place. Only verified artifacts become eligible for local reclamation.
 
-Nawāt also protects active inputs with leases. A model or dataset used by a live process cannot be reclaimed because the disk is under pressure.
+Nawāt also protects active inputs with leases. A model or dataset used by a live process cannot be evicted, even when the local disk is under pressure.
 
 ## RustFS integration
 

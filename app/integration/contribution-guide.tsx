@@ -6,7 +6,7 @@ const INTEGRATION_DOCS_URL = "https://docs.rustfs.com/en/developer/integration";
 const contributionSteps = [
   {
     number: "01",
-    title: "Open source projects only",
+    title: "Open-source projects only",
     description:
       "The project you integrate must be open source with a public GitHub repository.",
   },
@@ -14,13 +14,13 @@ const contributionSteps = [
     number: "02",
     title: "Write the integration guide",
     description:
-      "Pick the matching category in the integration docs and document the integration steps together with your verification results. Include screenshots where possible.",
+      "Choose the matching category in the integration docs and document the setup steps along with your verification results. Include screenshots where helpful.",
   },
   {
     number: "03",
     title: "Open a pull request",
     description:
-      "Submit a pull request to the docs.rustfs.com repository, add the integration label to it, and wait for review from the maintainers.",
+      "Open a pull request against the docs.rustfs.com repository, apply the integration label, and our maintainers will review it.",
   },
 ];
 

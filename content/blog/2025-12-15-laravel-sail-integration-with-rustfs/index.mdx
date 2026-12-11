@@ -2,8 +2,8 @@
 title: Laravel Sail Integration with RustFS
 slug: laravel-sail-integration-with-rustfs
 description: >-
-  RustFS is a high-performance, S3-compatible object storage system built for
-  modern cloud-native and AI workloads.Laravel, one of the...
+  End-to-end guide to integrating Laravel and Laravel Sail with RustFS on
+  Ubuntu 24.04 using the Flysystem AWS S3 adapter.
 date: '2025-12-15T01:31:51.000Z'
 tags:
   - Laravel
@@ -18,16 +18,16 @@ RustFS is a high-performance, S3-compatible object storage system built for mode
 
 This guide provides a **complete, end-to-end integration walkthrough** for **Laravel + Laravel Sail + RustFS** on **Ubuntu 24.04**.
 
-> Laravel Sail added first-class support for RustFS Reference: https://github.com/laravel/sail/pull/822
+> Laravel Sail added first-class support for RustFS (reference: https://github.com/laravel/sail/pull/822).
 
 * * *
 
 ## Architecture Overview
 
-*   **Laravel Sail** runs the Laravel application inside Docker containers
-*   **RustFS** provides S3-compatible object storage
-*   **Flysystem S3 Adapter** bridges Laravel and RustFS
-*   Communication uses standard **AWS S3 APIs**
+*   **Laravel Sail** runs the Laravel application inside Docker containers.
+*   **RustFS** provides S3-compatible object storage.
+*   **Flysystem S3 Adapter** bridges Laravel and RustFS.
+*   Communication uses standard **AWS S3 APIs**.
 
 * * *
 
@@ -113,7 +113,7 @@ sudo docker run hello-world
 
 ## 3\. Install RustFS (Docker Deployment)
 
-RustFS is deployed as a single-node Docker service for development and testing.
+Deploy RustFS as a single-node Docker container for local development and testing:
 
 ```
 mkdir -p data logs
@@ -126,7 +126,7 @@ docker run -d   --name rustfs   -p 9000:9000   -p 9001:9001   -v $(pwd)/data:/da
 *   **Management Console:** http://localhost:9001
 *   **Default Credentials:** rustfsadmin / rustfsadmin (unless overridden)
 
-Create a bucket named **`test-bucket`** using the RustFS console.
+Create a bucket named **`test-bucket`** in the RustFS Console.
 
 * * *
 
@@ -197,9 +197,9 @@ AWS_USE_PATH_STYLE_ENDPOINT=true
 
 * * *
 
-## 8\. Validation Integration (Smoke Test)
+## 8\. Validate the Integration (Smoke Test)
 
-This step verifies end-to-end compatibility between Laravel Sail and RustFS, including write, read, existence check, and latency measurement.
+This smoke test verifies end-to-end integration between Laravel Sail and RustFS, covering object writes, existence checks, reads, and write latency.
 
 Edit `routes/web.php` and add:
 
@@ -267,6 +267,6 @@ A successful response confirms:
 
 ## Conclusion
 
-Laravel Sail integrates seamlessly with RustFS using standard S3 APIs. This setup allows PHP developers to adopt RustFS as a **high-performance, self-hosted object storage backend** with minimal configuration.
+Laravel Sail integrates directly with RustFS over standard S3 APIs, giving PHP developers a **high-performance, self-hosted object storage backend** with minimal configuration.
 
 For advanced topics such as clustering, TLS, presigned URLs, and production hardening, refer to the official RustFS documentation.

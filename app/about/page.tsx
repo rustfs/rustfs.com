@@ -11,8 +11,8 @@ import type { ComponentType, ReactNode } from "react"
 
 export const metadata: Metadata = {
   alternates: { canonical: "about/" },
-  title: "About RustFS | Next-Generation Distributed Object Storage for AI",
-  description: "Learn about RustFS, an Apache 2.0 open-source distributed object storage system built in Rust for S3-compatible and AI data center workloads.",
+  title: "About RustFS | Open-Source Distributed Object Storage for AI",
+  description: "Learn about RustFS, an Apache 2.0-licensed, S3-compatible distributed object storage system built in Rust for AI and data center workloads.",
   keywords: "about RustFS, RustFS project, open source object storage, distributed object storage, Rust infrastructure, NVIDIA Inception, RDMA storage, DPU hardware acceleration",
 };
 
@@ -20,12 +20,12 @@ const milestones = [
   {
     date: "2024.06.23",
     title: "Initial commit",
-    description: "The storage core started with Rust-first system design.",
+    description: "Development began on a Rust-native distributed object storage core.",
   },
   {
     date: "2025.07.02",
     title: "Open-sourced",
-    description: "RustFS was released to the global community under Apache 2.0.",
+    description: "Released to the open-source community under the Apache 2.0 license.",
   },
   {
     date: "2025.10.27",
@@ -45,12 +45,12 @@ const milestones = [
   {
     date: "2026.04.26",
     title: "Beta release",
-    description: "The project moved into production-oriented S3-compatible storage validation.",
+    description: "Entered beta with production-focused S3-compatible storage validation.",
   },
   {
     date: "2026.07.20",
     title: "30,000 GitHub stars",
-    description: "The global open-source community pushed RustFS past 30,000 GitHub stars.",
+    description: "RustFS surpassed 30,000 GitHub stars across the global open-source community.",
   },
 ];
 
@@ -97,32 +97,32 @@ export default async function AboutPage() {
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <div>
           <h1 className="type-display-md sm:type-display-lg text-foreground">
-            Object storage built for <span className="whitespace-nowrap">Rust-native</span>{" "}
-            infrastructure
+            Object storage built on a <span className="whitespace-nowrap">Rust-native</span>{" "}
+            architecture
           </h1>
           <p className="type-body-lg mt-6 text-muted-foreground">
-            RustFS is a next-generation Apache 2.0 distributed object storage system built in Rust for S3-compatible and AI data center workloads.
+            RustFS is an Apache 2.0-licensed, S3-compatible distributed object storage system built in Rust for AI and data center workloads.
           </p>
           <p className="mt-4 text-base leading-8 text-muted-foreground">
-            GitHub stars and Docker Hub pulls use the same homepage metrics helpers:{" "}
+            Community adoption currently includes{" "}
             <a href="https://github.com/rustfs/rustfs" className={docLinkClassName} rel="noreferrer" target="_blank">
               {numberFormat.format(metrics.stars)} GitHub stars
             </a>
             {metrics.stars === homepageMetrics.github.stars
-              ? ` as of ${snapshotDate(homepageMetrics.github.updatedAt)}`
+              ? ` (as of ${snapshotDate(homepageMetrics.github.updatedAt)})`
               : ""}
             {" "}and{" "}
             <a href="https://hub.docker.com/r/rustfs/rustfs" className={docLinkClassName} rel="noreferrer" target="_blank">
               {numberFormat.format(dockerPulls)} Docker Hub pulls
             </a>
             {dockerPulls === homepageMetrics.docker.pulls
-              ? ` as of ${snapshotDate(homepageMetrics.docker.updatedAt)}`
+              ? ` (as of ${snapshotDate(homepageMetrics.docker.updatedAt)})`
               : ""}
-            . The homepage ticker can refresh those two counts. Deployments stay at 3,700,000+, the figure in the{" "}
+            , updated automatically alongside the homepage counters. Deployment volume reflects the 3,700,000+ figure reported in the{" "}
             <Link href="/blog/announcing-rustfs-1-0-0-ga/" className={docLinkClassName}>
               September 16, 2026 GA announcement
-            </Link>{" "}
-            and on the homepage. Dated star milestones stay in the timeline below.
+            </Link>
+            , with dated project milestones listed in the timeline below.
           </p>
         </div>
 
@@ -135,16 +135,16 @@ export default async function AboutPage() {
               A storage foundation that stays open, self-hosted, and programmable
             </h2>
             <p className="mt-5 text-sm leading-7 text-muted-foreground">
-              RustFS manages object, bucket, IAM, lifecycle, and cluster workflows and provides{" "}
+              RustFS handles bucket, object, IAM, lifecycle, and cluster workflows with{" "}
               <a
                 href="https://docs.rustfs.com/en/administration/protocols/s3"
                 className={docLinkClassName}
                 rel="noreferrer"
                 target="_blank"
               >
-                S3 API compatibility for common object-storage workflows
+                S3 API compatibility for common object-storage operations
               </a>
-              . It is not identical to every AWS S3 API. Configure the endpoint and validate the operations you depend on.
+              . Because it does not mirror every AWS S3 API edge case, configure your endpoint and validate the specific operations your workload depends on.
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -155,8 +155,8 @@ export default async function AboutPage() {
             />
             <ValueCard
               icon={DatabaseIcon}
-              title="S3-compatible surface"
-              description="Applications can use familiar S3 clients while RustFS owns the storage layer. Confirm the operations you need against the S3 protocol docs."
+              title="S3-compatible API"
+              description="Applications connect using standard S3 SDKs and clients while RustFS manages the storage layer. Confirm required operations against the S3 protocol docs."
             />
             <ValueCard
               icon={CpuIcon}
@@ -166,14 +166,14 @@ export default async function AboutPage() {
                   <Link href="/product/rdma/" className={docLinkClassName}>
                     S3 Over RDMA
                   </Link>{" "}
-                  is an optional enterprise-kernel path for object bytes and stays off by default. DPU acceleration and hardware encryption remain separate directions for data center workloads.
+                  is an optional enterprise-kernel data path for object transfers and is disabled by default. DPU offload and hardware encryption remain separate initiatives for data center workloads.
                 </>
               }
             />
             <ValueCard
               icon={GitBranchIcon}
               title="Operator-first control"
-              description="Console, rc CLI, and telemetry workflows are designed for teams that run their own storage."
+              description="The Web Console, rc CLI, and OpenTelemetry signals are built for teams operating their own storage infrastructure."
             />
           </div>
         </div>
@@ -186,7 +186,7 @@ export default async function AboutPage() {
               Project timeline
             </h2>
             <p className="mt-4 text-sm leading-7 text-muted-foreground">
-              Key moments across RustFS development, open-source growth, and AI infrastructure positioning.
+              Key milestones across RustFS engineering, open-source adoption, and AI infrastructure.
             </p>
           </div>
 
@@ -221,8 +221,8 @@ export default async function AboutPage() {
               <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">RustFS</p>
               <h2 className="type-headline-md mt-4 text-foreground">Contact</h2>
               <address className="mt-5 text-base not-italic leading-8 text-muted-foreground">
-                3550 Lenox Road<br />
-                NE Atlanta, Georgia 30326
+                3550 Lenox Road NE<br />
+                Atlanta, Georgia 30326
               </address>
             </div>
             <ContactUsButton href="/contact-us" label="Talk to our team" className="!h-12 !px-5 !py-0 leading-none" />

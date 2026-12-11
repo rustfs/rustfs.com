@@ -4,9 +4,9 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   alternates: { canonical: "product/data-management/" },
-  title: "Data Management & S3 Tables | RustFS High-Performance Storage",
+  title: "Data Management & S3 Tables | RustFS Object Storage",
   description:
-    "Manage buckets, lifecycle rules, and S3 Tables on RustFS. On-demand migration pulls missing objects from an external source when they are read or backfilled. S3 API compatibility covers common object-storage workflows. See the S3 protocol docs before depending on advanced S3 behavior.",
+    "Manage buckets, lifecycle policies, S3 Tables, and on-demand migration on RustFS. Covers core S3 object-storage workflows—review the S3 protocol docs for advanced behavior.",
   keywords: [
     "RustFS",
     "data management",
@@ -34,11 +34,11 @@ const sections: FeaturePageSection[] = [
       {
         title: "Prefix-based selection",
         description:
-          "Set a prefix so only matching objects are migrated. With no prefix, the configured source namespace is included.",
+          "Specify a prefix to migrate only matching objects, or leave it empty to include the entire configured source namespace.",
       },
       {
         title: "Parallel migration",
-        description: "Multiple buckets can be migrated at the same time, which speeds up the transfer.",
+        description: "Migrate multiple buckets concurrently to shorten total transfer time.",
       },
     ],
   },
@@ -46,16 +46,16 @@ const sections: FeaturePageSection[] = [
     title: "S3",
     items: [
       {
-        title: "Bucket & Object",
-        description: "Stable, efficient bucket and object management.",
+        title: "Buckets & Objects",
+        description: "Reliable, low-overhead bucket and object lifecycle operations.",
       },
       {
         title: "Lifecycle Management",
-        description: "Lower storage costs and reduce operational overhead.",
+        description: "Automate expiration and retention rules to lower storage costs and operational overhead.",
       },
       {
         title: "Multipart Upload",
-        description: "Speed up large-object transfers and raise network utilization.",
+        description: "Accelerate large-object transfers with parallel part uploads and higher link utilization.",
       },
     ],
   },
@@ -65,7 +65,7 @@ const sections: FeaturePageSection[] = [
     items: [
       {
         title: "Automated Small File Management",
-        description: "Automatic backend merges and snapshots that simplify operations and reduce cost.",
+        description: "Automated background compaction and snapshot management simplify table operations and reduce storage overhead.",
       },
       {
         title: "Performance Acceleration",
@@ -73,7 +73,7 @@ const sections: FeaturePageSection[] = [
       },
       {
         title: "Native Iceberg Support",
-        description: "Native connections to leading big data and AI ecosystems.",
+        description: "Direct integration with Apache Iceberg™ analytics and AI engines.",
       },
     ],
   },
@@ -84,14 +84,14 @@ export default function DataManagementPage() {
     <FeaturePage
       demo={<Migration />}
       title="Data Management"
-      description="Lifecycle management for bucket quotas, Object Lock, and versioning. Native S3 compatibility helps you migrate from any S3-compatible system to RustFS. On-demand migration pulls missing objects from an external source when they are read or backfilled."
+      description="Manage buckets with lifecycle policies, quotas, Object Lock, and versioning. Standard S3 compatibility simplifies migrating from other S3-compatible stores, while on-demand migration fetches missing objects from external sources on read or during backfill."
       sections={sections}
       variant="data"
       highlightsTitle="Resilience & Durability"
       highlights={[
         {
           title: "S3 compatibility",
-          description: "Native S3 protocol support for efficient object management.",
+          description: "Core S3 API compatibility for standard bucket and object workflows.",
         },
         {
           title: "Unified management",
@@ -99,7 +99,7 @@ export default function DataManagementPage() {
         },
         {
           title: "Cost efficiency",
-          description: "Fine-grained lifecycle policies reduce enterprise storage costs.",
+          description: "Granular lifecycle policies automate data expiration and reduce storage costs.",
         },
       ]}
       links={[

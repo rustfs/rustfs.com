@@ -42,7 +42,7 @@ export default function WindowsDownloadSection({ platform, release, className }:
 
               <div className="space-y-3">
                 <div>
-                  <p className="text-sm font-medium text-foreground mb-2">{'Download Steps:'}</p>
+                  <p className="text-sm font-medium text-foreground mb-2">{'Installation Steps:'}</p>
                   <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
                     <li>
                       {'Download from '}
@@ -53,12 +53,12 @@ export default function WindowsDownloadSection({ platform, release, className }:
                         onClick={() => trackDownloadClick(finalDownloadUrl, "Download Windows x86_64", "windows_x86_64")}
                         className="inline-flex items-center space-x-1 text-primary hover:underline"
                       >
-                        <span>{downloadUrl ? filename : 'GitHub Release page'}</span>
+                        <span>{downloadUrl ? filename : 'GitHub Releases page'}</span>
                         <ExternalLinkIcon className="w-3 h-3" />
                       </a>
                     </li>
-                    <li>{'Unzip the package'}</li>
-                    <li>{'Run the executable from the extracted directory'}</li>
+                    <li>{'Extract the ZIP archive'}</li>
+                    <li>{'Run rustfs.exe from the extracted directory'}</li>
                   </ol>
                 </div>
 
@@ -88,7 +88,7 @@ export default function WindowsDownloadSection({ platform, release, className }:
           />
 
           <Note type="info">
-            {'For all versions and architectures, visit the RustFS GitHub Release page.'}
+            {'For all versions and architectures, visit the RustFS GitHub Releases page.'}
           </Note>
         </div>
       </div>

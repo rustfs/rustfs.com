@@ -11,16 +11,16 @@ const stories = [
     token: "rdma+dpu",
     label: "AI infrastructure",
     description:
-      "RustFS has joined the NVIDIA Inception Program. S3 Over RDMA is an optional enterprise-kernel path and stays off by default. DPU offload of erasure coding and encryption is separate from that path.",
+      "RustFS has joined the NVIDIA Inception Program. S3 over RDMA is an optional enterprise-kernel data path that remains off by default. DPU offload for erasure coding and encryption is handled separately.",
     href: "/blog/big-news-rustfs-joins-the-nvidia-inception-program",
     linkText: "Read the story",
   },
   {
-    title: "Copy onto RustFS 1.0",
+    title: "Copy buckets to RustFS 1.0",
     token: "s3 copy",
     label: "Migration path",
     description:
-      "Copy buckets onto a current RustFS 1.0 release, verify object data, and keep the original deployment available for rollback.",
+      "Copy buckets to a current RustFS 1.0 release, verify object integrity, and keep your original deployment available for rollback.",
     href: "/blog/migrating-from-minio-to-rustfs-a-technical-guide/",
     linkText: "Read the migration guide",
   },

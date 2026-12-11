@@ -120,8 +120,8 @@ Its rules are unusual at first glance, and they are worth internalizing:
   recovery — always possible. `2x = 1` has no solution mod 256, but in GF(2^8)
   every byte has a partner that multiplies to 1.
 
-Under these rules, bytes stop being fragile quantities that overflow and start
-behaving like well-behaved algebra. And algebra is exactly what we need.
+Under these rules, bytes stop behaving like fragile quantities that overflow and
+start obeying clean algebra. And algebra is exactly what we need.
 
 ## Encoding: one matrix multiplication
 
@@ -260,7 +260,7 @@ block with a checksum:
 - On disk, each shard is a sequence of `[32-byte hash][data]` frames
   (`crates/ecstore/src/erasure/coding/bitrot.rs`). The hash is
   **HighwayHash-256** in streaming mode — fast enough to run on every read,
-  with a fixed key (the HighwayHash of the first 100 decimals of π, for the
+  with a fixed key (the HighwayHash of the first 100 decimal digits of π, for the
   curious).
 - Every read verifies each block's hash **before the bytes reach the caller**.
   A mismatch is treated as a corrupt shard — and then erasure coding does what
@@ -318,7 +318,7 @@ Erasure coding is not free, and honest documentation says so:
   overhead. RustFS mitigates this by inlining tiny shards into the object's
   metadata file (below the 128 KiB per-shard inline threshold), but for a
   workload of millions of tiny objects, replication can still be the better
-  trade. Match the tool to the workload.
+  trade-off. Match the tool to the workload.
 - **Rebuild time.** Restoring redundancy after a failure reads broadly across
   the surviving set. Larger sets and bigger parity make rebuilds longer — plan
   failure domains and spare capacity accordingly.
@@ -332,7 +332,7 @@ Erasure coding is not free, and honest documentation says so:
 
 Erasure coding is one of those ideas that is simple at the edges (split, add
 parity, survive failures) and deep at the center (finite fields, generator
-matrixes, invertible sub-matrixes). The payoff is durability that scales with
+matrices, invertible sub-matrices). The payoff is durability that scales with
 math instead of with copies: EC:4+2 keeps data safe through two simultaneous
 drive failures at half the raw overhead of three-way replication.
 

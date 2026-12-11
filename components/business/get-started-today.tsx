@@ -15,7 +15,7 @@ export default function GetStartedToday() {
         <HomeSectionHeader
           eyebrow="Get started"
           title="Start building with RustFS"
-          description="Download RustFS for local testing, or contact us to plan production deployment, migration, and enterprise support."
+          description="Download RustFS for local testing, or contact us to plan production deployments, migrations, and enterprise support."
         />
 
         <div className="motion-card group relative overflow-hidden border border-brand bg-brand text-brand-foreground">
@@ -26,7 +26,7 @@ export default function GetStartedToday() {
                 <span className="sm:whitespace-nowrap">Keep the same path to production.</span>
               </h2>
               <p className="mt-4 w-full text-sm leading-7 text-brand-foreground/75">
-                Start with one machine, then carry the same S3-compatible storage layer into migration and multi-node operations.
+                Start on a single machine, then scale the same S3-compatible storage layer into migrations and multi-node clusters.
               </p>
             </div>
 

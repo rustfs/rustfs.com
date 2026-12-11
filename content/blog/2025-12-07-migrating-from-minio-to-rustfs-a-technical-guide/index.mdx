@@ -3,8 +3,8 @@ title: 'Migrating from MinIO to RustFS: A Technical Guide'
 slug: migrating-from-minio-to-rustfs-a-technical-guide
 description: >-
   Recommended path for moving common S3 workloads from MinIO to a current
-  RustFS 1.0 release: version expectations, topology limits, and backup,
-  quiesce, copy, verify, and rollback.
+  RustFS 1.0 release, covering version expectations, topology limits, and the
+  backup, quiesce, copy, verification, and rollback workflow.
 date: '2025-12-07T06:42:15.000Z'
 tags:
   - Best Practices
@@ -63,7 +63,7 @@ Documented layout rules:
 | Older versions and delete markers | Not copied by a plain mirror. Count versions on both sides if the source bucket is versioned. |
 | Object Lock retention and legal hold | Not established by the mirror. Enable Object Lock on the destination bucket before copying locked data, then verify a sample. |
 | Bucket policy, lifecycle, CORS, website, logging | Export from the source and reapply. Bucket access logging and ownership controls are not equivalent to AWS S3. |
-| ACL grant policies | Not the RustFS authorization model. Canned ACL headers are only partial. Use IAM and bucket policies. |
+| ACL grant policies | Not the RustFS authorization model. Canned ACL headers are only partially supported. Use IAM and bucket policies. |
 | Event notifications | Reconfigure on RustFS. |
 | Bucket replication and site replication | Reconfigure after the data copy. The mirror does not move the replication topology. |
 | IAM users, groups, policies, and service accounts | Recreate on RustFS. The root key used for the copy is not an application credential. |
@@ -183,7 +183,7 @@ Read the results as follows:
 - `mc stat` is the spot check for user metadata and tags. Re-copy or reapply metadata when a sample your application needs does not match.
 - Run a read-only pass of the application against the RustFS endpoint, using the same SDK calls production uses.
 
-Cut over by changing the S3 endpoint in client configuration. Keep path-style and the region aligned with the server. Watch errors before you allow writers.
+Cut over by changing the S3 endpoint in client configuration. Keep path-style addressing and the region aligned with the server, and watch for errors before re-enabling writers.
 
 ## 6. Roll back
 

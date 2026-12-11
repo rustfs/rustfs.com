@@ -61,7 +61,7 @@ export default async function BlogIndex({ requestedTag }: { requestedTag?: strin
           ) : (
             <div className="mt-12 border border-border bg-card p-8">
               <p className="text-sm text-muted-foreground">
-                {requestedLabel ? `No posts are tagged ${requestedLabel} yet.` : "No blog posts have been synced yet."}
+                {requestedLabel ? `No posts are tagged ${requestedLabel} yet.` : "No blog posts have been published yet."}
               </p>
             </div>
           )}

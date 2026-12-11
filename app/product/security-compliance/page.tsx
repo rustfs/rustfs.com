@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   alternates: { canonical: "product/security-compliance/" },
   title: "Security & Compliance | RustFS",
-  description: "RustFS includes IAM, STS, SSE/KMS, OIDC, audit targets, and mTLS. Configure them before production. This page describes product controls, not SOC 2, ISO, or HIPAA certification.",
+  description: "RustFS provides IAM, STS, SSE/KMS, OIDC, audit logging, and mTLS controls to configure before production. Describes product controls, not SOC 2, ISO, or HIPAA certification.",
   keywords: [
     "RustFS",
     "security compliance",
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 const sections: FeaturePageSection[] = [
   {
     title: "Identity and access management",
-    description: "RustFS includes a built-in IAM system. Root credentials from the server environment bypass identity-policy checks, so production use means creating users, groups, and policies.",
+    description: "RustFS includes built-in IAM. Because root credentials set in the server environment bypass IAM policy evaluation, create dedicated users, groups, and least-privilege policies for production.",
     items: [
       {
         title: "Granular policy-based access control",
@@ -42,28 +42,28 @@ const sections: FeaturePageSection[] = [
     items: [
       {
         title: "SSE-S3, SSE-KMS, and SSE-C",
-        description: "Server-side encryption modes are available after you configure them. SSE-S3 uses the configured KMS to wrap per-object keys. It is not already enabled for production data.",
+        description: "Server-side encryption modes require explicit configuration—encryption is not enabled by default. SSE-S3 uses your configured KMS to wrap per-object keys.",
         href: "https://docs.rustfs.com/en/security-compliance/encryption",
       },
       {
-        title: "KMS when you enable it",
-        description: "SSE-KMS can use a local backend, Vault KV2, or Vault Transit. KMS is off until RUSTFS_KMS_ENABLE is set and the backend is configured.",
+        title: "Opt-in KMS integration",
+        description: "SSE-KMS supports a local key backend, HashiCorp Vault KV2, or Vault Transit. KMS remains disabled until RUSTFS_KMS_ENABLE is set and a backend is configured.",
         href: "https://docs.rustfs.com/en/security-compliance/encryption",
       },
     ],
   },
   {
     title: "Security audit",
-    description: "Audit records can support incident review after you enable a target. Audit delivery is disabled by default, and a target is not a compliance certification.",
+    description: "Audit logs support incident investigation once you configure a delivery target. Audit logging is disabled by default and does not constitute a compliance certification.",
     items: [
       {
         title: "Request-level audit records",
-        description: "When an audit target is enabled, RustFS can send request activity to an external system for review. Delivery is off until you configure it.",
+        description: "Once an audit target is enabled, RustFS streams S3 request activity to external systems for review. Audit delivery is disabled until configured.",
         href: "https://docs.rustfs.com/en/security-compliance/audit-logs",
       },
       {
-        title: "Audit targets you enable",
-        description: "Audit delivery is disabled by default. After you configure a target, supported families include webhook, Kafka, and Pulsar.",
+        title: "Configurable audit targets",
+        description: "Audit delivery is disabled by default. Supported target types include webhooks, Kafka, and Pulsar.",
         href: "https://docs.rustfs.com/en/security-compliance/audit-logs",
       },
     ],
@@ -74,7 +74,7 @@ const sections: FeaturePageSection[] = [
     items: [
       {
         title: "OIDC for Console SSO",
-        description: "Console single sign-on needs an OIDC provider, a confidential client, a callback URL, and claim-to-policy mapping. It is not active until that setup is done.",
+        description: "Console SSO requires an OIDC provider, confidential client, callback URL, and claim-to-policy mapping, and remains inactive until configured.",
         href: "https://docs.rustfs.com/en/security-compliance/oidc",
       },
       {
@@ -88,8 +88,8 @@ const sections: FeaturePageSection[] = [
     description: "Protect service-to-service traffic with mutual identity verification and certificate automation.",
     items: [
       {
-        title: "mTLS when enabled",
-        description: "Mutual TLS is off until RUSTFS_SERVER_MTLS_ENABLE is set and client certificates are in place. On Kubernetes, the Helm chart can turn it on.",
+        title: "Opt-in mutual TLS (mTLS)",
+        description: "Mutual TLS is disabled until RUSTFS_SERVER_MTLS_ENABLE is set and client certificates are provisioned. On Kubernetes, you can enable mTLS through the Helm chart.",
         href: "https://docs.rustfs.com/en/installation/cloud-native/helm-chart/mtls",
       },
       {
@@ -106,7 +106,7 @@ export default function SecurityCompliancePage() {
     <FeaturePage
       demo={<Security />}
       title="Security & Compliance"
-      description="RustFS ships identity, encryption, audit, and transport controls. Built-in does not mean already configured for production. Change default credentials, define IAM policies, enable TLS, and turn on encryption or audit targets before you expose a cluster. The controls on this page are product features, not SOC 2, ISO, or HIPAA certifications."
+      description="RustFS ships with built-in identity, encryption, audit, and transport security controls, which must be configured before production use. Rotate default credentials, define IAM policies, enable TLS, and configure encryption or audit targets before exposing a cluster. These controls are product capabilities, not SOC 2, ISO, or HIPAA certifications."
       sections={sections}
       variant="security"
       highlightsTitle="Production configuration"
@@ -121,7 +121,7 @@ export default function SecurityCompliancePage() {
         },
         {
           title: "Not a certification",
-          description: "These controls can support a review. RustFS does not claim SOC 2, ISO, or HIPAA certification on this page.",
+          description: "These controls can support internal and external security reviews, but RustFS does not claim SOC 2, ISO, or HIPAA certification.",
         },
       ]}
       links={[

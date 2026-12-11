@@ -30,7 +30,7 @@ const notices = [
   },
   {
     description:
-      "This is a public, shared environment. Do not upload confidential, sensitive, personal, or important data.",
+      "This is a public, shared environment. Do not upload confidential, personal, or production data.",
     icon: ShieldAlert,
     label: "Security",
     title: "Upload test data only",
@@ -70,8 +70,8 @@ export default function DemoPage() {
                   A quick note before you enter.
                 </h1>
                 <p className="type-body-lg mt-6 max-w-2xl text-muted-foreground">
-                  Explore the RustFS Console in a live sandbox. Please review the
-                  access details and data policy before continuing.
+                  Explore the RustFS Console in a live sandbox. Review the access
+                  details and data policy before continuing.
                 </p>
               </div>
 
@@ -170,8 +170,9 @@ export default function DemoPage() {
                     className="mt-1 size-4 shrink-0 text-warning"
                     aria-hidden="true"
                   />
-                  By continuing, you acknowledge that the demo is temporary and
-                  unsuitable for production use or data storage.
+                  By continuing, you acknowledge that this demo environment is
+                  ephemeral and not intended for production use or persistent
+                  storage.
                 </p>
               </div>
             </aside>

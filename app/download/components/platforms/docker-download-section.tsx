@@ -44,7 +44,7 @@ export default function DockerDownloadSection({ platform, release, className }: 
             <div>
               <h4 className="font-medium text-foreground">{'Latest Stable'}</h4>
               <p className="text-sm text-muted-foreground">
-                {'Architecture'}: latest
+                {'Tag'}: latest
               </p>
             </div>
             <a
@@ -78,7 +78,7 @@ export default function DockerDownloadSection({ platform, release, className }: 
             <div>
               <h4 className="font-medium text-foreground">{'Docker Compose'}</h4>
               <p className="text-sm text-muted-foreground">
-                {'Run RustFS with docker compose'}
+                {'Run RustFS with Docker Compose'}
               </p>
             </div>
             <a
@@ -107,7 +107,7 @@ export default function DockerDownloadSection({ platform, release, className }: 
             <div>
               <h4 className="font-medium text-foreground">{'Kubernetes'}</h4>
               <p className="text-sm text-muted-foreground">
-                {'Install with Helm Charts'}
+                {'Install with Helm charts'}
               </p>
             </div>
             <a
@@ -139,12 +139,12 @@ export default function DockerDownloadSection({ platform, release, className }: 
         </Note>
         <Note type="info">
           <Link href="https://hub.docker.com/r/rustfs/rustfs/tags" target="_blank" className="hover:underline" rel="noopener noreferrer">
-            {'View all available versions on Docker Hub'}
+            {'Browse all image tags on Docker Hub'}
           </Link>
         </Note>
         <Note type="success">
           <Link href="https://docs.rustfs.com/installation/docker" target="_blank" className="hover:underline" rel="noopener noreferrer">
-            {'View detailed Docker installation guide'}
+            {'Read the Docker installation guide'}
           </Link>
         </Note>
       </div>

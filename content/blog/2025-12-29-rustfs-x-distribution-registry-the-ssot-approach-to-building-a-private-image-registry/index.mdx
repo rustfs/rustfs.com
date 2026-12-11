@@ -5,8 +5,9 @@ title: >-
 slug: >-
   rustfs-x-distribution-registry-the-ssot-approach-to-building-a-private-image-registry
 description: >-
-  A container image registry is a mandatory component for application
-  containerization. While Docker Hub is the top player,...
+  Build a private, OCI-compliant container image registry using Distribution
+  Registry with RustFS as the S3-compatible storage backend, including HTTPS
+  via Let's Encrypt.
 date: '2025-12-29T23:29:17.000Z'
 tags:
   - Distribution Registry
@@ -17,19 +18,19 @@ tags:
 image: >-
   /images/blog/rustfs-x-distribution-registry-the-ssot-approach-to-building-a-private-image-registry/gemini_generated_image_yo4l6ryo4l6ryo4l.png
 ---
-A container image registry is a mandatory component for application containerization. While Docker Hub is the top player, network connectivity issues often make it less than smooth to use in certain regions. Consequently, building an enterprise-exclusive private image registry has become a key step in enterprise cloud-native transformation.
+A container image registry is an essential component of any containerized workflow. While Docker Hub is the most widely used public registry, regional network connectivity issues can make image pulls slow or unreliable. As a result, deploying a private image registry has become a standard step for organizations adopting cloud-native infrastructure.
 
-There are many similar solutions on the market today, such as Harbor, GitLab Container Registry, and GitHub Container Registry. However, these projects all utilize the open-source project [Distribution](https://github.com/distribution/distribution). The primary product of this project is an open-source Registry implementation compliant with the OCI Distribution specification. Therefore, we can use this open-source project independently to build a private container image hosting platform.
+Several container registry platforms are available today, such as Harbor, GitLab Container Registry, and GitHub Container Registry, which build on the open-source [Distribution](https://github.com/distribution/distribution) project. Distribution provides a standalone, open-source registry implementation compliant with the OCI Distribution specification, allowing you to deploy it directly to host private container images.
 
-Since Distribution supports S3 as a storage backend, and RustFS is a distributed object storage system compatible with S3, we can configure RustFS as the storage backend for Distribution. The complete implementation process is detailed below.
+Because Distribution supports S3 as a storage backend and RustFS provides S3-compatible distributed object storage, you can use RustFS to back a private Distribution registry. This guide walks through the complete setup.
 
 ## Basic Configuration
 
 ### Installation
 
-We will containerize the deployment of both Distribution and RustFS. The entire process involves three containers:
+We will deploy both Distribution and RustFS with Docker Compose using three containers:
 
-*   **Distribution**: Hosts the container images. It depends on the RustFS and MC services; the configuration is as follows:
+*   **Distribution**: Serves the container image registry. It depends on the RustFS and MC services:
 
 ```
   registry:
@@ -59,7 +60,7 @@ We will containerize the deployment of both Distribution and RustFS. The entire 
       - rustfs-oci
 ```
 
-**Note**: `REGISTRY_AUTH` specifies the authentication method for the container image registry. This article uses a username and password. You can generate an encrypted password using the following command:
+**Note**: `REGISTRY_AUTH` specifies the authentication method for the registry. This guide uses username-and-password authentication. Generate a hashed credentials file with the following command:
 
 ```
 docker run \
@@ -67,9 +68,9 @@ docker run \
   httpd:2 -Bbn testuser testpassword > auth/htpasswd
 ```
 
-Mount the generated `auth/htpasswd` file into the Registry container. You will then be able to log in to the registry using `testuser/testpassword`.
+Mount the generated `auth/htpasswd` file into the registry container so you can sign in with `testuser/testpassword`.
 
-*   **RustFS**: Stores the image registry data. The configuration is as follows:
+*   **RustFS**: Provides the S3-compatible backend storage for registry blobs and manifests:
 
 ```
   rustfs:
@@ -103,7 +104,7 @@ Mount the generated `auth/htpasswd` file into the Registry container. You will t
       - rustfs-oci
 ```
 
-*   **MC**: Creates the bucket to store data. It depends on the RustFS service;
+*   **MC**: Initializes the S3 bucket for registry storage. It depends on the RustFS service:
 
 ```
   mc:
@@ -127,7 +128,7 @@ Mount the generated `auth/htpasswd` file into the Registry container. You will t
       "
 ```
 
-Write the configurations for the three containers above into a `docker-compose.yml` file, and then execute:
+Combine the three service definitions above into a `docker-compose.yml` file and start the stack:
 
 ```
 docker compose up -d
@@ -145,7 +146,7 @@ bf20a5b2ab4b   rustfs/rustfs:1.0.0-alpha.77   "/entrypoint.sh rust…"    About 
 
 ### Testing & Verification
 
-We will verify the setup by logging into the container registry using the `docker` command and pushing a container image.
+Verify the deployment by signing in to the registry with `docker` and pushing a test image.
 
 *   **Log in to the container registry**
 
@@ -188,51 +189,28 @@ i Info → Not all multiplatform-content is present and only the available singl
 
 *   **RustFS Verification**
 
-Check the contents of the `docker-registry` bucket on RustFS to confirm that the image data has been stored.
+Inspect the `docker-registry` bucket in RustFS to confirm that the image layers and manifests were stored.
 
-![](/images/blog/rustfs-x-distribution-registry-the-ssot-approach-to-building-a-private-image-registry/xsa-1024x192.png)
+![RustFS Console displaying pushed container image objects inside the docker-registry bucket](/images/blog/rustfs-x-distribution-registry-the-ssot-approach-to-building-a-private-image-registry/xsa-1024x192.png)
 
-As you can see, the relevant data for the container image `localhost:5000/rustfs:1.0.0-alpha.77` has been successfully stored in RustFS.
+The image layers and metadata for `localhost:5000/rustfs:1.0.0-alpha.77` are now stored in RustFS.
 
 ## Advanced Configuration
 
-In the configuration above, the Distribution Registry provides services via HTTP. However, in enterprise production environments, this method is typically impermissible; HTTPS must be configured.
+In the basic setup above, Distribution serves traffic over plain HTTP. Production environments require HTTPS.
 
-For the Distribution Registry, HTTPS can be configured in several ways, such as providing a local certificate or using Let’s Encrypt directly. This article chooses the latter.
+Distribution supports several TLS options, including mounting local certificates or enabling built-in Let’s Encrypt integration. Below, we configure Let’s Encrypt.
 
-Configuring Let’s Encrypt for Distribution Registry involves the following four parameters:
+Configuring Let’s Encrypt for Distribution Registry uses the following four parameters:
 
-Parameter
+| Parameter | Required | Description |
+| --- | --- | --- |
+| `cachefile` | yes | Absolute file path where the Let’s Encrypt client caches certificate data. |
+| `email` | yes | Email address used for Let’s Encrypt account registration. |
+| `hosts` | no | List of hostnames allowed to request Let’s Encrypt certificates. |
+| `directoryurl` | no | URL of a custom ACME server (for privately deployed ACME servers). |
 
-Required
-
-Description
-
-`cachefile`
-
-yes
-
-The file path (absolute path) where the Let’s Encrypt agent caches data.
-
-`email`
-
-yes
-
-The email address used to register with Let’s Encrypt.
-
-`hosts`
-
-no
-
-A list of hostnames (domains) allowed to use Let’s Encrypt certificates.
-
-`directoryurl`
-
-no
-
-The URL of the ACME server (this refers to a privately deployed ACME Server).
-
-Therefore, you only need to configure the following parameters:
+Add the following environment variables to the registry service:
 
 ```
 REGISTRY_HTTP_TLS_LETSENCRYPT_CACHEFILE: /auth/acme.json
@@ -240,7 +218,7 @@ REGISTRY_HTTP_TLS_LETSENCRYPT_EMAIL: email@com
 REGISTRY_HTTP_TLS_LETSENCRYPT_HOSTS: '["example.rustfs.com"]'
 ```
 
-Then execute the following command again:
+Apply the updated configuration:
 
 ```
 docker compose up -d
@@ -257,6 +235,6 @@ i Info → To login with a different account, run 'docker logout' followed by 'd
 Login Succeeded
 ```
 
-Execute the previous image push and RustFS console verification steps again.
+Repeat the image push and RustFS Console verification steps above.
 
-Moving forward, you can use the image registry corresponding to the `example.rustfs.com` domain to host all internal enterprise container images. Furthermore, you can integrate the entire container image build and push process into your CI/CD pipelines.
+You can now use the registry at `example.rustfs.com` to host internal container images and integrate image builds and pushes into your CI/CD pipelines.

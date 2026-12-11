@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   alternates: { canonical: "download/cli/" },
   title: 'Download RustFS CLI Client (rc) | Multi-Platform Install',
-  description: 'Install the RustFS rc command-line client with a package manager, native binary, Docker, or source build.',
+  description: 'Install the RustFS rc CLI using a package manager, prebuilt binary, Docker image, or source build.',
 };
 
 export default async function DownloadCliPage() {

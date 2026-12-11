@@ -8,14 +8,14 @@ import HomeSectionHeader from "./home-section-header";
 
 const reasons = [
   {
-    title: "High-Performance",
+    title: "High Performance",
     token: "perf",
     description: "Built in Rust for low overhead on the data path.",
   },
   {
     title: "Security & Compliance",
     token: "trust",
-    description: "Self-hosted control with IAM, encryption, and audit features you configure. Not a compliance certification.",
+    description: "Self-hosted IAM, encryption, and audit logging that you configure and control. Not a compliance certification.",
   },
   {
     title: "Availability & Scale",
@@ -25,17 +25,17 @@ const reasons = [
   {
     title: "Developer-First Experience",
     token: "dx",
-    description: "Cross-platform support, flexible install paths, and streamlined deployment.",
+    description: "Cross-platform support, flexible installation options, and streamlined deployment.",
   },
   {
     title: "Open Source",
     token: "oss",
-    description: "Apache 2.0 licensed, business-friendly, and free of vendor lock-in.",
+    description: "Licensed under Apache 2.0 — permissive, commercial-friendly, and free of vendor lock-in.",
   },
   {
     title: "S3-Compatible",
     token: "s3",
-    description: "S3 API compatibility with existing tools and SDKs.",
+    description: "S3 API compatibility for existing tools, clients, and SDKs.",
   },
 ];
 
@@ -47,7 +47,7 @@ const compatibilityRows = [
   },
   {
     title: "S3 clients",
-    detail: "Reuse familiar mc and CLI workflows for migration and admin tasks.",
+    detail: "Reuse familiar mc and CLI workflows for migrations and administration.",
     meta: "MC / CLI",
   },
   {
@@ -68,7 +68,7 @@ export default function HomeStats() {
         <HomeSectionHeader
           eyebrow="Production foundation"
           title="Why RustFS"
-          description="The purpose-built object storage foundation designed to handle high-pressure AI, cloud-native, and enterprise workloads"
+          description="Purpose-built object storage engineered for demanding AI, cloud-native, and enterprise workloads."
         />
         <div className="grid gap-4 lg:grid-cols-12">
           <article className="motion-card overflow-hidden border border-border bg-card lg:col-span-5">

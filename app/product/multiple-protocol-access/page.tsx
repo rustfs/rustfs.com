@@ -4,8 +4,8 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   alternates: { canonical: "product/multiple-protocol-access/" },
-  title: "Multi-protocol access | S3, Swift, WebDAV, FTP/FTPS & MCP | RustFS",
-  description: "S3 is the primary RustFS API. WebDAV and FTP/FTPS are built-in gateways that stay off until enabled. Swift is an optional build. MCP is a separate server. Configure the endpoint and validate client operations.",
+  title: "Multi-Protocol Access | S3, Swift, WebDAV, FTP/FTPS & MCP | RustFS",
+  description: "S3 is the primary RustFS API, with built-in opt-in WebDAV and FTP/FTPS gateways, an optional Swift build feature, and a separate MCP server. Configure your endpoint and validate required client operations.",
   keywords: [
     "RustFS",
     "multi-protocol access",
@@ -33,13 +33,13 @@ const protocolRows = [
   {
     protocol: "WebDAV",
     defaultState: "Off. Compiled into the standard binary. RUSTFS_WEBDAV_ENABLE defaults to false.",
-    setup: "Enable the gateway, provide IAM credentials, and configure HTTPS certificates for any remote or production client. Then connect.",
+    setup: "Enable the gateway, provide IAM credentials, and configure HTTPS certificates for remote or production clients before connecting.",
     href: "https://docs.rustfs.com/en/administration/protocols/webdav",
   },
   {
     protocol: "FTP/FTPS",
     defaultState: "Off. Compiled into the standard binary. The FTP and FTPS listeners both default to disabled.",
-    setup: "Enable only the listener you need. Use FTPS with certificates for production. Plain FTP is for isolated testing. Passive ports and an advertised address may be required.",
+    setup: "Enable only the listener you need. Use FTPS with TLS certificates in production (reserve plain FTP for isolated testing), and configure passive ports and an advertised address if needed.",
     href: "https://docs.rustfs.com/en/administration/protocols/ftps",
   },
   {
@@ -51,7 +51,7 @@ const protocolRows = [
   {
     protocol: "MCP",
     defaultState: "Not a listener on the storage server. Separate MCP server.",
-    setup: "Run the MCP server and pass S3 credentials plus the RustFS endpoint to the assistant. The docs warn that in-tree build steps may be outdated, so confirm them before you rely on a from-source build.",
+    setup: "Run the MCP server and pass S3 credentials and the RustFS endpoint to your client. Verify the current source build steps in the docs before compiling from source.",
     href: "https://docs.rustfs.com/en/developer/mcp",
   },
 ];
@@ -59,7 +59,7 @@ const protocolRows = [
 const sections: FeaturePageSection[] = [
   {
     title: "S3 API compatibility",
-    description: "The primary object-storage API. It covers common bucket, object, listing, multipart, and access-control workflows, and it is not identical to every AWS S3 API.",
+    description: "The primary object-storage API, covering common bucket, object, listing, multipart upload, and access-control workflows. It does not mirror every AWS S3 API edge case.",
     items: [
       {
         title: "Common S3 workflows",
@@ -87,7 +87,7 @@ const sections: FeaturePageSection[] = [
     description: "A built-in WebDAV gateway for file-oriented clients. The gateway is compiled into the standard binary and disabled until you enable it.",
     items: [
       {
-        title: "Client access after enablement",
+        title: "Client access once enabled",
         description: "Once enabled, WebDAV clients can list buckets and upload, download, rename, or delete objects. Directory listing uses PROPFIND. GET on a directory returns 405.",
         href: "https://docs.rustfs.com/en/administration/protocols/webdav",
       },
@@ -142,7 +142,7 @@ const sections: FeaturePageSection[] = [
       },
       {
         title: "S3 credential requirements",
-        description: "Pass S3 credentials and the RustFS endpoint to the assistant. The docs say the rustfs-mcp crate may no longer be on the current main branch, so confirm the build location before compiling from source.",
+        description: "Pass S3 credentials and the RustFS endpoint to your AI client. Check the docs to confirm the current rustfs-mcp repository path before compiling from source.",
       },
     ],
   },
@@ -179,7 +179,7 @@ function ProtocolSetupTable() {
         </tbody>
       </table>
       <p className="border-t border-border px-5 py-4 text-xs leading-6 text-muted-foreground">
-        Each cell follows the linked documentation. This is not a compatibility matrix, and an empty or uncertain behavior is left to the docs instead of marked as supported.
+        Each row reflects the linked documentation. This table is a setup summary rather than a full compatibility matrix—refer to each protocol guide for exact operation coverage.
       </p>
     </div>
   );
@@ -189,15 +189,15 @@ export default function MultipleProtocolAccessPage() {
   return (
     <FeaturePage
       demo={<Protocols />}
-      title="Multi-protocol access"
-      description="S3 is the primary object-storage API. WebDAV and FTP/FTPS are built-in gateways that stay disabled until you enable them. Swift requires an optional build. MCP is a separate server you point at the S3 endpoint. No separate third-party protocol gateway is required for the built-in WebDAV and FTP/FTPS gateways. Configure the endpoint, credentials, and protocol switch, then validate the operations your application uses."
+      title="Multi-Protocol Access"
+      description="S3 is the primary object-storage API. WebDAV and FTP/FTPS ship as built-in gateways—disabled by default—requiring no separate third-party proxy. Swift is an optional build feature, and MCP runs as a separate server pointing at the S3 endpoint. Configure your endpoint, credentials, and protocol settings, then validate the operations your application depends on."
       sections={sections}
       variant="protocol"
       highlightsTitle="S3 first"
       highlights={[
         {
           title: "Primary API",
-          description: "The S3 API is on the main listener. Other protocols need the enablement, build, or separate server documented for that protocol.",
+          description: "The S3 API runs on the main listener; additional protocols require explicit configuration, an optional feature build, or a separate server as documented.",
         },
         {
           title: "Built-in gateways",

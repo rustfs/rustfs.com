@@ -249,7 +249,7 @@ function FtpProtocolVisual() {
           <div className="border border-brand/60 bg-brand/5 p-5">
             <ServerCogIcon className="size-5 text-brand" />
             <p className="mt-5 text-xl font-semibold text-foreground">RustFS transfer endpoint</p>
-            <p className="mt-2 text-xs leading-5 text-muted-foreground">Encrypted file transfer into object storage</p>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">Encrypted file transfer to object storage</p>
           </div>
         </DataFlowPulse>
       </div>
@@ -277,7 +277,7 @@ function McpProtocolVisual() {
         </div>
         <DataFlowLine direction="vertical" className="mx-auto h-6" />
         <DataFlowPulse delay={0.7} accent>
-          <DiagramNode icon={WrenchIcon} label="Controlled MCP tools" accent />
+          <DiagramNode icon={WrenchIcon} label="Scoped MCP tools" accent />
         </DataFlowPulse>
         <DataFlowLine direction="vertical" className="mx-auto h-6" delay={0.45} />
         <DataFlowPulse delay={1.25} accent>

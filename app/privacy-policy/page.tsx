@@ -4,7 +4,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "privacy-policy/" },
   title: "Privacy Policy | RustFS",
   description:
-    "Learn how RustFS handles privacy for self-hosted software deployments and the RustFS official website.",
+    "Learn how RustFS handles privacy across self-hosted deployments and rustfs.com.",
 };
 
 const sectionClassName =
@@ -29,7 +29,7 @@ export default function PrivacyPolicyPage() {
               Privacy Policy
             </h1>
             <p className="mt-6 max-w-3xl text-base leading-8 text-muted-foreground">
-              How RustFS handles information across self-hosted software deployments and the official RustFS website.
+              How RustFS handles information across self-hosted deployments and rustfs.com.
             </p>
           </div>
           <p className="border border-border bg-card px-4 py-3 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
@@ -50,7 +50,7 @@ export default function PrivacyPolicyPage() {
                 <strong className="text-foreground">The RustFS Software</strong> (your deployed storage cluster or instances).
               </li>
               <li>
-                <strong className="text-foreground">The RustFS Official Website</strong> (rustfs.com and its subdomains).
+                <strong className="text-foreground">The RustFS Website</strong> (rustfs.com and its subdomains).
               </li>
             </ol>
           </div>
@@ -82,10 +82,10 @@ export default function PrivacyPolicyPage() {
 
             <div className="mt-8 space-y-4">
               <h3 className={subheadingClassName}>
-                B. Minimal Version Check for Telemetry &amp; Statistics
+                B. Minimal Version Check for Aggregate Statistics
               </h3>
               <p className={paragraphClassName}>
-                To help us understand active platform adoption and guide future release engineering, the RustFS software includes a minimal, automated version checking mechanism.
+                To help us understand active platform adoption and guide future release engineering, the RustFS software includes a minimal, automated version-check mechanism.
               </p>
               <ul className={listClassName}>
                 <li>
@@ -106,7 +106,7 @@ export default function PrivacyPolicyPage() {
 
           <section className={sectionClassName}>
             <h2 className={headingClassName}>
-              2. Information Collected via Our Official Website
+              2. Information Collected via Our Website
             </h2>
             <p className={`${paragraphClassName} mt-5`}>
               When you visit our website (rustfs.com), interact with our web services, or submit online forms, we collect limited personal data to provide user support and business communications.
@@ -238,7 +238,7 @@ export default function PrivacyPolicyPage() {
                 hello@rustfs.com
               </a>
               <br />
-              3550 Lenox Road, NE Atlanta, Georgia 30326
+              3550 Lenox Road NE, Atlanta, Georgia 30326
             </address>
           </section>
         </article>
