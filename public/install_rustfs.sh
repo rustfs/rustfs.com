@@ -758,9 +758,9 @@ lookup_expected_sha256() {
     local candidate_urls=(
         "${DEFAULT_GH_RELEASES_URL}/download/${RESOLVED_VERSION}/SHA256SUMS"
         "${DEFAULT_GH_RELEASES_URL}/download/v${RESOLVED_VERSION}/SHA256SUMS"
-        "${DEFAULT_DL_BASE_URL}/SHA256SUMS"
         "${DEFAULT_DL_BASE_URL}/${RESOLVED_VERSION}/SHA256SUMS"
         "${DEFAULT_DL_BASE_URL}/v${RESOLVED_VERSION}/SHA256SUMS"
+        "${DEFAULT_DL_BASE_URL}/SHA256SUMS"
         "${DEFAULT_DL_BASE_URL}/SHA256SUMS-v${RESOLVED_VERSION}"
     )
 
@@ -1002,7 +1002,7 @@ generate_random_token() {
     printf '%s' "$token"
 }
 
-is_forbidden_credential() {
+is_placeholder_or_default_credential() {
     local val="$1"
     local lower
     lower=$(to_lower_ascii "$val")
@@ -1011,23 +1011,51 @@ is_forbidden_credential() {
             return 0
             ;;
     esac
-    # Enforce printable ASCII without whitespace, angle brackets, quotes, or shell/systemd metacharacters.
-    if [[ ! "$val" =~ ^[A-Za-z0-9_./+=:@-]+$ ]]; then
+    return 1
+}
+
+has_placeholder_or_default_credentials() {
+    local ak="$1"
+    local sk="$2"
+    if is_placeholder_or_default_credential "$ak" || is_placeholder_or_default_credential "$sk"; then
         return 0
     fi
     return 1
 }
 
-is_invalid_credential_pair() {
-    local ak="$1"
-    local sk="$2"
-    if (( ${#ak} < 8 )) || (( ${#sk} < 16 )) || [[ "$ak" == "$sk" ]]; then
+is_forbidden_credential() {
+    local val="$1"
+    if is_placeholder_or_default_credential "$val"; then
         return 0
     fi
-    if is_forbidden_credential "$ak" || is_forbidden_credential "$sk"; then
+    # Reject control characters (newlines, tabs, NUL), pure whitespace, or non-ASCII bytes while
+    # allowing all printable ASCII S3 secret characters (!, #, %, $, *, (, ), quotes, etc.).
+    if [[ "$val" =~ [[:cntrl:]] ]] || [[ ! "$val" =~ [^[:space:]] ]] || [[ ! "$val" =~ ^[[:print:]]+$ ]]; then
         return 0
     fi
     return 1
+}
+
+escape_env_double_quoted() {
+    local val="$1" out="" i ch
+    local n="${#val}"
+    for (( i = 0; i < n; i++ )); do
+        ch="${val:i:1}"
+        case "$ch" in
+            \\|\"|\$|\`) out+="\\${ch}" ;;
+            *) out+="$ch" ;;
+        esac
+    done
+    printf '%s' "$out"
+}
+
+format_credentials_env_value() {
+    local val="$1"
+    if [[ "$val" =~ ^[A-Za-z0-9_./+=:@-]+$ ]]; then
+        printf '%s' "$val"
+    else
+        printf '"%s"' "$(escape_env_double_quoted "$val")"
+    fi
 }
 
 read_single_line_secret_file() {
@@ -1079,10 +1107,10 @@ resolve_and_validate_credentials() {
     (( ${#sk} >= 16 )) || err "Secret key must be at least 16 characters long." "$EXIT_INVALID_ARGS"
     [[ "$ak" != "$sk" ]] || err "Access key and secret key must not be identical." "$EXIT_INVALID_ARGS"
     if is_forbidden_credential "$ak"; then
-        err "Access key contains a forbidden default, placeholder, or unsafe character (allowed: A-Z a-z 0-9 _ . / + = : @ -)." "$EXIT_INVALID_ARGS"
+        err "Access key is a forbidden default/placeholder or contains control/non-ASCII characters." "$EXIT_INVALID_ARGS"
     fi
     if is_forbidden_credential "$sk"; then
-        err "Secret key contains a forbidden default, placeholder, or unsafe character (allowed: A-Z a-z 0-9 _ . / + = : @ -)." "$EXIT_INVALID_ARGS"
+        err "Secret key is a forbidden default/placeholder or contains control/non-ASCII characters." "$EXIT_INVALID_ARGS"
     fi
 
     FINAL_ACCESS_KEY="$ak"
@@ -1164,9 +1192,18 @@ run_as_rustfs_user() {
     if command -v runuser >/dev/null 2>&1; then
         runuser -u "$RUSTFS_USER" -- "$@"
     else
-        local cmd_str="exec" arg escaped
+        local cmd_str="exec" arg escaped i n ch
         for arg in "$@"; do
-            escaped="${arg//\'/\'\\\'\'}"
+            escaped=""
+            n="${#arg}"
+            for (( i = 0; i < n; i++ )); do
+                ch="${arg:i:1}"
+                if [[ "$ch" == "'" ]]; then
+                    escaped+="'\\''"
+                else
+                    escaped+="$ch"
+                fi
+            done
             cmd_str+=" '${escaped}'"
         done
         su -s /bin/sh -c "$cmd_str" "$RUSTFS_USER"
@@ -1250,7 +1287,7 @@ assert_not_protected_storage_path() {
     local check_path="$1"
     local label="$2"
     case "$check_path" in
-        /|/home|/opt|/srv|/var|/var/log|/var/lib|/mnt|/media)
+        /|/opt|/srv|/var|/var/log|/var/lib|/mnt|/media)
             err "$label '$check_path' points to a top-level OS directory; choose a dedicated subdirectory such as /data/rustfs0." "$EXIT_INVALID_ARGS"
             ;;
         /bin|/bin/*|/sbin|/sbin/*|/lib|/lib/*|/lib64|/lib64/*|/boot|/boot/*|/efi|/efi/*|/dev|/dev/*|/proc|/proc/*|/sys|/sys/*|/etc|/etc/*|/usr|/usr/*|/run|/run/*|/var/run|/var/run/*|/var/lock|/var/lock/*)
@@ -1259,8 +1296,8 @@ assert_not_protected_storage_path() {
         /tmp|/tmp/*|/var/tmp|/var/tmp/*)
             err "$label '$check_path' cannot reside under /tmp or /var/tmp because systemd PrivateTmp=true isolates those paths." "$EXIT_INVALID_ARGS"
             ;;
-        /root|/root/*)
-            err "$label '$check_path' cannot reside under /root because /root (mode 0700) is inaccessible to the unprivileged '$RUSTFS_USER' service user." "$EXIT_INVALID_ARGS"
+        /home|/home/*|/root|/root/*)
+            err "$label '$check_path' cannot reside under /home or /root because systemd ProtectHome=true isolates user home directories." "$EXIT_INVALID_ARGS"
             ;;
     esac
 }
@@ -1343,24 +1380,68 @@ resolve_backing_device_id() {
 
 expand_numeric_ellipsis_paths() {
     local expr="$1"
-    # Expand a single numeric {start...end} range (e.g. /data/vol{1...4} or /data{1...4}/rustfs).
-    if [[ "$expr" =~ ^([^{}]*)\{([0-9]+)\.\.\.([0-9]+)\}([^{}]*)$ ]]; then
-        local prefix="${BASH_REMATCH[1]}"
-        local start_s="${BASH_REMATCH[2]}"
-        local end_s="${BASH_REMATCH[3]}"
-        local suffix="${BASH_REMATCH[4]}"
-        local start_n=$((10#$start_s))
-        local end_n=$((10#$end_s))
-        if (( end_n < start_n || (end_n - start_n + 1) > 256 )); then
-            err "Ellipsis volume range '$expr' is invalid or exceeds 256 volumes." "$EXIT_INVALID_ARGS"
-        fi
-        local i
-        for (( i = start_n; i <= end_n; i++ )); do
-            printf '%s%d%s\n' "$prefix" "$i" "$suffix"
+    # Iteratively expand one or more numeric {start...end} ranges (preserving leading-zero padding
+    # such as {01...04} and multi-segment expressions such as /data/rustfs{1...2}/vol{1...2}).
+    # Fails closed with EXIT_INVALID_ARGS on malformed or non-numeric braces.
+    local queue=("$expr")
+    local next_queue=()
+    local item prefix start_s end_s suffix start_n end_n count pad_width i formatted
+    local has_braces=1
+
+    while (( has_braces == 1 )); do
+        has_braces=0
+        next_queue=()
+        for item in "${queue[@]}"; do
+            if [[ "$item" == *"{"* || "$item" == *"}"* ]]; then
+                has_braces=1
+                if [[ ! "$item" =~ ^([^{}]*)\{([0-9]+)\.\.\.([0-9]+)\}(.*)$ ]]; then
+                    err "Unsupported or malformed brace volume expression '$expr': expected numeric '{start...end}' range(s)." "$EXIT_INVALID_ARGS"
+                fi
+                prefix="${BASH_REMATCH[1]}"
+                start_s="${BASH_REMATCH[2]}"
+                end_s="${BASH_REMATCH[3]}"
+                suffix="${BASH_REMATCH[4]}"
+
+                pad_width=0
+                if [[ "$start_s" == 0* && "${#start_s}" -gt 1 ]]; then
+                    if (( ${#start_s} > ${#end_s} )); then
+                        err "Invalid zero-padded ellipsis range in '$expr': use matching width such as '{01...04}'." "$EXIT_INVALID_ARGS"
+                    fi
+                    pad_width="${#end_s}"
+                elif [[ "$end_s" == 0* && "${#end_s}" -gt 1 ]]; then
+                    err "Invalid zero-padded ellipsis range in '$expr': pad the start index as well (e.g. '{01...04}')." "$EXIT_INVALID_ARGS"
+                fi
+
+                start_n=$((10#$start_s))
+                end_n=$((10#$end_s))
+                if (( end_n < start_n )); then
+                    err "Ellipsis volume range in '$expr' has end ($end_n) < start ($start_n)." "$EXIT_INVALID_ARGS"
+                fi
+                count=$((end_n - start_n + 1))
+                if (( count > 256 || (${#next_queue[@]} + count) > 256 )); then
+                    err "Ellipsis volume range '$expr' exceeds the 256-volume limit." "$EXIT_INVALID_ARGS"
+                fi
+                for (( i = start_n; i <= end_n; i++ )); do
+                    if (( pad_width > 0 )); then
+                        printf -v formatted '%0*d' "$pad_width" "$i"
+                    else
+                        formatted="$i"
+                    fi
+                    next_queue+=("${prefix}${formatted}${suffix}")
+                done
+            else
+                if (( (${#next_queue[@]} + 1) > 256 )); then
+                    err "Ellipsis volume range '$expr' exceeds the 256-volume limit." "$EXIT_INVALID_ARGS"
+                fi
+                next_queue+=("$item")
+            fi
         done
-        return 0
-    fi
-    return 1
+        queue=("${next_queue[@]}")
+    done
+
+    for item in "${queue[@]}"; do
+        printf '%s\n' "$item"
+    done
 }
 
 extract_local_path_from_volume_url() {
@@ -1368,10 +1449,15 @@ extract_local_path_from_volume_url() {
     if [[ ! "$tok" =~ ^https?://[!-~]+$ ]] || [[ "$tok" =~ (^|/)\.\.(/|$) ]] || [[ "$tok" =~ [\?#] ]]; then
         err "Invalid distributed volume URL '$tok'." "$EXIT_INVALID_ARGS"
     fi
-    if [[ ! "$tok" =~ ^https?://[^/]+(/.+)$ ]]; then
+    if [[ ! "$tok" =~ ^https?://([^/]+)(/.+)$ ]]; then
         err "Distributed volume URL '$tok' must include an explicit local directory path (e.g. http://node1:9000/data/rustfs0)." "$EXIT_INVALID_ARGS"
     fi
-    printf '%s' "${BASH_REMATCH[1]}"
+    local authority="${BASH_REMATCH[1]}"
+    local url_path="${BASH_REMATCH[2]}"
+    if [[ "$authority" == *"{"* || "$authority" == *"}"* ]]; then
+        expand_numeric_ellipsis_paths "$authority" >/dev/null
+    fi
+    printf '%s' "$url_path"
 }
 
 prepare_and_validate_volumes() {
@@ -1393,41 +1479,27 @@ prepare_and_validate_volumes() {
     local rw_paths=()
     local direct_local_paths=()
     local all_prepare_paths=()
-    local tok url_local_expr clean_path expanded_list exp_p parent_path existing_p dup_found
+    local tok url_local_expr clean_path expanded_list exp_p existing_p dup_found
 
     for tok in "${tokens[@]}"; do
         if [[ "$tok" =~ ^https?:// ]]; then
             url_local_expr=$(extract_local_path_from_volume_url "$tok")
-            if [[ "$url_local_expr" == *"{"*"..."*"}"* ]]; then
-                if expanded_list=$(expand_numeric_ellipsis_paths "$url_local_expr"); then
-                    while IFS= read -r exp_p; do
-                        [[ -n "$exp_p" ]] || continue
-                        clean_path=$(validate_safe_storage_path "$exp_p" "Distributed volume local directory")
-                        dup_found=0
-                        if (( ${#all_prepare_paths[@]} > 0 )); then
-                            for existing_p in "${all_prepare_paths[@]}"; do
-                                [[ "$existing_p" == "$clean_path" ]] && { dup_found=1; break; }
-                            done
-                        fi
-                        if (( dup_found == 0 )); then
-                            all_prepare_paths+=("$clean_path")
-                            rw_paths+=("$clean_path")
-                        fi
-                    done <<<"$expanded_list"
-                else
-                    parent_path=$(dirname "${url_local_expr%%\{*}x")
-                    parent_path=$(validate_safe_storage_path "$parent_path" "Distributed volume parent directory")
+            if [[ "$url_local_expr" == *"{"* || "$url_local_expr" == *"}"* ]]; then
+                expanded_list=$(expand_numeric_ellipsis_paths "$url_local_expr")
+                while IFS= read -r exp_p; do
+                    [[ -n "$exp_p" ]] || continue
+                    clean_path=$(validate_safe_storage_path "$exp_p" "Distributed volume local directory")
                     dup_found=0
                     if (( ${#all_prepare_paths[@]} > 0 )); then
                         for existing_p in "${all_prepare_paths[@]}"; do
-                            [[ "$existing_p" == "$parent_path" ]] && { dup_found=1; break; }
+                            [[ "$existing_p" == "$clean_path" ]] && { dup_found=1; break; }
                         done
                     fi
                     if (( dup_found == 0 )); then
-                        all_prepare_paths+=("$parent_path")
-                        rw_paths+=("$parent_path")
+                        all_prepare_paths+=("$clean_path")
+                        rw_paths+=("$clean_path")
                     fi
-                fi
+                done <<<"$expanded_list"
             else
                 clean_path=$(validate_safe_storage_path "$url_local_expr" "Distributed volume local directory")
                 dup_found=0
@@ -1442,43 +1514,27 @@ prepare_and_validate_volumes() {
                 fi
             fi
             normalized_tokens+=("$tok")
-        elif [[ "$tok" == *"{"*"..."*"}"* ]]; then
+        elif [[ "$tok" == *"{"* || "$tok" == *"}"* ]]; then
             if [[ "$tok" != /* || "$tok" =~ (^|/)\.\.(/|$) ]]; then
                 err "Invalid local ellipsis volume specification '$tok'." "$EXIT_INVALID_ARGS"
             fi
-            if expanded_list=$(expand_numeric_ellipsis_paths "$tok"); then
-                while IFS= read -r exp_p; do
-                    [[ -n "$exp_p" ]] || continue
-                    clean_path=$(validate_safe_storage_path "$exp_p" "Data directory")
-                    direct_local_paths+=("$clean_path")
-                    dup_found=0
-                    if (( ${#all_prepare_paths[@]} > 0 )); then
-                        for existing_p in "${all_prepare_paths[@]}"; do
-                            [[ "$existing_p" == "$clean_path" ]] && { dup_found=1; break; }
-                        done
-                    fi
-                    if (( dup_found == 0 )); then
-                        all_prepare_paths+=("$clean_path")
-                        rw_paths+=("$clean_path")
-                    fi
-                done <<<"$expanded_list"
-                normalized_tokens+=("$tok")
-            else
-                parent_path=$(dirname "${tok%%\{*}x")
-                parent_path=$(validate_safe_storage_path "$parent_path" "Data volume parent directory")
-                direct_local_paths+=("$parent_path")
-                normalized_tokens+=("$tok")
+            expanded_list=$(expand_numeric_ellipsis_paths "$tok")
+            while IFS= read -r exp_p; do
+                [[ -n "$exp_p" ]] || continue
+                clean_path=$(validate_safe_storage_path "$exp_p" "Data directory")
+                direct_local_paths+=("$clean_path")
                 dup_found=0
                 if (( ${#all_prepare_paths[@]} > 0 )); then
                     for existing_p in "${all_prepare_paths[@]}"; do
-                        [[ "$existing_p" == "$parent_path" ]] && { dup_found=1; break; }
+                        [[ "$existing_p" == "$clean_path" ]] && { dup_found=1; break; }
                     done
                 fi
                 if (( dup_found == 0 )); then
-                    all_prepare_paths+=("$parent_path")
-                    rw_paths+=("$parent_path")
+                    all_prepare_paths+=("$clean_path")
+                    rw_paths+=("$clean_path")
                 fi
-            fi
+            done <<<"$expanded_list"
+            normalized_tokens+=("$tok")
         else
             clean_path=$(validate_safe_storage_path "$tok" "Data directory")
             direct_local_paths+=("$clean_path")
@@ -1552,18 +1608,22 @@ write_config_file_atomic() {
     chown "root:${RUSTFS_GROUP}" "$staged_cfg" || { rm -f "$staged_cfg"; err "Failed to set config file group."; }
     chmod 0640 "$staged_cfg" || { rm -f "$staged_cfg"; err "Failed to set config file mode."; }
 
-    cat <<EOF >"$staged_cfg" || { rm -f "$staged_cfg"; err "Failed to write config content."; }
-# RustFS Environment Configuration (managed by install_rustfs.sh)
-# Permissions: 0640 root:${RUSTFS_GROUP}
-RUSTFS_ACCESS_KEY="${access_key}"
-RUSTFS_SECRET_KEY="${secret_key}"
-RUSTFS_VOLUMES="${volume_path}"
-RUSTFS_ADDRESS="${s3_addr}"
-RUSTFS_CONSOLE_ADDRESS="${console_addr}"
-RUSTFS_CONSOLE_ENABLE=${console_enabled}
-RUSTFS_OBS_LOGGER_LEVEL=${OBS_LOG_LEVEL}
-RUSTFS_OBS_LOG_DIRECTORY="${log_dir}/"
-EOF
+    local esc_ak esc_sk
+    esc_ak=$(escape_env_double_quoted "$access_key")
+    esc_sk=$(escape_env_double_quoted "$secret_key")
+
+    {
+        printf '%s\n' "# RustFS Environment Configuration (managed by install_rustfs.sh)"
+        printf '%s\n' "# Permissions: 0640 root:${RUSTFS_GROUP}"
+        printf 'RUSTFS_ACCESS_KEY="%s"\n' "$esc_ak"
+        printf 'RUSTFS_SECRET_KEY="%s"\n' "$esc_sk"
+        printf 'RUSTFS_VOLUMES="%s"\n' "$volume_path"
+        printf 'RUSTFS_ADDRESS="%s"\n' "$s3_addr"
+        printf 'RUSTFS_CONSOLE_ADDRESS="%s"\n' "$console_addr"
+        printf 'RUSTFS_CONSOLE_ENABLE=%s\n' "$console_enabled"
+        printf 'RUSTFS_OBS_LOGGER_LEVEL=%s\n' "$OBS_LOG_LEVEL"
+        printf 'RUSTFS_OBS_LOG_DIRECTORY="%s/"\n' "$log_dir"
+    } >"$staged_cfg" || { rm -f "$staged_cfg"; err "Failed to write config content."; }
 
     atomic_replace_file "$staged_cfg" "$RUSTFS_CONFIG_FILE"
     restore_selinux_context "$RUSTFS_CONFIG_FILE"
@@ -1571,8 +1631,9 @@ EOF
 }
 
 rotate_credentials_in_existing_config_atomic() {
-    local new_ak="$1"
-    local new_sk="$2"
+    local new_ak new_sk
+    new_ak=$(escape_env_double_quoted "$1")
+    new_sk=$(escape_env_double_quoted "$2")
     local cfg_dir staged_cfg
     cfg_dir=$(dirname "$RUSTFS_CONFIG_FILE")
     (umask 022 && mkdir -p "$cfg_dir") || err "Failed to create configuration directory '$cfg_dir'."
@@ -1672,12 +1733,15 @@ write_credentials_output_file() {
 
     s3_ep=$(format_connectable_endpoint_addr "$s3_host" "$RUSTFS_PORT")
     console_ep=$(format_connectable_endpoint_addr "$console_host" "$CONSOLE_PORT")
-    cat <<EOF >"$staged" || { rm -f "$staged"; err "Failed to write credentials output file."; }
-RUSTFS_ACCESS_KEY=${FINAL_ACCESS_KEY}
-RUSTFS_SECRET_KEY=${FINAL_SECRET_KEY}
-RUSTFS_ENDPOINT=http://${s3_ep}
-RUSTFS_CONSOLE_URL=http://${console_ep}
-EOF
+    local fmt_ak fmt_sk
+    fmt_ak=$(format_credentials_env_value "$FINAL_ACCESS_KEY")
+    fmt_sk=$(format_credentials_env_value "$FINAL_SECRET_KEY")
+    {
+        printf 'RUSTFS_ACCESS_KEY=%s\n' "$fmt_ak"
+        printf 'RUSTFS_SECRET_KEY=%s\n' "$fmt_sk"
+        printf 'RUSTFS_ENDPOINT=http://%s\n' "$s3_ep"
+        printf 'RUSTFS_CONSOLE_URL=http://%s\n' "$console_ep"
+    } >"$staged" || { rm -f "$staged"; err "Failed to write credentials output file."; }
     atomic_replace_file "$staged" "$CREDENTIALS_OUT_FILE"
     info "Saved credentials to $CREDENTIALS_OUT_FILE (mode 0600)."
 }
@@ -2026,13 +2090,28 @@ read_existing_env_var() {
             if (line ~ "^[ \t]*(export[ \t]+)?" k "[ \t]*=") {
                 sub("^[ \t]*(export[ \t]+)?" k "[ \t]*=[ \t]*", "", line)
                 if (substr(line, 1, 1) == "\"") {
-                    # Extract double-quoted value, ignoring trailing comments/spaces.
-                    endq = index(substr(line, 2), "\"")
-                    if (endq > 0) {
-                        found = substr(line, 2, endq - 1)
-                    } else {
-                        found = substr(line, 2)
+                    # Extract double-quoted value with backslash unescaping, ignoring trailing comments/spaces.
+                    val = ""
+                    i = 2
+                    n = length(line)
+                    while (i <= n) {
+                        ch = substr(line, i, 1)
+                        if (ch == "\"") {
+                            break
+                        } else if (ch == "\\" && i < n) {
+                            nxt = substr(line, i + 1, 1)
+                            if (nxt == "\"" || nxt == "\\" || nxt == "$" || nxt == "`") {
+                                val = val nxt
+                            } else {
+                                val = val "\\" nxt
+                            }
+                            i += 2
+                        } else {
+                            val = val ch
+                            i += 1
+                        }
                     }
+                    found = val
                 } else if (substr(line, 1, 1) == "\047") {
                     endq = index(substr(line, 2), "\047")
                     if (endq > 0) {
@@ -2116,7 +2195,7 @@ upgrade_rustfs() {
         local existing_ak_chk existing_sk_chk
         existing_ak_chk=$(read_existing_env_with_fallbacks "$RUSTFS_CONFIG_FILE" "RUSTFS_ACCESS_KEY" "RUSTFS_ROOT_USER" "MINIO_ROOT_USER")
         existing_sk_chk=$(read_existing_env_with_fallbacks "$RUSTFS_CONFIG_FILE" "RUSTFS_SECRET_KEY" "RUSTFS_ROOT_PASSWORD" "MINIO_ROOT_PASSWORD")
-        if ! is_invalid_credential_pair "$existing_ak_chk" "$existing_sk_chk"; then
+        if ! has_placeholder_or_default_credentials "$existing_ak_chk" "$existing_sk_chk"; then
             info "RustFS is already at v${RESOLVED_VERSION} with hardened systemd unit; skipping restart (use --force to reinstall)."
             return 0
         fi
@@ -2167,16 +2246,15 @@ upgrade_rustfs() {
     fi
 
     local rotated_creds=0
-    if [[ "$existing_ak" == "<your access key>" || "$existing_sk" == "<your secret key>" ]] ||
-       is_invalid_credential_pair "$existing_ak" "$existing_sk"; then
-        log_error "[SECURITY ALERT] Insecure, placeholder, or weak credentials detected in $RUSTFS_CONFIG_FILE."
+    if has_placeholder_or_default_credentials "$existing_ak" "$existing_sk"; then
+        log_error "[SECURITY ALERT] Empty, placeholder, or default credentials detected in $RUSTFS_CONFIG_FILE."
         if [[ "$ROTATE_PLACEHOLDER_CREDS" == "1" ]]; then
             FINAL_ACCESS_KEY=$(generate_random_token 'A-Z0-9' 20)
             FINAL_SECRET_KEY=$(generate_random_token 'A-Za-z0-9_-' 40)
             rotated_creds=1
-            info "Automatically rotating insecure credentials to strong random keys."
+            info "Automatically rotating default/placeholder credentials to strong random keys."
         else
-            err "Refusing to complete upgrade while insecure credentials remain in $RUSTFS_CONFIG_FILE." "$EXIT_GENERAL_ERR"
+            err "Refusing to complete upgrade while default/placeholder credentials remain in $RUSTFS_CONFIG_FILE." "$EXIT_GENERAL_ERR"
         fi
     else
         FINAL_ACCESS_KEY="$existing_ak"
@@ -2361,22 +2439,19 @@ uninstall_rustfs() {
                         url_local=$(extract_local_path_from_volume_url "$ptok")
                         ptok="$url_local"
                     fi
-                    if [[ "$ptok" == *"{"*"..."*"}"* ]]; then
-                        if exp_list=$(expand_numeric_ellipsis_paths "$ptok"); then
-                            while IFS= read -r exp_item; do
-                                [[ -n "$exp_item" ]] || continue
-                                safe_p=$(validate_safe_storage_path "$exp_item" "Purge data directory")
-                                dup_d=0
-                                if (( ${#validated_purge_dirs[@]} > 0 )); then
-                                    for existing_d in "${validated_purge_dirs[@]}"; do
-                                        [[ "$existing_d" == "$safe_p" ]] && { dup_d=1; break; }
-                                    done
-                                fi
-                                (( dup_d == 0 )) && validated_purge_dirs+=("$safe_p")
-                            done <<<"$exp_list"
-                        else
-                            info "Skipping automatic purge for non-numeric volume expression: $ptok"
-                        fi
+                    if [[ "$ptok" == *"{"* || "$ptok" == *"}"* ]]; then
+                        exp_list=$(expand_numeric_ellipsis_paths "$ptok")
+                        while IFS= read -r exp_item; do
+                            [[ -n "$exp_item" ]] || continue
+                            safe_p=$(validate_safe_storage_path "$exp_item" "Purge data directory")
+                            dup_d=0
+                            if (( ${#validated_purge_dirs[@]} > 0 )); then
+                                for existing_d in "${validated_purge_dirs[@]}"; do
+                                    [[ "$existing_d" == "$safe_p" ]] && { dup_d=1; break; }
+                                done
+                            fi
+                            (( dup_d == 0 )) && validated_purge_dirs+=("$safe_p")
+                        done <<<"$exp_list"
                     else
                         safe_p=$(validate_safe_storage_path "$ptok" "Purge data directory")
                         dup_d=0
