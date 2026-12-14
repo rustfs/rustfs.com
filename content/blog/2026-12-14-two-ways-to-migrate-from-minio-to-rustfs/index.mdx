@@ -1,0 +1,177 @@
+---
+title: "Step-by-Step: 2 Ways to Migrate from MinIO to RustFS"
+slug: two-ways-to-migrate-from-minio-to-rustfs
+description: "Learn two fast ways to migrate from MinIO to RustFS—an Apache 2.0-licensed, Rust-based S3-compatible object storage alternative—using in-place binary replacement or on-demand bucket migration."
+date: '2026-12-14T00:00:00.000Z'
+tags:
+  - RustFS
+  - Object Storage
+  - Best Practices
+  - Tutorial
+  - S3
+image: /images/blog/two-ways-to-migrate-from-minio-to-rustfs/cover.png
+---
+
+Following the archival of [MinIO's open-source repository](https://github.com/minio/minio), tens of millions of open-source users are looking for a reliable MinIO alternative. **[RustFS](https://github.com/rustfs/rustfs)** is a distributed, S3-compatible [object storage](/knowledge-center/what-is-object-storage/) system written in Rust and released under the permissive [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), with over 37k stars on GitHub.
+
+To make switching as smooth as possible, RustFS officially supports two ways to migrate your data from MinIO: **binary replacement (in-place migration)** and **[on-demand bucket migration](/blog/on-demand-migration-from-external-object-storage/)**. Below is a step-by-step walkthrough of both approaches.
+
+## Method 1: Binary Replacement (In-Place Migration)
+
+Because RustFS is compatible with MinIO's on-disk data format, you can replace the MinIO binary with the [RustFS binary](/download/server/) and update the data directory permissions. This converts your existing MinIO data into RustFS data in place—no data copying required.
+
+### Environment Setup
+
+First, set up a 4x4 MinIO cluster (4 nodes × 4 drives, 16 drives total with `EC:4`—see [Erasure Coding, Explained](/knowledge-center/erasure-coding-explained/) or use the [Erasure Code Calculator](/erasure-code-calculator/) to plan parity layouts). Here is the version information used in this walkthrough:
+
+```text
+root@rustfs000000:~# minio --version
+minio version RELEASE.2025-09-07T16-13-09Z (commit-id=07c3a429bfed433e49018cb0f78a52145d4bedeb)
+Runtime: go1.24.6 linux/amd64
+License: GNU AGPLv3 - https://www.gnu.org/licenses/agpl-3.0.html
+Copyright: 2015-2025 MinIO, Inc.
+```
+
+Cluster configuration:
+
+```env
+MINIO_ROOT_USER=xxx
+MINIO_ROOT_PASSWORD=xxxx
+MINIO_VOLUMES="http://rustfs-node{1...4}:9000/data/rustfs{1...4}"
+MINIO_OPTS="--address 10.0.0.7:9000 --console-address 10.0.0.7:9001"
+```
+
+Verify the MinIO cluster status:
+
+```bash
+# Set alias
+mc alias set minio http://node-ip:9000 MINIO_ROOT_USER MINIO_ROOT_PASSWORD
+
+# Check cluster status
+mc admin info minio
+```
+
+```text
+●  rustfs-node1:9000
+   Uptime: 13 minutes 
+   Version: 2025-09-07T16:13:09Z
+   Network: 4/4 OK 
+   Drives: 4/4 OK 
+   Pool: 1
+
+●  rustfs-node2:9000
+   Uptime: 13 minutes 
+   Version: 2025-09-07T16:13:09Z
+   Network: 4/4 OK 
+   Drives: 4/4 OK 
+   Pool: 1
+
+●  rustfs-node3:9000
+   Uptime: 13 minutes 
+   Version: 2025-09-07T16:13:09Z
+   Network: 4/4 OK 
+   Drives: 4/4 OK 
+   Pool: 1
+
+●  rustfs-node4:9000
+   Uptime: 13 minutes 
+   Version: 2025-09-07T16:13:09Z
+   Network: 4/4 OK 
+   Drives: 4/4 OK 
+   Pool: 1
+
+┌──────┬───────────────────────┬─────────────────────┬──────────────┐
+│ Pool │ Drives Usage          │ Erasure stripe size │ Erasure sets │
+│ 1st  │ 2.0% (total: 599 GiB) │ 16                  │ 1            │
+└──────┴───────────────────────┴─────────────────────┴──────────────┘
+
+16 drives online, 0 drives offline, EC:4
+```
+
+### Writing Test Data
+
+Create three buckets and populate them with 10,000 objects of 4 KiB, 5,000 objects of 1 MiB, and 2,500 objects of 4 MiB. Verify that all objects were written successfully:
+
+```text
+mc ls minio
+[2026-12-10 01:29:53 UTC]     0B rustfs-load-1mib-20261210-012401/
+[2026-12-10 01:28:26 UTC]     0B rustfs-load-4kib-20261210-012401/
+[2026-12-10 01:30:48 UTC]     0B rustfs-load-4mib-20261210-012401/
+
+mc stat minio/rustfs-load-1mib-20261210-012401
+Usage:
+      Total size: 4.9 GiB
+   Objects count: 5,000
+  Versions count: 0
+
+mc stat minio/rustfs-load-4kib-20261210-012401
+Usage:
+      Total size: 39 MiB
+   Objects count: 10,000
+  Versions count: 0
+
+mc stat minio/rustfs-load-4mib-20261210-012401
+Usage:
+      Total size: 9.8 GiB
+   Objects count: 2,500
+  Versions count: 0
+```
+
+This gives a total of 17,500 objects, which you can also inspect directly in the MinIO Web Console:
+
+![MinIO Object Browser showing the three test buckets and 5,000 1 MiB objects](/images/blog/two-ways-to-migrate-from-minio-to-rustfs/01-minio-console-buckets.webp)
+
+### Replacing the MinIO Binary
+
+Install a 4x4 RustFS cluster on the same hosts—for example, using the official [RPM or DEB packages](/blog/install-rustfs-with-rpm-and-deb-packages/), the [Linux quick start guide](https://docs.rustfs.com/en/installation/linux/quick-start), or the [RustFS Config Generator](/rustfs-config-generator/)—keeping two key requirements in mind:
+
+* **Stop MinIO first** if you want RustFS to bind to the same `9000/9001` ports.
+* **Update directory ownership** on the MinIO data drives from `minio` to `rustfs`.
+
+Once everything is ready, start the RustFS service. After confirming that the cluster is healthy (you can also inspect it with the [RustFS CLI `rc`](/download/cli/)), open the RustFS Web Console:
+
+![RustFS Web Console displaying all three migrated buckets and 17,500 objects (14.7 GiB) after in-place binary replacement](/images/blog/two-ways-to-migrate-from-minio-to-rustfs/02-rustfs-console-in-place-buckets.webp)
+
+As shown above, RustFS immediately recognizes all three bucket names and all 17,500 objects.
+
+## Method 2: On-Demand Bucket Migration
+
+[On-demand migration](https://docs.rustfs.com/en/administration/data/bucket/on-demand-migration) lets you pull data directly into RustFS from other S3-compatible object storage systems, including [Amazon S3](https://aws.amazon.com/s3/), MinIO, and [Azure Blob Storage](https://azure.microsoft.com/en-us/products/storage/blobs). For a deeper look at GET-miss behavior, dry runs, and prefix filtering, see [On-demand Migration: Pull Objects into RustFS](/blog/on-demand-migration-from-external-object-storage/). Here is how to configure it:
+
+* Create the target bucket in RustFS.
+* Open the bucket settings and enable on-demand migration (**Bucket** → **Settings** → **Automation** → **On-Demand Migration** → **Open Migration Settings** → **Enable on-demand migration**).
+
+![RustFS Console bucket settings showing the Enable on-demand migration action](/images/blog/two-ways-to-migrate-from-minio-to-rustfs/03-on-demand-migration-enable.webp)
+
+* Enter the remote S3 source details, including the **Endpoint**, **Access Key**, **Secret Key**, and **Bucket Name**.
+
+![Enable on-demand migration modal with MinIO source bucket, addressing style, and read-only credentials](/images/blog/two-ways-to-migrate-from-minio-to-rustfs/04-on-demand-migration-source-form.webp)
+
+* Start the migration (**Enable migration** → **Start backfill**).
+
+![On-demand migration runtime status and completed background backfill showing 2,500 objects and 9.8 GiB migrated](/images/blog/two-ways-to-migrate-from-minio-to-rustfs/05-on-demand-migration-backfill-status.webp)
+
+You can monitor migration progress in real time from this page.
+
+Repeat the same process for all three MinIO buckets. Once the migration completes, the migrated buckets appear in the RustFS Web Console:
+
+![RustFS Web Console listing the three buckets migrated via on-demand migration totaling 17,500 objects and 14.7 GiB](/images/blog/two-ways-to-migrate-from-minio-to-rustfs/06-rustfs-console-migrated-buckets.webp)
+
+**Note:** For large datasets, object scanning takes some time, so object metrics may not appear immediately in the Web Console.
+
+## Conclusion
+
+With native compatibility for MinIO's data format and built-in migration tooling, RustFS makes moving off MinIO fast and straightforward. Backed by an [Apache 2.0 license](https://www.apache.org/licenses/LICENSE-2.0), commercial-friendly design, and active ongoing development on [GitHub](https://github.com/rustfs/rustfs), RustFS is a strong, production-ready alternative to MinIO.
+
+If you run into any issues during migration, open an issue on [GitHub Issues](https://github.com/rustfs/rustfs/issues) so the engineering team can help.
+
+## Further Reading
+
+* [On-demand Migration: Pull Objects into RustFS](/blog/on-demand-migration-from-external-object-storage/) — detailed walkthrough of GET-miss pulls, dry runs, and background backfills.
+* [Migrating from MinIO to RustFS: A Technical Guide](/blog/migrating-from-minio-to-rustfs-a-technical-guide/) — client-side mirroring and cutover checklist.
+* [Cut Over Object Storage Reads with Feature Flags](/blog/cut-over-object-storage-reads-with-feature-flags/) — gradual read cutover patterns for production migrations.
+* [Install RustFS with RPM and DEB Packages](/blog/install-rustfs-with-rpm-and-deb-packages/) — Linux package installation walkthrough.
+* [High Availability and Scale](/product/high-availability-scale/) and [Bucket & Site Replication](/product/replication/) — how RustFS scales and replicates data after migration.
+* [On-demand Migration Documentation](https://docs.rustfs.com/en/administration/data/bucket/on-demand-migration) and [RustFS CLI (`rc`) Reference](https://docs.rustfs.com/en/operations/rc).
+
+> MinIO is a registered trademark of MinIO, Inc. Amazon S3 is a trademark of Amazon.com, Inc. or its affiliates. Azure is a trademark of Microsoft Corporation. RustFS is an independent open-source project and is not affiliated with, endorsed by, or sponsored by those companies.
