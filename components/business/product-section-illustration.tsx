@@ -23,6 +23,7 @@ import {
   FingerprintIcon,
   FolderKeyIcon,
   GitBranchIcon,
+  HardDriveIcon,
   KeyRoundIcon,
   Link2Icon,
   LockKeyholeIcon,
@@ -41,7 +42,7 @@ import { MotionConfig, motion } from "motion/react";
 import Image from "next/image";
 import type { ReactNode } from "react";
 
-type ProductIllustrationVariant = "data" | "scale" | "ops" | "security" | "replication";
+type ProductIllustrationVariant = "data" | "scale" | "ops" | "security" | "replication" | "expansion";
 
 interface ProductSectionIllustrationProps {
   variant: ProductIllustrationVariant;
@@ -921,7 +922,94 @@ function FourSiteMeshVisual() {
   );
 }
 
+function HotExpansionVisual() {
+  return (
+    <IllustrationFrame label="Pool management / Expansion">
+      <div className="w-full min-w-0 max-w-lg border border-border bg-background text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3">
+          <span className="flex items-center gap-2 font-semibold">
+            <DatabaseIcon className="size-4 text-brand" aria-hidden="true" /> Target configuration
+          </span>
+          <span className="type-label-sm text-(--link)">Maintenance mode</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 p-3">
+          <div className="border border-border bg-muted p-3">
+            <span className="type-label-sm text-muted-foreground">Existing</span>
+            <p className="mt-2 font-semibold">Pool 0</p>
+          </div>
+          <div className="border border-brand p-3 text-(--link)">
+            <span className="type-label-sm">New</span>
+            <p className="mt-2 flex items-center gap-1 font-semibold">
+              <PlusIcon aria-hidden="true" className="size-3" /> Pool 1
+            </p>
+          </div>
+        </div>
+        <div className="type-label-sm bg-muted px-3 py-2 text-muted-foreground">Preflight checks</div>
+        {["Unique endpoints", "Erasure layout and parity", "All new drives online"].map(check => (
+          <div key={check} className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+            {check}
+            <span className="type-label-sm flex items-center gap-1 text-(--link)">
+              <CheckIcon className="size-3.5" aria-hidden="true" /> Pass
+            </span>
+          </div>
+        ))}
+        <div className="flex flex-wrap items-center gap-3 p-3 font-medium">
+          <span className="flex items-center gap-2">
+            <span className="size-2.5 bg-[#02A855]" /> S3 online
+          </span>
+          <DataFlowLine direction="horizontal" className="flex-1" />
+          <span className="text-(--link)">Ready for hot reload</span>
+        </div>
+      </div>
+    </IllustrationFrame>
+  );
+}
+
+function ColdExpansionVisual() {
+  return (
+    <IllustrationFrame label="Server configuration / Cold expansion">
+      <div className="flex w-full min-w-0 max-w-lg flex-col items-center text-xs">
+        <div className="w-full border border-border bg-background">
+          <div className="flex items-center gap-2 border-b border-border p-3 font-mono">
+            <FileTextIcon aria-hidden="true" className="size-4 text-brand" /> /etc/default/rustfs
+          </div>
+          <div className="bg-[#0B0E14] p-3 font-mono leading-5 text-[#F4F6F9] [overflow-wrap:anywhere]">
+            <span className="text-[#C3DBFE]">RUSTFS_VOLUMES=</span>&quot;<wbr />
+            <span>http://node01:9000/data{"{1...4}"}</span>{" "}
+            <span className="text-[#5C99FF]">http://node02:9000/data{"{1...4}"}&quot;</span>
+          </div>
+        </div>
+        <DataFlowLine direction="vertical" className="h-5" />
+        <div className="flex items-center gap-2 border border-border bg-background px-3 py-2 font-medium">
+          <RefreshCwIcon className="size-4 text-brand" aria-hidden="true" /> Restart all servers together
+        </div>
+        <DataFlowLine direction="vertical" className="h-5" />
+        <div className="grid w-full grid-cols-2 gap-2">
+          {["Pool 0", "Pool 1"].map(pool => (
+            <div key={pool} className="border border-border bg-background p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold">{pool}</span>
+                <span className="type-label-sm flex items-center gap-2 text-muted-foreground">
+                  <span className="size-2.5 bg-[#02A855]" /> Online
+                </span>
+              </div>
+              <div className="mt-3 grid grid-cols-4 gap-1">
+                {[0, 1, 2, 3].map(drive => (
+                  <div key={drive} className="flex justify-center bg-muted py-2 text-(--link)">
+                    <HardDriveIcon aria-hidden="true" className="size-4" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </IllustrationFrame>
+  );
+}
+
 const illustrations: Record<ProductIllustrationVariant, ((props: { sectionIndex: number }) => ReactNode)> = {
+  expansion: ({ sectionIndex }) => sectionIndex === 0 ? <HotExpansionVisual /> : <ColdExpansionVisual />,
   data: ({ sectionIndex }) =>
     sectionIndex === 0 ? (
       <OnDemandMigrationVisual />

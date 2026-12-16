@@ -165,7 +165,12 @@
   justify-content: space-between;
   padding-bottom: 1.4rem;
 }
-.guideHead h2 {
+.page[data-kind="expansion"] .guide {
+  border-top: 0;
+  padding-top: 0;
+}
+.guideHead h2,
+.chapter > header h2 {
   font-size: clamp(var(--text-headline-sm), 2.2vw, var(--text-headline-md));
 }
 .sectionIndex {
@@ -196,7 +201,7 @@
   border-top: 1px solid var(--border);
   padding-top: 1.6rem;
 }
-.chapter h3 {
+.chapter > header :is(h2, h3) {
   text-wrap: balance;
 }
 .chapter header p,
@@ -227,7 +232,7 @@
   padding-block: 0.85rem;
   border-top: 1px solid var(--border);
 }
-.facts h4 {
+.facts :is(h3, h4) {
   font-size: 1rem;
   font-weight: 620;
 }
@@ -244,7 +249,7 @@
 }
 .page[data-kind="data"] .chapter:first-child .chapterBody,
 .page[data-kind="ops"] .chapter:last-child .chapterBody,
-.page[data-kind="replication"] .chapterBody {
+.page:is([data-kind="replication"], [data-kind="expansion"]) .chapterBody {
   grid-template-columns: 1fr 1fr;
   align-items: center;
   gap: clamp(1rem, 4vw, 4rem);
@@ -252,10 +257,10 @@
 .page[data-kind="ops"] .chapter:last-child {
   grid-column: 1/-1;
 }
-.page[data-kind="replication"] .chapters {
+.page:is([data-kind="replication"], [data-kind="expansion"]) .chapters {
   grid-template-columns: minmax(0, 1fr);
 }
-.page[data-kind="replication"] .chapter:nth-child(even) .art {
+.page:is([data-kind="replication"], [data-kind="expansion"]) .chapter:nth-child(even) .art {
   order: 2;
 }
 .page:is([data-kind="protocol"], [data-kind="security"]) .guide {
@@ -1264,10 +1269,10 @@
   .page[data-kind="scale"] .chapter,
   .page[data-kind="data"] .chapter:first-child .chapterBody,
   .page[data-kind="ops"] .chapter:last-child .chapterBody,
-  .page[data-kind="replication"] .chapterBody {
+  .page:is([data-kind="replication"], [data-kind="expansion"]) .chapterBody {
     grid-template-columns: minmax(0, 1fr);
   }
-  .page[data-kind="replication"] .chapter:nth-child(even) .art {
+  .page:is([data-kind="replication"], [data-kind="expansion"]) .chapter:nth-child(even) .art {
     order: 0;
   }
   .page[data-kind="scale"] .chapter {

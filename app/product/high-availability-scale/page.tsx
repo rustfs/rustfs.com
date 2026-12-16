@@ -79,8 +79,8 @@ const sections: FeaturePageSection[] = [
       {
         title: "Pool expansion",
         description:
-          "Add capacity as a new storage pool while keeping existing pools intact, then restart and verify. Existing objects remain in place until rebalanced; expansion is not zero-downtime, and availability during restarts depends on maintaining quorum.",
-        href: "https://docs.rustfs.com/en/operations/cluster-lifecycle",
+          "Add storage pools online with hot expansion (Beta) or restart during a maintenance window with cold expansion. Existing objects stay in place until rebalanced.",
+        href: "/product/pool-expansion/",
       },
     ],
   },

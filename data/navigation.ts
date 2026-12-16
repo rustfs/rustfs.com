@@ -1,3 +1,8 @@
+import {
+  Activity, Cable, Database, DatabaseZap, Layers, Network, ShieldCheck, Waypoints,
+  type LucideIcon,
+} from "lucide-react";
+
 export interface NavigationFeature {
   title: string;
   href: string;
@@ -10,6 +15,8 @@ export interface NavigationFeature {
 export interface NavigationItem {
   title: string;
   href: string;
+  icon?: LucideIcon;
+  productShortcut?: boolean;
   description?: string;
   features?: NavigationFeature[];
 }
@@ -17,6 +24,7 @@ export interface NavigationItem {
 export const productNavigation: NavigationItem[] = [
   {
     title: "Replication",
+    icon: Waypoints,
     href: "/product/replication/",
     features: [
       { title: "Bucket Replication", href: "/product/replication/#bucket-replication" },
@@ -24,7 +32,17 @@ export const productNavigation: NavigationItem[] = [
     ],
   },
   {
+    title: "Pool Expansion",
+    icon: Layers,
+    href: "/product/pool-expansion/",
+    features: [
+      { title: "Hot Expansion (Beta)", href: "/product/pool-expansion/#hot-expansion" },
+      { title: "Cold Expansion", href: "/product/pool-expansion/#cold-expansion" },
+    ],
+  },
+  {
     title: "Multi-Protocol Access",
+    icon: Cable,
     href: "/product/multiple-protocol-access/",
     features: [
       { title: "S3 API compatibility", href: "/product/multiple-protocol-access/#s3-api-compatibility" },
@@ -36,6 +54,7 @@ export const productNavigation: NavigationItem[] = [
   },
   {
     title: "S3 Over RDMA",
+    icon: DatabaseZap,
     href: "/product/rdma/",
     features: [
       { title: "S3 HTTPS and RDMA", href: "/product/rdma/#s3-over-rdma" },
@@ -46,6 +65,7 @@ export const productNavigation: NavigationItem[] = [
   },
   {
     title: "Data Management",
+    icon: Database,
     href: "/product/data-management/",
     features: [
       { title: "On-demand migration", href: "/product/data-management/#on-demand-migration" },
@@ -55,6 +75,7 @@ export const productNavigation: NavigationItem[] = [
   },
   {
     title: "High Availability & Scale",
+    icon: Network,
     href: "/product/high-availability-scale/",
     features: [
       { title: "Distributed deployment", href: "/product/high-availability-scale/#distributed-deployment" },
@@ -65,6 +86,7 @@ export const productNavigation: NavigationItem[] = [
   },
   {
     title: "Security & Compliance",
+    icon: ShieldCheck,
     href: "/product/security-compliance/",
     features: [
       { title: "Identity and access management", href: "/product/security-compliance/#identity-and-access-management" },
@@ -76,6 +98,7 @@ export const productNavigation: NavigationItem[] = [
   },
   {
     title: "Operations & Observability",
+    icon: Activity,
     href: "/product/operational-observability/",
     features: [
       { title: "Multi-tenant management", href: "/product/operational-observability/#multi-tenant-management" },
@@ -90,11 +113,13 @@ export const productNavigation: NavigationItem[] = [
 export const resourceNavigation: NavigationItem[] = [
   {
     title: "EC Calculator",
+    productShortcut: true,
     href: "/erasure-code-calculator/",
     description: "Calculate erasure-coding layouts for durability and storage efficiency.",
   },
   {
     title: "Config Generator",
+    productShortcut: true,
     href: "/rustfs-config-generator/",
     description: "Generate a ready-to-use /etc/default/rustfs configuration file.",
   },
@@ -105,6 +130,7 @@ export const resourceNavigation: NavigationItem[] = [
   },
   {
     title: "Documentation",
+    productShortcut: true,
     href: "https://docs.rustfs.com/en",
     description: "Deploy, configure, and operate RustFS, from quickstarts to API references.",
   },
@@ -132,6 +158,7 @@ export const footerNavigation = [
       { title: "S3 Over RDMA", href: "/product/rdma/" },
       { title: "Data Management", href: "/product/data-management/" },
       { title: "High Availability & Scale", href: "/product/high-availability-scale/" },
+      { title: "Pool Expansion", href: "/product/pool-expansion/" },
       { title: "Operations & Observability", href: "/product/operational-observability/" },
       { title: "Multi-Tenant Management", href: "/product/operational-observability/#multi-tenant-management" },
       { title: "Security & Compliance", href: "/product/security-compliance/" },
