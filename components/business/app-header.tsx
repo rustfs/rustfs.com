@@ -4,8 +4,8 @@ import { trackDownloadClick } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { productNavigation, resourceNavigation, type NavigationItem } from "@/data/navigation";
 import { homeAnnouncement } from "@/data/announcement";
-import { Popover, Transition } from '@headlessui/react';
-import { ChevronDownIcon, XIcon } from "lucide-react";
+import { Disclosure, DisclosureButton, DisclosurePanel, Popover, Transition, useClose } from '@headlessui/react';
+import { ArrowRightIcon, ArrowUpRightIcon, ChevronDownIcon, DownloadIcon, XIcon } from "lucide-react";
 import { useReducedMotion } from 'motion/react';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -52,49 +52,60 @@ function ClosePopoverOnOutsideClick({
 const menuLinkClassName =
   "rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
-function ProductFeatureMenu({ item }: { item: NavigationItem }) {
-  return (
-    <div className="p-3">
-      <a
-        href={item.href}
-        className={cn("block text-sm font-semibold text-foreground hover:text-brand", menuLinkClassName)}
-      >
-        {item.title}
-      </a>
-      {item.features?.length ? (
-        <ul className="mt-2 space-y-2">
-          {item.features.map((feature) => (
-            <li key={feature.title}>
-              <a
-                href={feature.href}
-                className={cn(
-                  "block text-xs font-medium leading-5 text-foreground/85 hover:text-brand",
-                  menuLinkClassName,
-                )}
-              >
-                {feature.title}
-              </a>
-              {feature.items?.length ? (
-                <ul className="mt-1 space-y-0.5 border-l border-border pl-3">
-                  {feature.items.map((child) => (
-                    <li key={child.title}>
-                      <a
-                        href={child.href}
-                        className={cn(
-                          "block text-xs leading-5 text-muted-foreground hover:text-brand",
-                          menuLinkClassName,
-                        )}
-                      >
-                        {child.title}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </li>
+function ProductFeatureMenu({ item, mobile = false }: { item: NavigationItem; mobile?: boolean }) {
+  const current = usePathname() === item.href;
+  const closeMenu = useClose();
+  const Icon = item.icon;
+  const heading = (
+    <a
+      onClick={() => closeMenu()}
+      href={item.href}
+      aria-current={current ? "page" : undefined}
+      className={cn(
+        "group/product flex min-h-11 flex-1 items-center gap-3 text-sm font-semibold tracking-normal hover:text-(--nav-link) aria-[current=page]:text-(--nav-link) lg:min-h-8",
+        menuLinkClassName,
+      )}
+    >
+      {Icon && <Icon aria-hidden="true" className="size-5 shrink-0 text-(--nav-link)" strokeWidth={1.75} />}
+      {item.title}
+      <ArrowRightIcon aria-hidden="true" className="hidden size-4 shrink-0 opacity-0 group-hover/product:opacity-100 group-focus-visible/product:opacity-100 motion-safe:transition-opacity xl:block" />
+    </a>
+  );
+  const links = (
+    <ul className="ml-8 pb-3 text-sm tracking-normal text-muted-foreground lg:mt-2 lg:pb-0">
+      {item.features?.map(feature => (
+        <li key={feature.href}>
+          <a onClick={() => closeMenu()} href={feature.href} className={cn("block py-2 hover:text-(--nav-link) lg:py-1", menuLinkClassName)}>
+            {feature.title}
+          </a>
+          {feature.items?.map(child => (
+            <a key={child.href} onClick={() => closeMenu()} href={child.href} className={cn("block border-l border-border py-1 pl-3 hover:text-(--nav-link)", menuLinkClassName)}>
+              {child.title}
+            </a>
           ))}
-        </ul>
-      ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+
+  if (mobile) {
+    return (
+      <Disclosure as="div" defaultOpen={current} className="border-b border-border">
+        <div className="flex items-center">
+          {heading}
+          <DisclosureButton aria-label={`${item.title} features`} className="group grid size-11 place-items-center text-muted-foreground">
+            <ChevronDownIcon aria-hidden="true" className="size-4 group-aria-expanded:rotate-180 motion-safe:transition-transform" />
+          </DisclosureButton>
+        </div>
+        <DisclosurePanel>{links}</DisclosurePanel>
+      </Disclosure>
+    );
+  }
+
+  return (
+    <div className="bg-popover p-4 hover:bg-muted focus-within:bg-muted motion-safe:transition-colors xl:p-6">
+      {heading}
+      {links}
     </div>
   );
 }
@@ -105,13 +116,13 @@ function NavigationMenu({ label, items, wide = false }: { label: string; items: 
   const hasFeatures = items.some((item) => item.features?.length);
 
   return (
-    <Popover ref={popoverRef} className="relative">
+    <Popover ref={popoverRef} className={hasFeatures ? "static" : "relative"}>
       {({ close, open }) => (
         <>
           <ClosePopoverOnOutsideClick close={close} open={open} popoverRef={popoverRef} />
-          <Popover.Button data-block-hover="compact" className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 text-base text-primary transition-colors hover:text-brand motion-reduce:transition-none">
+          <Popover.Button data-block-hover="compact" className="group inline-flex h-10 items-center gap-1.5 whitespace-nowrap px-2 text-sm font-medium hover:text-(--nav-link) aria-expanded:text-(--nav-link) motion-safe:transition-colors">
             <span>{label}</span>
-            <ChevronDownIcon className="size-3" />
+            <ChevronDownIcon aria-hidden="true" className="size-3.5 group-aria-expanded:rotate-180 motion-safe:transition-transform" />
           </Popover.Button>
           <Transition
             as={Fragment}
@@ -124,18 +135,18 @@ function NavigationMenu({ label, items, wide = false }: { label: string; items: 
           >
             <Popover.Panel
               className={cn(
-                "absolute left-0 top-full z-50 mt-3 overflow-y-auto border border-border bg-popover p-2 text-popover-foreground shadow-xl",
+                "absolute left-0 top-full z-50 mt-4 overflow-y-auto overscroll-contain border border-border bg-popover text-popover-foreground shadow-[0_24px_48px_-16px_rgba(11,14,20,0.28)] xl:mt-5",
                 hasFeatures
-                  ? "max-h-[calc(100dvh-10rem)] w-[min(44rem,calc(100vw-2rem))] xl:w-[58rem]"
+                  ? "right-0 max-h-[calc(100dvh-9rem)] border-t-2 border-t-[#0062FF]"
                   : wide
-                    ? "max-h-[calc(100dvh-6rem)] w-[34rem] lg:w-[42rem]"
-                    : "max-h-[calc(100dvh-6rem)] w-96",
+                    ? "max-h-[calc(100dvh-9rem)] w-[min(42rem,60vw)] p-2"
+                    : "max-h-[calc(100dvh-9rem)] w-96 p-2",
               )}
             >
               <div
                 className={cn(
                   "space-y-1",
-                  hasFeatures && "grid grid-cols-2 items-start gap-x-4 gap-y-2 space-y-0 xl:grid-cols-3",
+                  hasFeatures && "grid grid-cols-4 gap-px space-y-0 bg-border",
                   !hasFeatures && wide && "grid grid-cols-2 gap-1 space-y-0",
                 )}
               >
@@ -152,6 +163,19 @@ function NavigationMenu({ label, items, wide = false }: { label: string; items: 
                   ),
                 )}
               </div>
+              {hasFeatures && (
+                <div className="flex items-center gap-8 border-t border-border bg-muted px-6 py-4">
+                  <span className="type-label-md mr-auto flex items-center gap-3 text-muted-foreground">
+                    <span aria-hidden="true" className="size-2 bg-[#0062FF]" /> Tools &amp; guides
+                  </span>
+                  {resourceNavigation.filter(item => item.productShortcut).map(item => (
+                    <a key={item.href} href={item.href} onClick={() => close()} className={cn("flex items-center gap-2 text-sm font-medium hover:text-(--nav-link)", menuLinkClassName)}>
+                      {item.title}
+                      <ArrowUpRightIcon className="size-4 text-(--nav-link)" aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
+              )}
             </Popover.Panel>
           </Transition>
         </>
@@ -169,27 +193,19 @@ export default function AppHeader() {
     {
       label: 'Integrations',
       url: '/integration/',
-      classes: '',
-    },
-    {
-      label: 'Download',
-      url: `/download/`,
-      classes: '',
     },
     {
       label: 'Pricing',
       url: '/pricing/',
-      classes: '',
     },
     {
       label: 'Contact',
       url: '/contact-us/',
-      classes: '',
     },
   ]
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95">
+    <header className="sticky top-0 z-40 border-b border-border bg-background [--nav-link:#014FDD] dark:[--nav-link:#5C99FF]">
       {showHomeAnnouncement && !isAnnouncementDismissed ? (
         <div className="relative bg-foreground text-background">
           <Link
@@ -223,11 +239,11 @@ export default function AppHeader() {
 
       <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 xl:py-5">
         <nav className="relative z-50 flex justify-between">
-          <div className="flex items-center lg:gap-x-8 xl:gap-x-12">
+          <div className="flex items-center lg:gap-x-6 xl:gap-x-12">
             <Link href="/" aria-label="Go to homepage">
               <Logo className="h-5 w-auto" />
             </Link>
-            <div className="hidden lg:flex lg:items-center lg:gap-x-3 xl:gap-x-4">
+            <div className="hidden lg:flex lg:items-center lg:gap-x-1 xl:gap-x-4">
               <NavigationMenu label="Product" items={productNavigation} wide />
               <NavigationMenu label="Resources" items={resourceNavigation} wide />
               {navs.map((item, index) => {
@@ -235,13 +251,8 @@ export default function AppHeader() {
                   <a
                     key={index}
                     data-block-hover="compact"
-                    className={cn(`inline-block whitespace-nowrap px-2 py-1 text-base text-primary transition-colors hover:text-brand motion-reduce:transition-none`, item.classes)}
+                    className="inline-flex h-10 items-center whitespace-nowrap px-2 text-sm font-medium hover:text-(--nav-link) motion-safe:transition-colors"
                     href={item.url}
-                    onClick={() => {
-                      if (item.label === "Download") {
-                        trackDownloadClick("/download/", item.label, "header");
-                      }
-                    }}
                   >
                     {item.label}
                   </a>
@@ -249,12 +260,20 @@ export default function AppHeader() {
               })}
             </div>
           </div>
-          <div className="flex items-center gap-x-2 lg:gap-x-5">
-            <div className="hidden items-center gap-x-5 lg:flex">
+          <div className="flex items-center gap-x-1 xl:gap-x-3">
+            <div className="hidden items-center lg:flex">
               <LinkGitHub showText={true} className="group inline-flex" />
               <LinkTwitter className="group inline-flex" />
             </div>
             <ThemeToggle />
+            <a
+              href="/download/"
+              data-block-hover="cta"
+              className="ml-2 hidden h-10 items-center gap-2 bg-[#0062FF] px-4 text-sm font-medium text-white hover:bg-[#014FDD] motion-safe:transition-colors sm:inline-flex"
+              onClick={() => trackDownloadClick("/download/", "Download", "header")}
+            >
+              Download <DownloadIcon className="size-4" aria-hidden="true" />
+            </a>
             <div className="-mr-1 lg:hidden">
               <Popover>
                 <Popover.Button className="relative z-10 flex h-8 w-8 items-center justify-center focus:not-data-focus:outline-hidden" aria-label="Toggle navigation">
@@ -276,37 +295,27 @@ export default function AppHeader() {
                 >
                   <Popover.Panel
                     focus
-                    className="absolute inset-x-0 top-full mt-4 flex max-h-[calc(100dvh-16rem)] origin-top flex-col overflow-y-auto overscroll-contain bg-popover p-4 text-lg tracking-tight text-popover-foreground shadow-xl ring-1 ring-border/60 sm:max-h-[calc(100dvh-12rem)]"
+                    className="absolute inset-x-0 top-full mt-4 flex max-h-[calc(100dvh-11rem)] origin-top flex-col overflow-y-auto overscroll-contain border border-t-2 border-border border-t-[#0062FF] bg-popover p-4 text-popover-foreground shadow-xl"
                   >
-                    <div className="px-2 pb-2 text-xs font-semibold uppercase text-muted-foreground">Product</div>
+                    <div className="type-label-md mb-2 flex items-center justify-between text-muted-foreground">
+                      Product
+                      <a href="/download/" className="inline-flex h-10 items-center gap-2 bg-[#0062FF] px-4 font-sans text-sm font-medium text-white normal-case tracking-normal sm:hidden" onClick={() => trackDownloadClick("/download/", "Download", "header")}>
+                        Download <DownloadIcon className="size-4" aria-hidden="true" />
+                      </a>
+                    </div>
                     {productNavigation.map((item) => (
-                      <div key={item.title} className="pb-2">
-                        <a className="block w-full p-2 text-base font-semibold hover:bg-muted/50" href={item.href}>{item.title}</a>
-                        {item.features?.map((feature) => (
-                          <div key={feature.title} className="pl-4">
-                            <a className="block px-2 py-1 text-sm text-foreground/85 hover:bg-muted/50" href={feature.href}>{feature.title}</a>
-                            {feature.items?.map((child) => (
-                              <a key={child.title} className="block px-4 py-1 text-sm text-muted-foreground hover:bg-muted/50" href={child.href}>{child.title}</a>
-                            ))}
-                          </div>
-                        ))}
-                      </div>
+                      <ProductFeatureMenu key={item.href} item={item} mobile />
                     ))}
-                    <div className="mt-3 px-2 pb-2 text-xs font-semibold uppercase text-muted-foreground">Resources</div>
+                    <div className="type-label-md mt-6 pb-2 text-muted-foreground">Resources</div>
                     {resourceNavigation.map((item) => (
-                      <a key={item.title} className="block w-full p-2 text-base hover:bg-muted/50" href={item.href}>{item.title}</a>
+                      <a key={item.title} className="block w-full py-2 text-sm hover:text-(--nav-link)" href={item.href}>{item.title}</a>
                     ))}
-                    <div className="mt-3 px-2 pb-2 text-xs font-semibold uppercase text-muted-foreground">Links</div>
+                    <div className="type-label-md mt-6 pb-2 text-muted-foreground">Links</div>
                     {navs.map((item, index) => (
                       <a
                         key={index}
-                        className="block w-full p-2 text-base hover:bg-muted/50"
+                        className="block w-full py-2 text-sm hover:text-(--nav-link)"
                         href={item.url}
-                        onClick={() => {
-                          if (item.label === "Download") {
-                            trackDownloadClick("/download/", item.label, "header");
-                          }
-                        }}
                       >
                         {item.label}
                       </a>
