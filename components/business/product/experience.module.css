@@ -120,6 +120,15 @@
 .scene {
   container-type: inline-size;
 }
+.heroIllustration {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  object-position: center;
+}
 
 .guide {
   border-top: 1px solid var(--border);
