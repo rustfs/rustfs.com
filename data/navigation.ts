@@ -1,5 +1,6 @@
 import {
-  Activity, Cable, Database, DatabaseZap, Layers, Network, ShieldCheck, Waypoints,
+  Activity, BookOpen, Cable, Calculator, Database, DatabaseZap, FileSliders, Layers,
+  Library, Network, Newspaper, PanelsTopLeft, ShieldCheck, Waypoints,
   type LucideIcon,
 } from "lucide-react";
 
@@ -113,34 +114,40 @@ export const productNavigation: NavigationItem[] = [
 export const resourceNavigation: NavigationItem[] = [
   {
     title: "EC Calculator",
+    icon: Calculator,
     productShortcut: true,
     href: "/erasure-code-calculator/",
     description: "Calculate erasure-coding layouts for durability and storage efficiency.",
   },
   {
     title: "Config Generator",
+    icon: FileSliders,
     productShortcut: true,
     href: "/rustfs-config-generator/",
     description: "Generate a ready-to-use /etc/default/rustfs configuration file.",
   },
   {
     title: "Multi-Tenant Management",
+    icon: PanelsTopLeft,
     href: "/product/operational-observability/#multi-tenant-management",
     description: "Operator-driven elastic scaling, MNMD provisioning, and tenant isolation.",
   },
   {
     title: "Documentation",
+    icon: BookOpen,
     productShortcut: true,
     href: "https://docs.rustfs.com/en",
     description: "Deploy, configure, and operate RustFS, from quickstarts to API references.",
   },
   {
     title: "Blog",
+    icon: Newspaper,
     href: "/blog/",
     description: "Production practices, engineering deep dives, and release notes.",
   },
   {
     title: "Knowledge Center",
+    icon: Library,
     href: "/knowledge-center/",
     description: "Object storage and RustFS concepts explained from first principles.",
   },
