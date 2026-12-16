@@ -76,18 +76,6 @@ export const stories = {
   },
 } as const;
 
-export const replica = {
-  primary: "Source",
-  target: "Destination",
-  west: "Virginia",
-  east: "Frankfurt",
-  rule: "Example bucket rule",
-  version: "Versioning enabled at both sites",
-  select: "Object key",
-  match: "Version v3 replicated to destination",
-  skip: "Outside the prefix. The version stays local.",
-} as const;
-
 export const protocols = {
   label: "Request inspector",
   select: "Client protocol",
