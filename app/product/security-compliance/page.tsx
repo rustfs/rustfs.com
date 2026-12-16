@@ -1,5 +1,5 @@
 import Security from "@/components/business/product/security";
-import FeaturePage, { type FeaturePageSection } from "@/components/business/feature-page";
+import FeaturePage, { ProductBenefits, type FeaturePageSection } from "@/components/business/feature-page";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -106,7 +106,12 @@ export default function SecurityCompliancePage() {
     <FeaturePage
       demo={<Security />}
       title="Security & Compliance"
-      description="RustFS ships with built-in identity, encryption, audit, and transport security controls, which must be configured before production use. Rotate default credentials, define IAM policies, enable TLS, and configure encryption or audit targets before exposing a cluster. These controls are product capabilities, not SOC 2, ISO, or HIPAA certifications."
+      description={
+        <>
+          Follow the <a className="text-(--link) underline underline-offset-4" href="https://docs.rustfs.com/en/installation/requirement/checklists/security-checklists">security checklist</a> before
+          exposing a cluster. Rotate default credentials, define IAM policies, enable TLS, and configure encryption and audit targets as needed.
+        </>
+      }
       sections={sections}
       variant="security"
       highlightsTitle="Production configuration"
@@ -124,10 +129,22 @@ export default function SecurityCompliancePage() {
           description: "These controls can support internal and external security reviews, but RustFS does not claim SOC 2, ISO, or HIPAA certification.",
         },
       ]}
-      links={[
-        { label: "Download", href: "/download" },
-        { label: "Security checklist", href: "https://docs.rustfs.com/en/installation/requirement/checklists/security-checklists", variant: "outline" },
-      ]}
+      benefits={
+        <ProductBenefits title="Why enterprises choose RustFS security controls" items={[
+          {
+            title: "Limit access by role",
+            description: "Grant teams only the S3 actions they need on specific buckets or objects. Use temporary credentials for tasks that require short-term access.",
+          },
+          {
+            title: "Control encryption keys",
+            description: "Configure server-side encryption for stored objects and choose how to manage keys. Integrate a supported key management service when your policies require it.",
+          },
+          {
+            title: "Trace storage activity",
+            description: "Enable audit delivery to send S3 request records to your monitoring systems. Review who accessed an object when investigating an incident.",
+          },
+        ]} />
+      }
     />
   );
 }

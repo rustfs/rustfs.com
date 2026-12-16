@@ -25,9 +25,9 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-24 border-t border-border py-16 sm:py-20">
-      <h2 className="type-headline-md sm:type-headline-lg text-foreground">{title}</h2>
-      <div className="mt-4 min-w-0 space-y-4 text-base leading-8 text-muted-foreground">{children}</div>
+    <section id={id} className="scroll-mt-24 border-t border-border pt-6 pb-12">
+      <h3 className="type-headline-sm text-foreground">{title}</h3>
+      <div className="mt-4 min-w-0 space-y-4 text-base leading-8 wrap-anywhere text-muted-foreground">{children}</div>
     </section>
   );
 }
@@ -45,7 +45,7 @@ function CheckList({
             <CheckIcon className="size-4" />
           </span>
           <div>
-            <h3 className="type-title text-foreground">{item.title}</h3>
+            <h4 className="type-title text-foreground">{item.title}</h4>
             <p className="type-body-md mt-2 text-muted-foreground">{item.description}</p>
           </div>
         </article>
@@ -105,7 +105,7 @@ function LegendItem({
 function S3PathDiagram() {
   return (
     <DiagramFrame label="S3 HTTPS and one-sided RDMA">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,1fr)] lg:items-stretch">
+      <div className="grid gap-4">
         <div className="border border-border bg-background p-4">
           <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Client
@@ -125,7 +125,7 @@ function S3PathDiagram() {
           <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-brand">
             RustFS server
           </p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2">
             <p className="border border-border bg-background px-3 py-3 text-sm font-semibold text-foreground">
               Authorization
             </p>
@@ -153,7 +153,7 @@ function S3PathDiagram() {
 function IoFlowDiagram() {
   return (
     <DiagramFrame label="I/O flow">
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,0.85fr)_9.5rem_minmax(0,1.35fr)_9.5rem_minmax(0,0.85fr)] lg:items-stretch">
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,0.85fr)_9.5rem_minmax(0,1.35fr)_9.5rem_minmax(0,0.85fr)]">
         <div className="border border-border bg-background p-4">
           <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Client
@@ -360,31 +360,30 @@ export default function RdmaProductContent() {
     <>
       <Section id="s3-over-rdma" title="S3 HTTPS and one-sided RDMA">
         <p>
-          The client sends a signed S3 request and registers a memory buffer for the object payload. RustFS keeps SigV4 authentication, authorization, object selection, and storage responses on S3 HTTPS via the main server listener (<span className="font-mono text-sm text-foreground">RUSTFS_ADDRESS</span>, default :9000). Object bytes never enter the HTTP body.
+          The client registers a memory buffer and sends a signed <a className={docsLinkClassName} href="https://docs.rustfs.com/en/administration/protocols/s3">S3 request</a> to the main listener (<span className="font-mono text-sm text-foreground">RUSTFS_ADDRESS</span>, default :9000). Object bytes bypass the HTTP body.
         </p>
-        <p>
-          The server initiates one-sided RDMA: it reads the client buffer for PUT and UploadPart, and writes directly into registered client memory for GET. Window notifications and acknowledgments travel over the native transport channel.
-        </p>
-        <S3PathDiagram />
-        <CheckList
-          items={[
-            {
-              title: "Control plane stays signed S3",
-              description:
-                "Authentication, authorization, object selection, and storage responses remain on S3 HTTPS. The RDMA data path does not replace the control plane.",
-            },
-            {
-              title: "Server-initiated RDMA",
-              description:
-                "PUT and UploadPart execute as server-initiated RDMA reads from the client buffer. GET executes as a server-initiated RDMA write into registered client memory.",
-            },
-            {
-              title: "Enterprise kernel, off by default",
-              description:
-                "S3 over RDMA is an enterprise-kernel capability. It is not compiled into the default community build and remains disabled unless an operator explicitly enables a last-hop transport.",
-            },
-          ]}
-        />
+        <div className="grid items-center gap-4 md:grid-cols-2 lg:gap-12">
+          <S3PathDiagram />
+          <CheckList
+            items={[
+              {
+                title: "Signed S3 control plane",
+                description:
+                  "RustFS uses HTTPS for SigV4 authentication, authorization, object selection, and storage responses.",
+              },
+              {
+                title: "Server-initiated RDMA",
+                description:
+                  "RustFS reads the client buffer for PUT and UploadPart and writes to it for GET. Window notifications and acknowledgments use the native transport channel.",
+              },
+              {
+                title: "Enterprise kernel, off by default",
+                description:
+                  "S3 over RDMA is not part of the default community build. In the enterprise kernel, an operator must enable a last-hop transport.",
+              },
+            ]}
+          />
+        </div>
       </Section>
 
       <Section id="last-hop-transports" title="Two optional last-hop transports">

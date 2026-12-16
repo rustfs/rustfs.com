@@ -1,5 +1,5 @@
 import Availability from "@/components/business/product/availability";
-import FeaturePage, { type FeaturePageSection } from "@/components/business/feature-page";
+import FeaturePage, { ProductBenefits, type FeaturePageSection } from "@/components/business/feature-page";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -114,25 +114,22 @@ export default function HighAvailabilityScalePage() {
       description="Distributed erasure coding keeps object storage available as long as each erasure set maintains read and write quorum. Clusters scale out by adding storage pools, within explicit quorum bounds rather than unlimited fault tolerance or zero-downtime expansion."
       sections={sections}
       variant="scale"
-      highlightsTitle="Reliability & Efficiency"
-      highlights={[
-        {
-          title: "Production-ready architecture",
-          description: "Engineered for high availability and quorum-backed durability at petabyte scale.",
-        },
-        {
-          title: "Cost efficiency",
-          description: "Erasure coding lowers raw storage overhead and reduces ongoing operational effort.",
-        },
-        {
-          title: "Flexible topologies",
-          description: "Supports multi-node, multi-disk layouts tailored to your workload and growth targets.",
-        },
-      ]}
-      links={[
-        { label: "Download", href: "/download" },
-        { label: "Deployment support", href: "/contact-us/", variant: "outline" },
-      ]}
+      benefits={
+        <ProductBenefits title="Why enterprises choose distributed storage" items={[
+          {
+            title: "Keep data accessible",
+            description: "Spread object shards across drives and nodes. If a drive fails, reads and writes can continue while the affected erasure set meets the required quorum.",
+          },
+          {
+            title: "Plan usable capacity",
+            description: "Compare erasure coding layouts before buying hardware. Choose how much capacity to reserve for parity based on the failures your workloads need to tolerate.",
+          },
+          {
+            title: "Recover after drive failures",
+            description: "RustFS can rebuild missing shards from surviving data and parity. Track healing progress as replacement drives return to service.",
+          },
+        ]} />
+      }
     />
   );
 }

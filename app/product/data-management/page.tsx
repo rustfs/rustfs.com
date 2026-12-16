@@ -1,12 +1,12 @@
 import Migration from "@/components/business/product/migration";
-import FeaturePage, { type FeaturePageSection } from "@/components/business/feature-page";
+import FeaturePage, { ProductBenefits, type FeaturePageSection } from "@/components/business/feature-page";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   alternates: { canonical: "product/data-management/" },
-  title: "Data Management & S3 Tables | RustFS Object Storage",
+  title: "Data Management & S3 Tables (Preview) | RustFS Object Storage",
   description:
-    "Manage buckets, lifecycle policies, S3 Tables, and on-demand migration on RustFS. Covers core S3 object-storage workflows—review the S3 protocol docs for advanced behavior.",
+    "Migrate objects on demand, manage buckets, and automate expiration with lifecycle rules in RustFS. Explore S3 Tables (Preview) for Apache Iceberg workloads.",
   keywords: [
     "RustFS",
     "data management",
@@ -61,7 +61,7 @@ const sections: FeaturePageSection[] = [
   },
   {
     id: "s3-tables",
-    title: "S3 Tables",
+    title: "S3 Tables (Preview)",
     items: [
       {
         title: "Automated Small File Management",
@@ -84,28 +84,30 @@ export default function DataManagementPage() {
     <FeaturePage
       demo={<Migration />}
       title="Data Management"
-      description="Manage buckets with lifecycle policies, quotas, Object Lock, and versioning. Standard S3 compatibility simplifies migrating from other S3-compatible stores, while on-demand migration fetches missing objects from external sources on read or during backfill."
+      description={
+        <>
+          Review the <a href="https://docs.rustfs.com/en" className="text-(--link) underline underline-offset-4">RustFS documentation</a> for
+          bucket quotas, Object Lock, and versioning. Before retiring a migration source, verify that backfill has copied all required objects.
+        </>
+      }
       sections={sections}
       variant="data"
-      highlightsTitle="Resilience & Durability"
-      highlights={[
-        {
-          title: "S3 compatibility",
-          description: "Core S3 API compatibility for standard bucket and object workflows.",
-        },
-        {
-          title: "Unified management",
-          description: "S3 Tables keep structured and unstructured data in one object store.",
-        },
-        {
-          title: "Cost efficiency",
-          description: "Granular lifecycle policies automate data expiration and reduce storage costs.",
-        },
-      ]}
-      links={[
-        { label: "Contact RustFS", href: "/contact-us/" },
-        { label: "Documentation", href: "/docs", variant: "outline" },
-      ]}
+      benefits={
+        <ProductBenefits title="Why enterprises choose RustFS for data management" items={[
+          {
+            title: "Migrate in stages",
+            description: "Move one bucket or prefix at a time. RustFS can fetch missing objects on the first read, so applications can start using the new store before backfill finishes.",
+          },
+          {
+            title: "Control storage growth",
+            description: "Set bucket quotas and use lifecycle rules to expire data on a schedule. Teams can manage retention without writing cleanup scripts.",
+          },
+          {
+            title: "Bring analytics closer to objects",
+            description: "Evaluate S3 Tables (Preview) with Apache Iceberg tools. Store tables alongside objects and use background compaction to manage small files.",
+          },
+        ]} />
+      }
     />
   );
 }

@@ -29,13 +29,13 @@ export const stories = {
   protocol: {
     headline: ["Multi-protocol object access"],
     summary:
-      "S3 clients connect directly to RustFS. WebDAV, Swift, and FTPS expose dedicated endpoints, and the MCP server connects through the S3 API.",
+      "Use S3 by default. Enable WebDAV or FTPS for file transfers, build with Swift support for OpenStack, or connect a separate MCP server to the S3 endpoint.",
     guide: "Protocol reference",
     next: "S3 protocol guide",
     href: "https://docs.rustfs.com/en/administration/protocols/s3",
   },
   rdma: {
-    headline: ["RDMA object transfers"],
+    headline: ["S3 over RDMA"],
     summary:
       "Signed S3 requests use HTTPS. With an RDMA transport enabled in the enterprise kernel, RustFS transfers object data directly to or from registered client memory.",
     guide: "Transports and lab results",
@@ -43,9 +43,9 @@ export const stories = {
     href: "/contact-us/",
   },
   data: {
-    headline: ["On-demand migration"],
+    headline: ["Object data management"],
     summary:
-      "When a requested object is missing locally, RustFS reads it from the source and stores a copy. Later reads use the local object.",
+      "Migrate objects on demand, manage bucket lifecycles, and explore S3 Tables (Preview). During migration, RustFS fetches missing objects on the first read and serves later reads locally.",
     guide: "Migration, lifecycle, and tables",
     next: "On-demand migration guide",
     href: "https://docs.rustfs.com/en/administration/data/bucket/on-demand-migration",
@@ -53,15 +53,15 @@ export const stories = {
   scale: {
     headline: ["Erasure coding and recovery"],
     summary:
-      "With EC 4+2, each stripe spans four data shards and two parity shards. Any four surviving shards can reconstruct the original data.",
+      "Protect objects across drives and nodes with erasure coding. In this EC 4+2 example, any four of the six shards can reconstruct the original data.",
     guide: "Cluster architecture",
     next: "Erasure coding calculator",
     href: "/erasure-code-calculator/",
   },
   security: {
-    headline: ["Identity and access policies"],
+    headline: ["Object storage security"],
     summary:
-      "An identity policy controls which S3 actions a caller can perform on a resource. This example grants read access to objects in the reports bucket.",
+      "Control who can access objects, configure encryption, and record S3 requests for review. The sample policy grants read access to objects in the reports bucket.",
     guide: "Security controls",
     next: "Identity policy reference",
     href: "https://docs.rustfs.com/en/security-compliance/iam",
