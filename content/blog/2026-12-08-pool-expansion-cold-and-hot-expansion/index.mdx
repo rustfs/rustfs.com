@@ -14,7 +14,7 @@ image: /images/blog/pool-expansion-cold-and-hot-expansion/cover.png
 
 Capacity planning never ends for a storage system. As data grows, an existing cluster eventually runs short on space, and an enterprise-grade [object storage](/knowledge-center/what-is-object-storage/) system has to let you add capacity quickly and with as little impact on applications as possible.
 
-RustFS scales out by adding storage pools (pool expansion), and capacity grows linearly with each pool. There are two ways to do it: **cold expansion** and **hot expansion**. Cold expansion has evolved with every RustFS release, is now stable, and has been validated in several customers' production environments. Hot expansion is newer. It has completed internal testing, is currently in **Beta**, and is expected to ship with the latest release.
+RustFS scales out by adding storage pools ([pool expansion](/product/pool-expansion/)), and capacity grows linearly with each pool. There are two ways to do it: **cold expansion** and **hot expansion**. Cold expansion has evolved with every RustFS release, is now stable, and has been validated in several customers' production environments. Hot expansion is newer. It has completed internal testing, is currently in **Beta**, and is expected to ship with the latest release.
 
 Cold expansion involves a short outage (seconds). Hot expansion is performed online, with zero downtime. Choose the mode that fits your requirements. Both modes share one strict rule:
 

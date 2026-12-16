@@ -24,6 +24,14 @@ export const productNavigation: NavigationItem[] = [
     ],
   },
   {
+    title: "Pool Expansion",
+    href: "/product/pool-expansion/",
+    features: [
+      { title: "Hot Expansion (Beta)", href: "/product/pool-expansion/#hot-expansion" },
+      { title: "Cold Expansion", href: "/product/pool-expansion/#cold-expansion" },
+    ],
+  },
+  {
     title: "Multi-Protocol Access",
     href: "/product/multiple-protocol-access/",
     features: [
@@ -132,6 +140,7 @@ export const footerNavigation = [
       { title: "S3 Over RDMA", href: "/product/rdma/" },
       { title: "Data Management", href: "/product/data-management/" },
       { title: "High Availability & Scale", href: "/product/high-availability-scale/" },
+      { title: "Pool Expansion", href: "/product/pool-expansion/" },
       { title: "Operations & Observability", href: "/product/operational-observability/" },
       { title: "Multi-Tenant Management", href: "/product/operational-observability/#multi-tenant-management" },
       { title: "Security & Compliance", href: "/product/security-compliance/" },

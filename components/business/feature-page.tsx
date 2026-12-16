@@ -56,7 +56,7 @@ export interface FeaturePageLink {
   variant?: "default" | "outline";
 }
 
-export type FeaturePageVariant = "protocol" | "data" | "scale" | "ops" | "security" | "replication";
+export type FeaturePageVariant = "protocol" | "data" | "scale" | "ops" | "security" | "replication" | "expansion";
 
 interface FeaturePageProps {
   title: string;
@@ -65,6 +65,7 @@ interface FeaturePageProps {
   links?: FeaturePageLink[];
   variant: FeaturePageVariant | "rdma";
   demo: ReactNode;
+  benefits?: ReactNode;
   highlightsTitle?: string;
   highlights?: {
     title: string;
@@ -323,10 +324,14 @@ function FeatureSection({
   sectionIndex: number;
   variant: FeaturePageVariant;
 }) {
+  const standalone = !stories[variant].guide;
+  const Heading = standalone ? "h2" : "h3";
+  const ItemHeading = standalone ? "h3" : "h4";
+
   return (
     <section id={sectionId(section.title, section.id)} className={style.chapter}>
       <header>
-        <h3 className="type-headline-sm">{section.title}</h3>
+        <Heading className={standalone ? "type-headline-md" : "type-headline-sm"}>{section.title}</Heading>
         {section.description && <p>{section.description}</p>}
       </header>
       <div className={style.chapterBody}>
@@ -336,7 +341,7 @@ function FeatureSection({
         <div className={style.facts}>
           {section.items?.map(item => (
             <article key={item.title}>
-              <h4>{item.href ? <Link href={item.href}>{item.title}</Link> : item.title}</h4>
+              <ItemHeading>{item.href ? <Link href={item.href}>{item.title}</Link> : item.title}</ItemHeading>
               <p>{item.description}</p>
             </article>
           ))}
@@ -347,7 +352,7 @@ function FeatureSection({
 }
 
 export default function FeaturePage({
-  title, description, sections, links, variant, demo, highlightsTitle, highlights, children,
+  title, description, sections, links, variant, demo, benefits, highlightsTitle, highlights, children,
 }: FeaturePageProps) {
   const story = stories[variant];
   const anchors = variant === "rdma"
@@ -371,13 +376,16 @@ export default function FeaturePage({
           <div className={style.scene}>{demo}</div>
         </section>
 
+        {benefits}
         <div className={style.guide}>
-          <header className={style.guideHead}>
-            <h2 className="type-headline-md">{story.guide}</h2>
-            <nav aria-label={labels.index} className={style.sectionIndex}>
-              {anchors.map(link => <a key={link.id} href={`#${link.id}`}>{link.title}</a>)}
-            </nav>
-          </header>
+          {story.guide && (
+            <header className={style.guideHead}>
+              <h2 className="type-headline-md">{story.guide}</h2>
+              <nav aria-label={labels.index} className={style.sectionIndex}>
+                {anchors.map(link => <a key={link.id} href={`#${link.id}`}>{link.title}</a>)}
+              </nav>
+            </header>
+          )}
           <div className={style.guideContent}>
             {variant === "rdma" ? children : (
               <>

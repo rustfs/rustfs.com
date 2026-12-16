@@ -10,6 +10,14 @@ export const labels = {
 } as const;
 
 export const stories = {
+  expansion: {
+    headline: ["Storage pool expansion"],
+    summary:
+      "Scale out S3-compatible object storage by adding pools to your RustFS cluster. Choose hot expansion for uninterrupted reads and writes or cold expansion for a planned restart.",
+    guide: null,
+    next: "Read the pool expansion guide",
+    href: "/blog/pool-expansion-cold-and-hot-expansion/",
+  },
   replication: {
     headline: ["Bucket and site replication"],
     summary:

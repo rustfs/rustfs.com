@@ -32,7 +32,7 @@ const features = [
     "token": "rebalance()",
     "description": "Expand, rebalance, and decommission storage pools within erasure-coding quorum.",
     "icon": GitBranchIcon,
-    "featureDescription": "Pool expansion, rebalancing, and decommissioning follow the cluster lifecycle runbook. Adding a pool requires a restart, and existing objects stay in place until rebalanced. Availability during a rolling restart depends on remaining quorum.",
+    "featureDescription": "Add pools online with hot expansion (Beta) or schedule a restart for cold expansion. Existing objects stay in place until rebalanced. Follow the cluster lifecycle runbook for rebalancing and decommissioning.",
   },
   {
     "title": "Multi-Protocol Access",
