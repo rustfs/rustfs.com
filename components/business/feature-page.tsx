@@ -143,7 +143,7 @@ function DiagramNode({
 function S3ProtocolVisual() {
   return (
     <VisualFrame label="S3 API compatibility">
-      <div className="grid min-h-64 items-center gap-4 sm:grid-cols-[minmax(0,0.9fr)_auto_minmax(0,1.1fr)]">
+      <div className="grid min-h-64 items-center gap-4 @min-[30rem]:grid-cols-[1fr_auto_minmax(16rem,1.5fr)]">
         <div className="grid gap-3">
           <DataFlowPulse delay={0}>
             <DiagramNode icon={BracesIcon} label="AWS SDKs" />
@@ -155,16 +155,16 @@ function S3ProtocolVisual() {
             <DiagramNode icon={SquareTerminalIcon} label="S3 tools" />
           </DataFlowPulse>
         </div>
-        <div className="flex items-center justify-center gap-2 text-brand sm:flex-col">
+        <div className="flex items-center justify-center gap-2 text-brand @min-[30rem]:flex-col">
           <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em]">S3 API</span>
-          <DataFlowLine direction="vertical" className="sm:hidden" />
-          <DataFlowLine direction="horizontal" className="hidden sm:block" />
+          <DataFlowLine direction="vertical" className="@min-[30rem]:hidden" />
+          <DataFlowLine direction="horizontal" className="hidden @min-[30rem]:block" />
         </div>
         <DataFlowPulse delay={0.9} accent>
           <div className="border border-brand/60 bg-brand/5 p-5">
             <DatabaseIcon className="size-5 text-brand" />
             <p className="mt-5 text-xl font-semibold text-foreground">RustFS object layer</p>
-            <div className="mt-6 grid grid-cols-3 gap-2">
+            <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(4rem,1fr))] gap-2">
               {["Object", "Bucket", "Policy"].map((label) => (
                 <span
                   key={label}
