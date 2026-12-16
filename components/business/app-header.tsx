@@ -11,7 +11,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type RefObject } from 'react';
 import LinkGitHub from "./buttons/link-github";
-import LinkTwitter from "./buttons/link-twitter";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -184,8 +183,8 @@ export default function AppHeader() {
       url: '/pricing/',
     },
     {
-      label: 'Contact',
-      url: '/contact-us/',
+      label: 'Trust',
+      url: 'https://trust.rustfs.com',
     },
   ]
 
@@ -247,8 +246,7 @@ export default function AppHeader() {
           </div>
           <div className="flex items-center gap-x-1 xl:gap-x-3">
             <div className="hidden items-center lg:flex">
-              <LinkGitHub showText={true} className="group inline-flex" />
-              <LinkTwitter className="group inline-flex" />
+              <LinkGitHub className="group inline-flex" />
             </div>
             <ThemeToggle />
             <a

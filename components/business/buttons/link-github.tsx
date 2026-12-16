@@ -5,13 +5,13 @@ import Link from "next/link";
 
 const REPO = "rustfs/rustfs";
 
-export default function LinkGitHub({ className, showText = false }: { className?: string; showText?: boolean }) {
+export default function LinkGitHub({ className }: { className?: string }) {
   return (
     <Link
       href={`https://github.com/${REPO}`}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={!showText ? "GitHub repository" : undefined}
+      aria-label="GitHub repository"
       className={cn(
         "motion-button inline-flex h-8 items-center gap-2 px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground shadow-none",
         className
@@ -19,7 +19,7 @@ export default function LinkGitHub({ className, showText = false }: { className?
     >
       <GitHubIcon className="h-4 w-4" />
       <span className="text-xs text-muted-foreground">
-        {showText ? "Star on GitHub" : "GitHub"}
+        GitHub
       </span>
     </Link>
   );
