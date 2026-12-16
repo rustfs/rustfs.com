@@ -1,6 +1,6 @@
 import RdmaLab from "@/components/business/product/rdma";
 import { SITE_CONFIG } from "@/app.config";
-import FeaturePage, { type FeaturePageSection } from "@/components/business/feature-page";
+import FeaturePage, { ProductBenefits, type FeaturePageSection } from "@/components/business/feature-page";
 import RdmaProductContent from "@/components/business/rdma-product";
 import type { Metadata } from "next";
 
@@ -57,32 +57,22 @@ export default function RdmaProductPage() {
       description="S3 HTTPS handles SigV4 authentication, authorization, object selection, and the final storage result, while object payloads transfer via one-sided RDMA initiated by the RustFS server. NIXL/UCX and cuObject are optional last-hop transports behind that pipeline—both are enterprise-kernel capabilities, excluded from the default build and disabled at runtime until explicitly enabled."
       sections={sections}
       variant="rdma"
-      highlightsTitle="Control plane and data path"
-      highlights={[
-        {
-          title: "Signed S3 control plane",
-          description:
-            "Authentication, authorization, object selection, and the storage result stay on S3 HTTPS. Object bytes do not enter the HTTP body.",
-        },
-        {
-          title: "One-sided RDMA",
-          description:
-            "The server reads client buffers for PUT and UploadPart, and writes into registered client memory for GET.",
-        },
-        {
-          title: "Off unless enabled",
-          description:
-            "NIXL/UCX and cuObject are enterprise-kernel options, feature-gated at build time and disabled until explicitly enabled.",
-        },
-      ]}
-      links={[
-        { label: "Contact RustFS", href: "/contact-us/" },
-        {
-          label: "S3 protocol docs",
-          href: "https://docs.rustfs.com/en/administration/protocols/s3",
-          variant: "outline",
-        },
-      ]}
+      benefits={
+        <ProductBenefits title="Why enterprises choose S3 over RDMA" items={[
+          {
+            title: "Move large objects directly",
+            description: "On supported hardware, RustFS transfers object data to or from registered client memory. Large payloads bypass the HTTP body.",
+          },
+          {
+            title: "Keep S3 access controls",
+            description: "Signed S3 requests still travel over HTTPS. RustFS authenticates the caller and checks access to the object before transferring data.",
+          },
+          {
+            title: "Roll out RDMA selectively",
+            description: "Enable NIXL/UCX or cuObject for compatible clients in the enterprise kernel. Test the client path independently of the network between storage nodes.",
+          },
+        ]} />
+      }
     >
       <RdmaProductContent />
     </FeaturePage>

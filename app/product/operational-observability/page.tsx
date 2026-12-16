@@ -1,5 +1,5 @@
 import Operations from "@/components/business/product/operations";
-import FeaturePage, { type FeaturePageSection } from "@/components/business/feature-page";
+import FeaturePage, { ProductBenefits, type FeaturePageSection } from "@/components/business/feature-page";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -132,28 +132,30 @@ export default function OperationalObservabilityPage() {
     <FeaturePage
       demo={<Operations />}
       title="Operations & Observability"
-      description="Operate RustFS clusters with the Web Console, native OpenTelemetry signals, real-time cluster visibility, and rc CLI automation."
+      description={
+        <>
+          See the <a href="https://docs.rustfs.com/en/operations" className="text-(--link) underline underline-offset-4">operations guide</a> for
+          cluster health checks and maintenance procedures. Use the Console for interactive checks and the rc CLI for repeatable tasks.
+        </>
+      }
       sections={sections}
       variant="ops"
-      highlightsTitle="Enterprise insights"
-      highlights={[
-        {
-          title: "Real-time insights",
-          description: "Track node health, drive status, capacity usage, and bucket or object counts in real time.",
-        },
-        {
-          title: "Operational flexibility",
-          description: "Deploy across Linux, macOS, Windows, Docker, and Kubernetes from prebuilt binaries or source.",
-        },
-        {
-          title: "Simplified administration",
-          description: "Manage bucket lifecycles, cluster pools, and granular IAM policies from the console or CLI.",
-        },
-      ]}
-      links={[
-        { label: "Download", href: "/download" },
-        { label: "Documentation", href: "/docs", variant: "outline" },
-      ]}
+      benefits={
+        <ProductBenefits title="Why enterprises choose RustFS for storage operations" items={[
+          {
+            title: "Spot capacity pressure",
+            description: "Compare usage across nodes and check drive health in the Console. Identify where space is running low before scheduling an expansion.",
+          },
+          {
+            title: "Investigate incidents",
+            description: "Send storage metrics, logs, and traces to your OpenTelemetry stack. Compare application errors with events on the storage cluster.",
+          },
+          {
+            title: "Automate routine work",
+            description: "Use the rc CLI for repeatable storage tasks and the RustFS Operator to provision tenant clusters on Kubernetes.",
+          },
+        ]} />
+      }
     />
   );
 }

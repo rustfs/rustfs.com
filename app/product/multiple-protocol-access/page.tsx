@@ -1,5 +1,5 @@
 import Protocols from "@/components/business/product/protocols";
-import FeaturePage, { type FeaturePageSection } from "@/components/business/feature-page";
+import FeaturePage, { ProductBenefits, type FeaturePageSection } from "@/components/business/feature-page";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -193,25 +193,22 @@ export default function MultipleProtocolAccessPage() {
       description="S3 is the primary object-storage API. WebDAV and FTP/FTPS ship as built-in gateways—disabled by default—requiring no separate third-party proxy. Swift is an optional build feature, and MCP runs as a separate server pointing at the S3 endpoint. Configure your endpoint, credentials, and protocol settings, then validate the operations your application depends on."
       sections={sections}
       variant="protocol"
-      highlightsTitle="S3 first"
-      highlights={[
-        {
-          title: "Primary API",
-          description: "The S3 API runs on the main listener; additional protocols require explicit configuration, an optional feature build, or a separate server as documented.",
-        },
-        {
-          title: "Built-in gateways",
-          description: "WebDAV and FTP/FTPS ship in the standard binary as gateways. They are off by default. Swift is not in the default build.",
-        },
-        {
-          title: "Validate the client",
-          description: "Point a familiar SDK or client at the RustFS endpoint and test the operations you depend on. Compatibility is scoped to the documented workflows.",
-        },
-      ]}
-      links={[
-        { label: "Download", href: "/download" },
-        { label: "S3 protocol docs", href: "https://docs.rustfs.com/en/administration/protocols/s3", variant: "outline" },
-      ]}
+      benefits={
+        <ProductBenefits title="Why enterprises choose multi-protocol access" items={[
+          {
+            title: "Keep familiar S3 tools",
+            description: "Point existing S3 clients and SDKs at RustFS. Validate the operations each application uses before moving its workloads.",
+          },
+          {
+            title: "Connect file transfer clients",
+            description: "Enable the built-in WebDAV or FTPS gateway for teams that use file transfer tools. They can access the object store without a separate gateway service.",
+          },
+          {
+            title: "Adopt new clients in stages",
+            description: "Add the optional Swift API for OpenStack workloads or connect AI tools through a separate MCP server while existing applications continue using S3.",
+          },
+        ]} />
+      }
     >
       <ProtocolSetupTable />
     </FeaturePage>

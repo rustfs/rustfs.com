@@ -852,7 +852,7 @@ function FourSiteMeshVisual() {
               <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
                 Replicated scope
               </span>
-              <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-2.5 sm:grid-cols-3">
+              <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(max(3.5rem,30%),1fr))] gap-x-2 gap-y-2.5">
                 {[
                   ["Buckets", "4"],
                   ["Policies", "8"],

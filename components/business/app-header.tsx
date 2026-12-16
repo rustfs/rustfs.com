@@ -52,28 +52,37 @@ function ClosePopoverOnOutsideClick({
 const menuLinkClassName =
   "rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
-function ProductFeatureMenu({ item, mobile = false }: { item: NavigationItem; mobile?: boolean }) {
+function NavigationCard({ item, mobile = false }: { item: NavigationItem; mobile?: boolean }) {
   const current = usePathname() === item.href;
   const closeMenu = useClose();
   const Icon = item.icon;
+  const cardClassName = "bg-popover p-4 hover:bg-muted focus-within:bg-muted motion-safe:transition-colors xl:p-6";
   const heading = (
     <a
       onClick={() => closeMenu()}
       href={item.href}
       aria-current={current ? "page" : undefined}
       className={cn(
-        "group/product flex min-h-11 flex-1 items-center gap-3 text-sm font-semibold tracking-normal hover:text-(--nav-link) aria-[current=page]:text-(--nav-link) lg:min-h-8",
+        "group/card block flex-1 text-sm tracking-normal hover:text-(--nav-link) aria-[current=page]:text-(--nav-link)",
+        !item.features?.length && (mobile ? "border-b border-border" : cardClassName),
         menuLinkClassName,
       )}
     >
-      {Icon && <Icon aria-hidden="true" className="size-5 shrink-0 text-(--nav-link)" strokeWidth={1.75} />}
-      {item.title}
-      <ArrowRightIcon aria-hidden="true" className="hidden size-4 shrink-0 opacity-0 group-hover/product:opacity-100 group-focus-visible/product:opacity-100 motion-safe:transition-opacity xl:block" />
+      <span className="flex min-h-11 items-center gap-3 font-semibold lg:min-h-8">
+        {Icon && <Icon aria-hidden="true" className="size-5 shrink-0 text-(--nav-link)" strokeWidth={1.75} />}
+        {item.title}
+        <ArrowRightIcon aria-hidden="true" className="hidden size-4 shrink-0 opacity-0 group-hover/card:opacity-100 group-focus-visible/card:opacity-100 motion-safe:transition-opacity xl:block" />
+      </span>
+      {!mobile && item.description && (
+        <span className="ml-8 mt-2 block py-1 text-muted-foreground">{item.description}</span>
+      )}
     </a>
   );
+  if (!item.features?.length) return heading;
+
   const links = (
     <ul className="ml-8 pb-3 text-sm tracking-normal text-muted-foreground lg:mt-2 lg:pb-0">
-      {item.features?.map(feature => (
+      {item.features.map(feature => (
         <li key={feature.href}>
           <a onClick={() => closeMenu()} href={feature.href} className={cn("block py-2 hover:text-(--nav-link) lg:py-1", menuLinkClassName)}>
             {feature.title}
@@ -103,20 +112,20 @@ function ProductFeatureMenu({ item, mobile = false }: { item: NavigationItem; mo
   }
 
   return (
-    <div className="bg-popover p-4 hover:bg-muted focus-within:bg-muted motion-safe:transition-colors xl:p-6">
+    <div className={cardClassName}>
       {heading}
       {links}
     </div>
   );
 }
 
-function NavigationMenu({ label, items, wide = false }: { label: string; items: NavigationItem[]; wide?: boolean }) {
+function NavigationMenu({ label, items }: { label: string; items: NavigationItem[] }) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   const hasFeatures = items.some((item) => item.features?.length);
 
   return (
-    <Popover ref={popoverRef} className={hasFeatures ? "static" : "relative"}>
+    <Popover ref={popoverRef} className="static">
       {({ close, open }) => (
         <>
           <ClosePopoverOnOutsideClick close={close} open={open} popoverRef={popoverRef} />
@@ -134,34 +143,10 @@ function NavigationMenu({ label, items, wide = false }: { label: string; items: 
             leaveTo={reduceMotion ? '' : 'opacity-0 translate-y-1'}
           >
             <Popover.Panel
-              className={cn(
-                "absolute left-0 top-full z-50 mt-4 overflow-y-auto overscroll-contain border border-border bg-popover text-popover-foreground shadow-[0_24px_48px_-16px_rgba(11,14,20,0.28)] xl:mt-5",
-                hasFeatures
-                  ? "right-0 max-h-[calc(100dvh-9rem)] border-t-2 border-t-[#0062FF]"
-                  : wide
-                    ? "max-h-[calc(100dvh-9rem)] w-[min(42rem,60vw)] p-2"
-                    : "max-h-[calc(100dvh-9rem)] w-96 p-2",
-              )}
+              className="absolute inset-x-0 top-full z-50 mt-4 max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain border border-t-2 border-border border-t-[#0062FF] bg-popover text-popover-foreground shadow-[0_24px_48px_-16px_rgba(11,14,20,0.28)] xl:mt-5"
             >
-              <div
-                className={cn(
-                  "space-y-1",
-                  hasFeatures && "grid grid-cols-4 gap-px space-y-0 bg-border",
-                  !hasFeatures && wide && "grid grid-cols-2 gap-1 space-y-0",
-                )}
-              >
-                {items.map((item) =>
-                  item.features?.length ? (
-                    <ProductFeatureMenu key={item.title} item={item} />
-                  ) : (
-                    <a key={item.title} href={item.href} className={cn("block p-3 hover:bg-muted/60", menuLinkClassName)}>
-                      <span className="text-sm font-semibold text-foreground">{item.title}</span>
-                      {item.description && (
-                        <span className="mt-1 block text-xs leading-5 text-muted-foreground">{item.description}</span>
-                      )}
-                    </a>
-                  ),
-                )}
+              <div className={cn("grid gap-px bg-border", hasFeatures ? "grid-cols-4" : "grid-cols-3")}>
+                {items.map(item => <NavigationCard key={item.href} item={item} />)}
               </div>
               {hasFeatures && (
                 <div className="flex items-center gap-8 border-t border-border bg-muted px-6 py-4">
@@ -244,8 +229,8 @@ export default function AppHeader() {
               <Logo className="h-5 w-auto" />
             </Link>
             <div className="hidden lg:flex lg:items-center lg:gap-x-1 xl:gap-x-4">
-              <NavigationMenu label="Product" items={productNavigation} wide />
-              <NavigationMenu label="Resources" items={resourceNavigation} wide />
+              <NavigationMenu label="Product" items={productNavigation} />
+              <NavigationMenu label="Resources" items={resourceNavigation} />
               {navs.map((item, index) => {
                 return (
                   <a
@@ -304,11 +289,11 @@ export default function AppHeader() {
                       </a>
                     </div>
                     {productNavigation.map((item) => (
-                      <ProductFeatureMenu key={item.href} item={item} mobile />
+                      <NavigationCard key={item.href} item={item} mobile />
                     ))}
                     <div className="type-label-md mt-6 pb-2 text-muted-foreground">Resources</div>
                     {resourceNavigation.map((item) => (
-                      <a key={item.title} className="block w-full py-2 text-sm hover:text-(--nav-link)" href={item.href}>{item.title}</a>
+                      <NavigationCard key={item.href} item={item} mobile />
                     ))}
                     <div className="type-label-md mt-6 pb-2 text-muted-foreground">Links</div>
                     {navs.map((item, index) => (

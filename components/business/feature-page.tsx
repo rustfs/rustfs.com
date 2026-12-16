@@ -60,7 +60,7 @@ export type FeaturePageVariant = "protocol" | "data" | "scale" | "ops" | "securi
 
 interface FeaturePageProps {
   title: string;
-  description?: string;
+  description?: ReactNode;
   sections: FeaturePageSection[];
   links?: FeaturePageLink[];
   variant: FeaturePageVariant | "rdma";
@@ -74,10 +74,29 @@ interface FeaturePageProps {
   children?: ReactNode;
 }
 
+export function ProductBenefits({ title, items }: {
+  title: string;
+  items: { title: string; description: ReactNode }[];
+}) {
+  return (
+    <section className="border-t border-border py-8 lg:pb-16">
+      <h2 className="type-headline-sm sm:type-headline-md">{title}</h2>
+      <div className="mt-6 grid gap-px border border-border bg-border md:grid-cols-3">
+        {items.map(item => (
+          <article key={item.title} className="bg-muted p-6">
+            <h3 className="type-title">{item.title}</h3>
+            <p className="type-body-md mt-2 text-muted-foreground">{item.description}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function ProductLinks({ links }: { links?: FeaturePageLink[] }) {
   const productLinks = links ?? [
     { label: "Contact RustFS", href: "/contact-us/" },
-    { label: "Documentation", href: "/docs", variant: "outline" as const },
+    { label: "Download", href: "/download/", variant: "outline" as const },
   ];
 
   return (
@@ -94,7 +113,7 @@ function ProductLinks({ links }: { links?: FeaturePageLink[] }) {
 function VisualFrame({ children, label }: { children: ReactNode; label: string }) {
   return (
     <DiagramSurface label={label} className="flex h-full min-h-80 items-center overflow-hidden border border-border p-4 sm:p-8">
-      <div className="w-full">{children}</div>
+      <div className="@container w-full">{children}</div>
     </DiagramSurface>
   );
 }
@@ -124,7 +143,7 @@ function DiagramNode({
 function S3ProtocolVisual() {
   return (
     <VisualFrame label="S3 API compatibility">
-      <div className="grid min-h-64 items-center gap-4 sm:grid-cols-[minmax(0,0.9fr)_auto_minmax(0,1.1fr)]">
+      <div className="grid min-h-64 items-center gap-4 @min-[30rem]:grid-cols-[1fr_auto_minmax(16rem,1.5fr)]">
         <div className="grid gap-3">
           <DataFlowPulse delay={0}>
             <DiagramNode icon={BracesIcon} label="AWS SDKs" />
@@ -136,16 +155,16 @@ function S3ProtocolVisual() {
             <DiagramNode icon={SquareTerminalIcon} label="S3 tools" />
           </DataFlowPulse>
         </div>
-        <div className="flex items-center justify-center gap-2 text-brand sm:flex-col">
+        <div className="flex items-center justify-center gap-2 text-brand @min-[30rem]:flex-col">
           <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em]">S3 API</span>
-          <DataFlowLine direction="vertical" className="sm:hidden" />
-          <DataFlowLine direction="horizontal" className="hidden sm:block" />
+          <DataFlowLine direction="vertical" className="@min-[30rem]:hidden" />
+          <DataFlowLine direction="horizontal" className="hidden @min-[30rem]:block" />
         </div>
         <DataFlowPulse delay={0.9} accent>
           <div className="border border-brand/60 bg-brand/5 p-5">
             <DatabaseIcon className="size-5 text-brand" />
             <p className="mt-5 text-xl font-semibold text-foreground">RustFS object layer</p>
-            <div className="mt-6 grid grid-cols-3 gap-2">
+            <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(4rem,1fr))] gap-2">
               {["Object", "Bucket", "Policy"].map((label) => (
                 <span
                   key={label}
@@ -172,10 +191,10 @@ function WebDavProtocolVisual() {
   return (
     <VisualFrame label="WebDAV">
       <div className="flex min-h-64 flex-col justify-center">
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-1 @sm:gap-3">
           {platforms.map(({ label, Icon }, index) => (
             <DataFlowPulse key={label} delay={index * 0.18}>
-              <div className="border border-border bg-background p-4 text-center">
+              <div className="border border-border bg-background px-1 py-4 text-center @sm:px-4">
                 <Icon className="mx-auto size-5 text-muted-foreground" />
                 <p className="mt-3 text-xs font-semibold text-foreground">{label}</p>
               </div>
@@ -225,7 +244,7 @@ function SwiftProtocolVisual() {
 function FtpProtocolVisual() {
   return (
     <VisualFrame label="FTP / FTPS">
-      <div className="grid min-h-64 items-center gap-5 sm:grid-cols-[1fr_auto_1fr]">
+      <div className="grid min-h-64 items-center gap-5 @md:grid-cols-[1fr_auto_1fr]">
         <div className="grid gap-3">
           <DataFlowPulse>
             <DiagramNode icon={MonitorCogIcon} label="Legacy apps" />
@@ -235,16 +254,16 @@ function FtpProtocolVisual() {
           </DataFlowPulse>
         </div>
         <div className="flex flex-col items-center gap-3 text-brand">
-          <DataFlowLine direction="vertical" className="sm:hidden" />
-          <DataFlowLine direction="horizontal" className="hidden sm:block" />
+          <DataFlowLine direction="vertical" className="@md:hidden" />
+          <DataFlowLine direction="horizontal" className="hidden @md:block" />
           <DataFlowPulse delay={0.58} accent>
             <span className="flex size-12 items-center justify-center border border-brand/60 bg-brand/5">
               <LockIcon className="size-5" />
             </span>
           </DataFlowPulse>
           <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.16em]">FTPS / TLS</span>
-          <DataFlowLine direction="vertical" className="sm:hidden" delay={0.45} />
-          <DataFlowLine direction="horizontal" className="hidden sm:block" delay={0.45} />
+          <DataFlowLine direction="vertical" className="@md:hidden" delay={0.45} />
+          <DataFlowLine direction="horizontal" className="hidden @md:block" delay={0.45} />
         </div>
         <DataFlowPulse delay={1.08} accent>
           <div className="border border-brand/60 bg-brand/5 p-5">
@@ -262,14 +281,14 @@ function McpProtocolVisual() {
   return (
     <VisualFrame label="MCP">
       <div className="mx-auto flex min-h-64 w-full max-w-lg flex-col justify-center">
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-1 @sm:gap-3">
           {[
             { label: "AI agent", Icon: BotIcon },
             { label: "Automation", Icon: WorkflowIcon },
             { label: "Tool client", Icon: WrenchIcon },
           ].map(({ label, Icon }, index) => (
             <DataFlowPulse key={label} delay={index * 0.18}>
-              <div className="border border-border bg-background p-4 text-center">
+              <div className="border border-border bg-background px-1 py-4 text-center @sm:px-4">
                 <Icon className="mx-auto size-5 text-muted-foreground" />
                 <p className="mt-3 text-xs font-semibold text-foreground">{label}</p>
               </div>
@@ -356,7 +375,7 @@ export default function FeaturePage({
 }: FeaturePageProps) {
   const story = stories[variant];
   const anchors = variant === "rdma"
-    ? productNavigation.find(page => page.href === "/product/rdma")?.features?.map(link => ({
+    ? productNavigation.find(page => page.href === "/product/rdma/")?.features?.map(link => ({
         title: link.title, id: link.href.split("#")[1],
       })) ?? []
     : sections.map(section => ({ title: section.title, id: sectionId(section.title, section.id) }));
@@ -367,7 +386,7 @@ export default function FeaturePage({
         <section className={style.hero}>
           <div className={style.lead}>
             <div className={style.crumb}>{labels.product}<span aria-hidden="true" />{title}</div>
-            <h1 className="type-display-md">{story.headline.map(part => <span key={part}>{part}</span>)}</h1>
+            <h1 className="type-headline-lg">{story.headline.map(part => <span key={part}>{part}</span>)}</h1>
             <div>
               <p>{story.summary}</p>
               <ProductLinks links={links} />

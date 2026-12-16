@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/app.config";
 import Link from "next/link";
 
-import FeaturePage, { type FeaturePageSection } from "@/components/business/feature-page";
+import FeaturePage, { ProductBenefits, type FeaturePageSection } from "@/components/business/feature-page";
 
 const title = "S3 Bucket & Site Replication | RustFS";
 const description =
@@ -118,6 +118,22 @@ export default function ReplicationPage() {
   return (
     <FeaturePage
       demo={<Replication />}
+      benefits={
+        <ProductBenefits title="Why enterprises choose replication" items={[
+          {
+            title: "Protect data with remote copies",
+            description: "RustFS automatically copies new object versions that match your rules to a remote bucket. If the source becomes unavailable, you can recover data from the versions already replicated.",
+          },
+          {
+            title: "Keep services available",
+            description: "If one site goes offline, a healthy peer can serve replicated data and accept new writes. Configure your application or load balancer to redirect requests to that site.",
+          },
+          {
+            title: "Simplify replication setup",
+            description: "Use the RustFS Console to select a destination bucket and filter objects by prefix or tag, or connect sites in a replication group. RustFS handles ongoing synchronization without custom copy scripts.",
+          },
+        ]} />
+      }
       title="Replication"
       description={heroDescription}
       sections={sections}
@@ -139,10 +155,6 @@ export default function ReplicationPage() {
           description:
             "Replicate selected prefixes and object tags to prioritize critical data and control cross-site transfer and storage costs.",
         },
-      ]}
-      links={[
-        { label: "Contact RustFS", href: "/contact-us/" },
-        { label: "Download", href: "/download", variant: "outline" },
       ]}
     />
   );
