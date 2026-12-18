@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SITE_CONFIG } from "@/app.config";
-import FeaturePage, { type FeaturePageSection } from "@/components/business/feature-page";
+import FeaturePage, { type FeaturePageFaqItem, type FeaturePageSection } from "@/components/business/feature-page";
 
 const path = "/product/pool-expansion/";
 const title = "Storage Pool Expansion for S3 Object Storage | RustFS";
@@ -76,6 +76,40 @@ const sections: FeaturePageSection[] = [
   },
 ];
 
+const faqs: FeaturePageFaqItem[] = [
+  {
+    question: "What requirements must existing and new pools meet during expansion?",
+    answer: (
+      <>
+        The striping and erasure coding (EC) configuration must be identical across existing and new pools. Specifically,
+        these three environment variables must have the same values:{" "}
+        <code className="type-code">RUSTFS_ERASURE_SET_DRIVE_COUNT</code>,{" "}
+        <code className="type-code">RUSTFS_STORAGE_CLASS_STANDARD</code>, and{" "}
+        <code className="type-code">RUSTFS_STORAGE_CLASS_RRS</code>.
+      </>
+    ),
+  },
+  {
+    question: "Does pool expansion cause service downtime?",
+    answer:
+      "Hot expansion runs online with zero downtime and does not interrupt S3 services. Cold expansion requires restarting all nodes, which causes a brief service interruption lasting only a few seconds.",
+  },
+  {
+    question: "Do existing and new pools need the exact same node count, drive count, and configuration?",
+    answer:
+      "No. Only the striping and EC configuration must match. For example, if an existing pool uses a 4x4 topology, the new pool can use 4x4, 4x8, 8x8, or another compatible topology.",
+  },
+  {
+    question: "Is there a limit on the number of pools you can add?",
+    answer: "No. There is no limit on the number of pools, and you can continuously expand a cluster with multiple pools.",
+  },
+  {
+    question: "Can existing and new pools run different RustFS versions?",
+    answer:
+      "Different RustFS versions may introduce data compatibility issues. We recommend running the same RustFS version across both existing and new pools.",
+  },
+];
+
 function PoolDiagram() {
   return (
     <figure className="border border-border bg-muted p-4 sm:p-6">
@@ -135,6 +169,7 @@ export default function PoolExpansionPage() {
       demo={<PoolDiagram />}
       benefits={<ExpansionBenefits />}
       sections={sections}
+      faqs={faqs}
       links={[
         { label: "Contact RustFS", href: "/contact-us/" },
         { label: "Download", href: "/download", variant: "outline" },

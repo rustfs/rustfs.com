@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/app.config";
 import Link from "next/link";
 
-import FeaturePage, { ProductBenefits, type FeaturePageSection } from "@/components/business/feature-page";
+import FeaturePage, { ProductBenefits, type FeaturePageFaqItem, type FeaturePageSection } from "@/components/business/feature-page";
 
 const title = "S3 Bucket & Site Replication | RustFS";
 const description =
@@ -114,6 +114,29 @@ const sections: FeaturePageSection[] = [
   },
 ];
 
+const faqs: FeaturePageFaqItem[] = [
+  {
+    question: "Is bucket replication synchronous or asynchronous?",
+    answer: "Bucket replication supports both synchronous and asynchronous modes.",
+  },
+  {
+    question: "Is there a limit on the number of sites in site replication?",
+    answer: "No. There is no limit on the number of sites, and a single site can be configured with multiple remote sites.",
+  },
+  {
+    question: "Can a remote site in site replication be another S3-compatible system?",
+    answer: "Currently, site replication only supports RustFS. All participating sites must run RustFS.",
+  },
+  {
+    question: "Does site replication fail over automatically during an outage?",
+    answer: "No. Failover is not automatic and requires an external load balancer or failover layer, such as Keepalived.",
+  },
+  {
+    question: "Is site replication unidirectional or bidirectional?",
+    answer: "Site replication operates in active-active mode with bidirectional data synchronization.",
+  },
+];
+
 export default function ReplicationPage() {
   return (
     <FeaturePage
@@ -137,6 +160,7 @@ export default function ReplicationPage() {
       title="Replication"
       description={heroDescription}
       sections={sections}
+      faqs={faqs}
       variant="replication"
       highlightsTitle="Replication use cases"
       highlights={[

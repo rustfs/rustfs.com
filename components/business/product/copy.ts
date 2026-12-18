@@ -4,6 +4,7 @@ export const labels = {
   contact: "Contact RustFS",
   contactHref: "/contact-us/",
   reference: "Deployment notes",
+  faq: "Frequently asked questions",
   restore: "Restore all drives",
   online: "Online",
   offline: "Offline",
