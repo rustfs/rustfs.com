@@ -99,7 +99,7 @@ const sections: FeaturePageSection[] = [
         title: "Optional engine",
         description: (
           <>
-            Build it with the Apache-2.0 <code className="type-code">bucket-engines</code> Cargo feature. A KV-cache bucket rejects versioning, Object Lock, quotas, replication, lifecycle rules, notifications, and table catalogs.
+            Register the engine with the Apache-2.0 <code className="type-code">bucket-engines</code> Cargo feature. The owner and client RDMA path also needs the Linux <code className="type-code">nixl</code> feature and <code className="type-code">RUSTFS_NIXL_ENABLE</code>. A KV-cache bucket rejects versioning, Object Lock, quotas, replication, lifecycle rules, notifications, and table catalogs.
           </>
         ),
       },

@@ -117,7 +117,7 @@ const sections: FeaturePageSection[] = [
       {
         title: "One transport per build",
         description:
-          "When a build enables both features, NIXL serves every RDMA request and the cuObject settings are ignored.",
+          "When a build enables both features, NIXL serves the RDMA requests. Shared pipeline settings that keep the cuObject name, such as inflight writes and GET fan-out, still apply to that path.",
       },
     ],
   },
