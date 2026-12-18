@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700">
+  <style>
+    text { font-family: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; fill: #0B0E14; }
+    .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .h { font-size: 22px; font-weight: 600; }
+    .box { font-size: 15px; font-weight: 600; }
+    .sm { font-size: 13px; fill: #424853; }
+    .lbl { font-size: 12px; letter-spacing: 1px; fill: #5A616D; }
+    .w { fill: #FFFFFF; }
+    .blue { fill: #0062FF; }
+    .ox { fill: #B33A10; }
+  </style>
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5A616D"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0062FF"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#FF5E14"/></marker>
+  </defs>
+  <rect width="1200" height="700" fill="#FFFFFF"/>
+  <line x1="600" y1="30" x2="600" y2="640" stroke="#DCE0E6" stroke-width="1"/>
+
+  <!-- GET -->
+  <text x="40" y="52" class="h">GET over RDMA</text>
+  <rect x="60" y="80" width="190" height="44" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="155" y="108" class="box" text-anchor="middle">Client</text>
+  <rect x="350" y="80" width="190" height="44" fill="#F4F6F9" stroke="#0062FF" stroke-width="1.5"/>
+  <text x="445" y="108" class="box blue" text-anchor="middle">RustFS server</text>
+  <line x1="155" y1="124" x2="155" y2="620" stroke="#C4C9D2" stroke-width="1"/>
+  <line x1="445" y1="124" x2="445" y2="620" stroke="#C4C9D2" stroke-width="1"/>
+
+  <text x="125" y="160" class="sm mono">1 · register buffer (DRAM or VRAM)</text>
+  <path d="M155 172 L125 172 L125 190 L149 190" stroke="#5A616D" stroke-width="1.5" fill="none" marker-end="url(#ag)"/>
+
+  <path d="M155 240 L439 240" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ag)"/>
+  <text x="297" y="228" class="sm mono" text-anchor="middle">2 · signed GET, empty body</text>
+  <text x="297" y="260" class="sm mono" text-anchor="middle">+ RDMA descriptor headers</text>
+
+  <text x="540" y="350" class="sm mono" text-anchor="end">3 · auth, locate, read drives, decode</text>
+  <path d="M445 290 L540 290 L540 326 L451 326" stroke="#5A616D" stroke-width="1.5" fill="none" marker-end="url(#ag)"/>
+
+  <path d="M445 380 L161 380" stroke="#FF5E14" stroke-width="3" marker-end="url(#ao)"/>
+  <text x="303" y="368" class="sm mono ox" text-anchor="middle">4 · server RDMA WRITE into client buffer</text>
+
+  <path d="M445 470 L161 470" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ag)"/>
+  <text x="303" y="458" class="sm mono" text-anchor="middle">5 · HTTP 200/206, empty body</text>
+  <text x="303" y="492" class="sm mono" text-anchor="middle">x-amz-rdma-reply · bytes-transferred</text>
+
+  <text x="125" y="540" class="sm mono">6 · buffer is ready to use</text>
+  <path d="M155 552 L125 552 L125 570 L149 570" stroke="#5A616D" stroke-width="1.5" fill="none" marker-end="url(#ag)"/>
+
+  <!-- PUT -->
+  <text x="640" y="52" class="h">PUT / UploadPart over RDMA</text>
+  <rect x="660" y="80" width="190" height="44" fill="#F4F6F9" stroke="#C4C9D2" stroke-width="1"/>
+  <text x="755" y="108" class="box" text-anchor="middle">Client</text>
+  <rect x="950" y="80" width="190" height="44" fill="#F4F6F9" stroke="#0062FF" stroke-width="1.5"/>
+  <text x="1045" y="108" class="box blue" text-anchor="middle">RustFS server</text>
+  <line x1="755" y1="124" x2="755" y2="620" stroke="#C4C9D2" stroke-width="1"/>
+  <line x1="1045" y1="124" x2="1045" y2="620" stroke="#C4C9D2" stroke-width="1"/>
+
+  <text x="725" y="160" class="sm mono">1 · data in registered buffer</text>
+  <path d="M755 172 L725 172 L725 190 L749 190" stroke="#5A616D" stroke-width="1.5" fill="none" marker-end="url(#ag)"/>
+
+  <path d="M755 240 L1039 240" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ag)"/>
+  <text x="897" y="228" class="sm mono" text-anchor="middle">2 · signed PUT, empty body</text>
+  <text x="897" y="260" class="sm mono" text-anchor="middle">+ RDMA descriptor headers</text>
+
+  <path d="M1045 340 L761 340" stroke="#FF5E14" stroke-width="3"/>
+  
+  <text x="897" y="328" class="sm mono ox" text-anchor="middle">3 · server RDMA READ from client buffer</text>
+  <text x="897" y="362" class="sm" text-anchor="middle">request travels server → client; data returns client → server</text>
+
+  <text x="1145" y="460" class="sm mono" text-anchor="end">4 · checksum, erasure encode, write drives</text>
+  <path d="M1045 400 L1145 400 L1145 436 L1051 436" stroke="#5A616D" stroke-width="1.5" fill="none" marker-end="url(#ag)"/>
+
+  <path d="M1045 500 L761 500" stroke="#5A616D" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ag)"/>
+  <text x="897" y="488" class="sm mono" text-anchor="middle">5 · HTTP response, empty body</text>
+  <text x="897" y="522" class="sm mono" text-anchor="middle">x-amz-rdma-reply: 200 · bytes-transferred</text>
+
+  <line x1="40" y1="654" x2="1160" y2="654" stroke="#DCE0E6" stroke-width="1"/>
+  <text x="40" y="678" class="lbl mono">DASHED: SIGNED S3 HTTP CONTROL PLANE · OXIDE: SERVER-INITIATED ONE-SIDED RDMA DATA PLANE</text>
+</svg>

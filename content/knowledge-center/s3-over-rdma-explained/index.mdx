@@ -1,0 +1,424 @@
+---
+title: "S3 Over RDMA Explained: Signed S3 Requests, Object Data Moved by the Server"
+slug: s3-over-rdma-explained
+description: >-
+  A deep dive into S3 over RDMA: why the HTTP data path costs CPU on fast
+  networks, how a signed S3 request and a server-initiated one-sided RDMA
+  transfer split control from data, what the RDMA headers and replies mean,
+  where the idea came from, and how RustFS implements it.
+date: '2026-12-18T00:00:00.000Z'
+tags:
+  - S3 Over RDMA
+  - RDMA
+  - AI Infrastructure
+  - RustFS
+image: /images/knowledge/s3-over-rdma/cover.png
+---
+
+Object storage speaks HTTP. That was one of the reasons it won: any language,
+any platform, and any tool can send a `PUT` or a `GET` and get bytes back
+through a protocol the whole internet already understands. For backups,
+archives, and web assets, that is exactly right.
+
+AI workloads changed the shape of the traffic. A GPU cluster loading model
+weights wants tens or hundreds of gigabytes moved into GPU memory as quickly as
+the network allows. An inference server offloading its KV cache writes and
+reads large objects repeatedly, often straight from or into GPU memory. On
+100 GbE and faster networks, the HTTP path that made object storage universal
+starts to spend a surprising amount of CPU just copying bytes between buffers.
+
+S3 over RDMA is a way to keep the S3 API and replace only the way the bytes
+travel. The request stays an ordinary signed S3 call. The object data moves
+over RDMA, remote direct memory access, directly between the client's memory
+and the storage server.
+
+This article explains the idea from the ground up: what RDMA is, why the HTTP
+data path costs CPU, how S3 over RDMA splits one request into a control plane
+and a data plane, what happens on a `GET` and a `PUT`, where the idea came
+from, who implements it, and when it is worth using.
+
+## Why the HTTP data path costs CPU
+
+Start with an ordinary S3 `GET` over HTTP and TCP. The object data roughly
+travels like this:
+
+1. The storage node reads the object's shards from disk, reconstructs the
+   object, and holds it in a user-space buffer.
+2. `send()` copies that data into the kernel's TCP send buffer, where the
+   kernel segments it and computes checksums.
+3. The network card sends Ethernet, IP, and TCP packets.
+4. On the client, the kernel receives the packets, reassembles the stream, and
+   places the bytes in the socket receive buffer.
+5. `recv()` copies the bytes again into the application's user-space buffer.
+6. If the destination is GPU memory, one more copy moves the data from host
+   memory into the GPU.
+
+Every byte passes through the kernel's network stack, is copied at least two
+or three times, and needs several system calls. As link speeds grow, the first
+resource to run out is often CPU, not the wire. A `PUT` pays the same costs in
+the opposite direction, and on the server side it adds checksum and encoding
+work of its own.
+
+## RDMA in one page
+
+RDMA lets the network card of one machine read or write the memory of another
+machine directly. Three ideas matter for understanding S3 over RDMA.
+
+**Registered memory.** Before a network card can touch a buffer, the
+application registers that buffer with it. The kernel pins the pages in place
+and maps the addresses the card will use. Registration produces keys: a local
+key for the owning machine, and a remote key, the **rkey**, that a peer needs
+to access the buffer. A peer can only reach memory whose address and rkey it
+has been given.
+
+**One-sided READ and WRITE.** An RDMA WRITE puts local data into a remote
+buffer. An RDMA READ pulls data from a remote buffer into local memory. Both
+are carried out by the initiator's network card. The remote CPU does not have
+to receive packets, copy data, or even know that a transfer is happening; only
+the initiator gets a completion notification.
+
+**Kernel bypass.** The application posts work requests to the network card from
+user space, and the card moves data between registered buffers with DMA. The
+data does not pass through the kernel protocol stack or socket buffers.
+
+RDMA runs over InfiniBand, over Ethernet with RoCE, or over TCP with iWARP.
+GPU memory can be registered too, through GPUDirect RDMA, so a network card
+can read or write GPU memory without a detour through host memory.
+
+The pattern of keeping a protocol's commands while handing its bulk data to
+RDMA is older than S3. iSER carried iSCSI data over RDMA (RFC 5046, 2007),
+NFS gained an RDMA transport on top of RPC-over-RDMA (RFC 5666, 2010), SMB
+Direct brought RDMA to SMB in Windows Server 2012, and NVMe over Fabrics
+(specification 1.0, 2016) supports RDMA transports. S3 over RDMA applies the
+same idea to an HTTP-based object API.
+
+## Control plane and data plane
+
+The core design of S3 over RDMA is to split one S3 request into two paths.
+
+- **The control plane** is still a signed S3 HTTP request. Authentication,
+  authorization, bucket and key, range handling, and quotas work as before. The
+  request body is empty. Instead, request headers carry an RDMA descriptor that
+  names the client's registered buffer.
+- **The data plane** is RDMA. The object bytes move between the storage server
+  and the client's registered memory, which can be host memory or GPU memory.
+
+The roles are worth stating precisely, because they are easy to mix up:
+
+- The **client** is whoever sends the S3 request, for example an inference or
+  training node with GPUs. It registers its buffer, puts the descriptor in the
+  request, and waits for the response.
+- The **server** is the object store. It **initiates** the RDMA transfer.
+
+So the request is started by the client as a signed S3 call, but the data
+movement is started by the server. The client is the passive side of the RDMA
+transfer.
+
+Two more clarifications prevent common misunderstandings:
+
+- The client's registered buffer is host DRAM or GPU VRAM. It is not an SSD
+  block address.
+- The object itself lives on the server's drives. Moving data between the
+  server and its own drives is local storage I/O, a separate path from the
+  RDMA network between client and server.
+
+![Comparison of the data path for an S3 GET over HTTP and over RDMA: over HTTP the object bytes travel in the HTTP response body through kernel buffers and copies, while over RDMA a signed S3 request carries a buffer descriptor and the server RDMA-writes the bytes into the client's registered memory](/images/knowledge/s3-over-rdma/http-vs-rdma-get.svg)
+
+## The wire protocol
+
+There is a document titled *S3 RDMA Protocol Specification*, version 1.0,
+dated October 2025 and marked Draft. It is published in a fork of
+`awslabs/aws-c-s3` on the branch `nvidia_rdma`, and NIXL source comments refer
+to it as the "AWS S3 RDMA spec". We have not found an official AWS publication
+of this specification or an AWS announcement that Amazon S3 supports RDMA, so
+treat it as a draft associated with that branch, not as an official AWS
+standard.
+
+The draft defines a small set of headers:
+
+| Direction | Header | Meaning |
+| --- | --- | --- |
+| Request | `x-amz-rdma-token` | An opaque RDMA descriptor from the client. It encodes the buffer location, size, access keys, and connection context. The format is specific to the provider. |
+| Response | `x-amz-rdma-reply` | `200` full transfer succeeded, `206` ranged GET succeeded, `204` no content, `501` the server declined RDMA. A missing header also means declined. |
+| Response | `x-amz-rdma-bytes-transferred` | The number of bytes actually transferred over RDMA for a GET. |
+
+The draft also sets the signing rules. A `PUT` over RDMA has
+`Content-Length: 0` and an empty body, uses
+`x-amz-content-sha256: UNSIGNED-PAYLOAD` because the payload never crosses
+HTTP, and the token must be part of the signed headers. When RDMA succeeds,
+the response has `Content-Length: 0` and no body. Each part of a multipart
+upload negotiates RDMA independently, and checksums are computed over the
+original buffer data.
+
+## What happens on a GET
+
+A `GET` over RDMA has six steps:
+
+1. The client allocates a buffer and registers it with its network card, in
+   host memory or GPU memory.
+2. The client sends a signed `GET /bucket/key`, optionally with `Range`, and
+   puts the RDMA descriptor of its buffer in the request headers.
+3. The server authenticates and authorizes the request, locates the object,
+   reads it from its drives, and decodes it if it is erasure-coded, exactly as
+   for an HTTP `GET`.
+4. The server **RDMA WRITEs** the data into the client buffer named by the
+   descriptor.
+5. After the RDMA writes have completed, the server sends the HTTP response:
+   status 200 or 206, an empty body, and the headers `x-amz-rdma-reply` and
+   `x-amz-rdma-bytes-transferred`.
+6. When the response arrives, the client can read or reuse its buffer.
+
+## What happens on a PUT
+
+A `PUT`, or an `UploadPart`, runs the other way:
+
+1. The client places the data to upload in a registered buffer.
+2. The client sends a signed `PUT` with an empty body and the descriptor in the
+   headers.
+3. The server **RDMA READs** the data from the client's buffer into its own
+   registered staging memory.
+4. The data enters the normal `PUT` pipeline: checksums, erasure-coding
+   encoding, and writes to the drives.
+5. The server responds with `x-amz-rdma-reply: 200` and the number of bytes
+   transferred.
+
+The direction is the part to remember: for a `GET` the server writes into the
+client's memory, and for a `PUT` the server reads from the client's memory. In
+both cases the server is the one that starts the RDMA operation.
+
+![Sequence of an S3 GET and an S3 PUT over RDMA: the client registers a buffer and sends a signed S3 request with a descriptor, the server RDMA-writes data into the client buffer for GET or RDMA-reads it from the client buffer for PUT, and the server replies with x-amz-rdma-reply](/images/knowledge/s3-over-rdma/get-put-sequence.svg)
+
+## How the client knows RDMA was used
+
+The HTTP status code alone does not tell the client whether the data moved
+over RDMA. A server that declines RDMA can still answer with HTTP 200. The
+answer is in `x-amz-rdma-reply`, together with the byte count in
+`x-amz-rdma-bytes-transferred`.
+
+What happens when RDMA is declined differs between `GET` and `PUT`, and between
+implementations:
+
+- **Draft specification, GET declined.** The server can return the object in
+  the HTTP response body, so the operation still succeeds.
+- **Draft specification, PUT declined.** The server received no data, because
+  the body was empty. It returns `x-amz-rdma-reply: 501`, and the client must
+  retry with the data in the HTTP body.
+- **MinIO AIStor.** When the server cannot handle a request over RDMA, it
+  returns `x-amz-rdma-reply: 501` and an S3 error rather than silently switching
+  to HTTP. Retrying without the token is up to the client.
+- **RustFS.** If the RDMA service is disabled or the RDMA headers are
+  malformed, `x-amz-rdma-reply` is omitted. A `GET` then falls back to the
+  normal HTTP body, but an empty-body `PutObject` or `UploadPart` is processed
+  as an ordinary 0-byte write.
+
+That last case is the dangerous one. A client that sends an empty body to a
+server that ignores the RDMA headers can overwrite an existing key with a
+0-byte object. The RustFS documentation therefore recommends staging writes
+through multipart `UploadPart` when the client does not know whether the
+server supports RDMA, and calling `CompleteMultipartUpload` only after every
+part's response carries `x-amz-rdma-reply: 200` and
+`x-amz-rdma-bytes-transferred`. The `rc` client does this with
+`--data-transport auto|rdma`.
+
+Benchmark tools have the same blind spot. The RDMA documentation of MinIO's
+`warp` warns that the underlying library falls back to HTTP when an RDMA
+transfer cannot be set up, that `warp` cannot see this, and that the server's
+RDMA counters are the way to confirm RDMA was used.
+
+## GPU memory
+
+Because the descriptor names registered client memory, the protocol does not
+care whether that memory is host DRAM or GPU VRAM. If the client's network
+card can reach GPU memory through GPUDirect RDMA, the server can write an
+object straight into the GPU, and read an upload straight out of it.
+
+The RustFS documentation notes that a `vram` buffer works when GPUDirect runs
+over `dma-buf` with the open NVIDIA kernel modules, without
+`nvidia_peermem`, and that the storage nodes themselves do not need GPUs.
+
+## A short history
+
+- **2007–2016.** Storage protocols adopt RDMA for bulk data while keeping
+  their command semantics: iSER (2007), NFS over RDMA (2010), SMB Direct
+  (Windows Server 2012), and NVMe over Fabrics (2016).
+- **2025-02-18.** VAST publishes *The Rise of S3/RDMA*, describing a control
+  plane on HTTP/TCP with object data over RDMA, and says it is integrating S3
+  over RDMA into VAST AI OS.
+- **2025-10.** The *S3 RDMA Protocol Specification* draft, version 1.0,
+  appears on the `nvidia_rdma` branch of an `aws-c-s3` fork.
+- **2025-11-14.** NVIDIA publishes *RDMA for S3-compatible storage*, describing
+  client and server libraries, naming Cloudian, Dell, and HPE as integrating
+  them, and saying NVIDIA is working with partners toward standardization.
+- **2026-08-07.** MinIO AIStor first ships an RDMA build in a stable release,
+  after offering it in edge builds from `EDGE.2026-06-01`.
+- **2026-08-19.** Dell announces work with NVIDIA to contribute the accelerated
+  engine of the NIXL `OBJ` plugin upstream, so vLLM and LMCache can offload KV
+  cache to Dell ObjectScale through cuObject.
+- **2026-11-15.** RustFS merges S3 over RDMA with NIXL and cuObject transports
+  in pull request #9394.
+- **2026-12-03.** VAST publishes an S3 over RDMA article and says the feature
+  will be generally available in VAST AI OS 5.6.
+
+The motivation behind this timeline is AI infrastructure. Training repeatedly
+reads large datasets and periodically writes checkpoints. Inference cold
+starts and autoscaling need model weights loaded into GPU memory quickly.
+Long-context inference produces large KV caches that are cheaper to store and
+fetch than to recompute when prefix reuse is high. Object storage already
+holds much of this data and offers a familiar S3 API, multitenancy, and
+portability, and RDMA removes the CPU and copy cost of the HTTP hop while
+letting data land directly in GPU memory.
+
+## The implementations
+
+Several systems implement S3 over RDMA, with different levels of maturity:
+
+| Implementation | What it is |
+| --- | --- |
+| NVIDIA cuObject | A client library and a server library. The client library, integrated into GPU applications or S3 SDKs, creates the `x-amz-rdma-token`; the server library, integrated into storage servers, performs the RDMA WRITE for `GET` and RDMA READ for `PUT`. Supports `PUT`, `GET`, `UploadPart`, and ranged `GET`. |
+| NIXL `OBJ` backend | NIXL's object storage backend has plain S3, S3 CRT, and accelerated S3 over RDMA executors. The accelerated engine needs `cuobjclient` and is selected with `accelerated=true`. |
+| MinIO AIStor | A separate RDMA build of the commercial edition. The S3 over RDMA path is triggered by the client's `x-amz-rdma-token` and supports `GetObject`, `PutObject`, and `UploadPart`. |
+| SeaweedFS Enterprise | Implements the cuObject convention: a signed `GET` carries `x-amz-rdma-token`, and volume servers RDMA-write chunks directly into the client buffer. Marked beta; `PUT` must be enabled manually, and multipart upload is not supported. |
+| Dell ObjectScale, Cloudian HyperStore, HPE Alletra Storage MP X10000 | Named by NVIDIA's 2025-11-14 blog as storage partners integrating its libraries. |
+| VAST | Previewed in 2025-02; announced for general availability in VAST AI OS 5.6 in 2026-12. |
+| RustFS | Open-source implementation in the public repository. Two transports, cuObject and NIXL/UCX, described below. |
+
+Some related systems use RDMA but are not S3 over RDMA. Ceph has an
+experimental `async+rdma` messenger for its internal communication, not for
+the S3 interface. DAOS is built on RDMA and places read data directly into
+application buffers, but through its own API. Mooncake moves KV cache between
+nodes over RDMA and can use object storage as a backend through S3 APIs.
+LMCache has an S3 backend over the AWS CRT client. KV cache systems decide
+where KV data lives and how it is tiered; S3 over RDMA decides how bytes move
+on the object storage hop. The two can be combined, with a KV cache system
+acting as the S3 client.
+
+## S3 over RDMA in RustFS
+
+S3 over RDMA is open source. The cuObject and NIXL/UCX transports are in the
+public [RustFS repository](https://github.com/rustfs/rustfs), under the Apache
+License 2.0, alongside the rest of the server. They are optional Cargo
+features: compile one in with `--features nixl` or `--features cuobject`. A
+binary built without either feature does not include that transport, and when
+both are compiled together, `nixl` takes precedence. Both share the same
+server pipeline, including segment fan-out for large plain `GET`s, staging
+chunks, and a shard arena. Both were merged on 2026-11-15 in pull request
+#9394.
+
+**cuObject transport** (`--features cuobject`, linking NVIDIA's
+`libcuobjserver`). The client sends a signed `GET` with
+`x-amz-rdma-token`, whose value is a colon-separated list of hexadecimal
+fields describing the buffer. The response keeps the usual `GetObject` headers,
+including the ETag, has an empty body, and adds `x-amz-rdma-reply` and
+`x-amz-rdma-bytes-transferred`. The byte-count header is omitted when zero
+bytes were written, including a successful GET of an empty object. For `PUT`
+and `UploadPart`, the object length is the buffer length in the token, and the
+server RDMA-reads the data into
+staging chunks. Clients include the NIXL `OBJ` plugin, used by the SGLang
+`--load-format rdma` loader, and `rc --rdma-backend cuobject`.
+
+**NIXL/UCX transport** (`--features nixl`). Instead of `x-amz-rdma-token`, the
+client sends three RustFS headers:
+
+- `x-rustfs-nixl-agent`: the client's NIXL agent name.
+- `x-rustfs-nixl-metadata`: the client's agent metadata, base64-encoded, which
+  carries the GID, LID, and queue-pair numbers UCX needs to address the client.
+- `x-rustfs-nixl-buffer`: `<dram|vram>:<device>:<address>:<length>`, naming the
+  registered buffer. A `GET` writes the object or range into it from offset 0;
+  a `PUT` reads from it.
+
+The server moves the data with a NIXL WRITE for `GET` or a NIXL READ for
+`PUT`. The reply uses the same `x-amz-rdma-reply` and
+`x-amz-rdma-bytes-transferred` headers as the cuObject transport, has an empty
+body, and is sent only after the last native transfer has completed. A 0-byte
+GET still returns `x-amz-rdma-reply` and an empty body, and omits
+`x-amz-rdma-bytes-transferred`, so a missing byte count on that response is
+not a declined transfer. The client advertises at least a 1-byte registered
+window for that GET.
+
+| | cuObject | NIXL/UCX |
+| --- | --- | --- |
+| Build feature | `cuobject` | `nixl` |
+| Request descriptor | `x-amz-rdma-token` | `x-rustfs-nixl-agent`, `x-rustfs-nixl-metadata`, `x-rustfs-nixl-buffer` |
+| GET data movement | server RDMA WRITE | server NIXL WRITE |
+| PUT data movement | server RDMA READ | server NIXL READ |
+| Reply | `x-amz-rdma-reply`, `x-amz-rdma-bytes-transferred` (omitted when zero) | same |
+
+The design targets two LLM workloads: loading model weights, about 1.5 TB per
+replica and read many times, and offloading KV cache, many 10–60 MB objects
+written once per prefill and read back by any node.
+
+Node-to-node shard traffic can also move over NIXL with
+`RUSTFS_INTERNODE_DATA_TRANSPORT=nixl`, while the control request stays on
+internode HTTP. That is internal cluster traffic, separate from the client
+last hop described in this article.
+
+### Related: KV cache buckets
+
+S3 over RDMA is a transport. RustFS also has a storage engine aimed at the KV
+cache workload: the `kv-cache` bucket engine. It stores each entry whole on one
+drive of one owner node, without slicing, parity, or distributed locks, and
+treats a missing or corrupt entry as a cache miss. It reuses the same NIXL
+agents and registered memory as the object layer, and its owner nodes initiate
+RDMA in both directions: they pull written values from the client with an RDMA
+READ and push read values to the client with an RDMA WRITE. Ordinary buckets,
+including buckets that hold model weights, keep the erasure-coded object
+layer. The transport and the engine solve different problems: one changes how
+bytes travel, the other changes how KV cache entries are stored.
+
+## When it is useful, and what it costs
+
+S3 over RDMA is most useful when large objects move between object storage and
+machines with RDMA network cards, especially GPU nodes: loading model weights
+into GPU memory, reading training data, writing checkpoints, and offloading
+and restoring KV cache.
+
+It keeps the parts of S3 that applications depend on. Requests are still
+signed, authorization and bucket policies still apply, and ordinary HTTP
+clients can read and write the same data. RDMA is negotiated per request, so
+RDMA clients and HTTP clients can use the same server.
+
+The costs and limits:
+
+- **Hardware and setup.** You need RDMA network cards and a suitable
+  InfiniBand or RoCE network. Memory must be registered and pinned, which
+  usually means raising the locked-memory limit. GPUDirect performance also
+  depends on PCIe topology.
+- **Small objects.** Every request still pays for an HTTP control round trip
+  and the fixed cost of an RDMA transfer, so the smaller the object, the
+  larger that share becomes.
+- **Registered memory is finite.** Registration has a cost, and the server's
+  staging pool limits concurrency. RustFS sizes its pool with settings such as
+  `RUSTFS_NIXL_POOL_BYTES`.
+- **The server CPU still works.** The server still handles the HTTP request,
+  authorization, disk reads, erasure coding, and checksums. The RustFS design
+  notes say large `PUT`s are CPU-bound rather than link-bound, and the
+  optimizations went into MD5 offload, zero-copy bodies, and allocator
+  settings.
+- **Fallback rules differ.** Implementations disagree on how a decline is
+  signalled, whether a `GET` falls back to HTTP, and what a declined `PUT`
+  does. Check the reply headers rather than assuming.
+- **Security.** The descriptor contains an rkey, which is an access credential
+  for a memory region. The draft requires the token to be signed and to have a
+  limited lifetime and scope, and leaves data-channel security to each
+  implementation.
+- **Standardization.** What exists publicly is a 2025-10 draft and
+  partner-driven standardization efforts. Token formats are
+  implementation-defined, so interoperability depends on clients and servers
+  following the same convention.
+
+## The one-paragraph answer
+
+S3 over RDMA keeps the S3 API and changes how object bytes travel. The client
+sends an ordinary signed S3 request with an empty body and an RDMA descriptor
+that names a registered buffer in its host or GPU memory. The server
+authenticates the request, then moves the data itself with one-sided RDMA: it
+RDMA-writes into the client's buffer for a `GET` and RDMA-reads from it for a
+`PUT`. The response has no body, and `x-amz-rdma-reply` tells the client
+whether RDMA was actually used. The idea follows older storage protocols that
+moved bulk data over RDMA, and it is aimed at AI workloads that move large
+objects to and from GPU memory. RustFS implements it in the open-source
+project with two optional transports, cuObject and NIXL/UCX, merged on
+2026-11-15. For the product view
+of the feature, see [S3 Over RDMA](/product/rdma/); for how objects are stored
+and protected on disk, read
+[Erasure Coding Explained](/knowledge-center/erasure-coding-explained/).
