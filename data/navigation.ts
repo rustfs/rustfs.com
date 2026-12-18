@@ -59,9 +59,6 @@ export const productNavigation: NavigationItem[] = [
     href: "/product/rdma/",
     features: [
       { title: "S3 HTTPS and RDMA", href: "/product/rdma/#s3-over-rdma" },
-      { title: "Last-hop transports", href: "/product/rdma/#last-hop-transports" },
-      { title: "I/O flow", href: "/product/rdma/#io-flow" },
-      { title: "Lab benchmarks", href: "/product/rdma/#laboratory-performance" },
     ],
   },
   {
@@ -72,6 +69,7 @@ export const productNavigation: NavigationItem[] = [
       { title: "On-demand migration", href: "/product/data-management/#on-demand-migration" },
       { title: "S3", href: "/product/data-management/#s3" },
       { title: "S3 Tables", href: "/product/data-management/#s3-tables" },
+      { title: "KV Bucket (Alpha)", href: "/product/data-management/#kv-bucket" },
     ],
   },
   {

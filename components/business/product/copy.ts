@@ -37,16 +37,16 @@ export const stories = {
   rdma: {
     headline: ["S3 over RDMA"],
     summary:
-      "Signed S3 requests use HTTPS. With an RDMA transport enabled in the enterprise kernel, RustFS transfers object data directly to or from registered client memory.",
-    guide: "Transports and lab results",
+      "Move large object data directly while applications continue to use S3. Turn the direct path on for the clients and networks that support it.",
+    guide: "S3 and direct transfer",
     next: "RDMA deployment support",
     href: "/contact-us/",
   },
   data: {
     headline: ["Object data management"],
     summary:
-      "Migrate objects on demand, manage bucket lifecycles, and explore S3 Tables (Preview). During migration, RustFS fetches missing objects on the first read and serves later reads locally.",
-    guide: "Migration, lifecycle, and tables",
+      "Migrate objects on demand, manage bucket lifecycles, explore S3 Tables (Preview), and try KV Bucket (Alpha) for KV-cache pages. During migration, RustFS fetches missing objects on the first read and serves later reads locally.",
+    guide: "Migration, lifecycle, tables, and KV cache",
     next: "On-demand migration guide",
     href: "https://docs.rustfs.com/en/administration/data/bucket/on-demand-migration",
   },
@@ -97,14 +97,6 @@ export const protocols = {
     "FTPS enabled when TLS is configured",
     "Separate service with S3 credentials",
   ],
-} as const;
-
-export const rdmaLab = {
-  label: "RDMA / HTTP throughput at matched concurrency",
-  run: "Lab run",
-  note: "Nov 18–19, 2026 · 2 clients, 2 servers, 6 SSDs, EC:3. Server builds and run durations differed.",
-  full: "Full lab results",
-  unit: "concurrent",
 } as const;
 
 export const manifest = {

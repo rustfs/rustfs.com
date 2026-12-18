@@ -4,9 +4,9 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   alternates: { canonical: "product/data-management/" },
-  title: "Data Management & S3 Tables (Preview) | RustFS Object Storage",
+  title: "Data Management, S3 Tables (Preview) & KV Bucket (Alpha) | RustFS",
   description:
-    "Migrate objects on demand, manage buckets, and automate expiration with lifecycle rules in RustFS. Explore S3 Tables (Preview) for Apache Iceberg workloads.",
+    "Migrate objects on demand, manage buckets, and automate expiration with lifecycle rules in RustFS. Explore S3 Tables (Preview) and KV Bucket (Alpha) for KV-cache pages.",
   keywords: [
     "RustFS",
     "data management",
@@ -14,6 +14,8 @@ export const metadata: Metadata = {
     "S3 compatibility",
     "on-demand migration",
     "S3 Tables",
+    "KV Bucket",
+    "KV cache",
     "Apache Iceberg",
     "bucket quota",
     "multipart upload",
@@ -74,6 +76,32 @@ const sections: FeaturePageSection[] = [
       {
         title: "Native Iceberg Support",
         description: "Direct integration with Apache Iceberg™ analytics and AI engines.",
+      },
+    ],
+  },
+  {
+    id: "kv-bucket",
+    title: "KV Bucket (Alpha)",
+    description:
+      "A bucket storage engine for KV-cache pages. Entry bytes move on the existing NIXL S3-over-RDMA path.",
+    items: [
+      {
+        title: "One drive, one owner",
+        description:
+          "Each entry is stored whole on one drive of one owner node, with no erasure slicing and no parity. A missing, stale, or checksum-mismatched entry is a miss.",
+      },
+      {
+        title: "Reuses the NIXL path",
+        description:
+          "The owner pulls writes from the client with an RDMA read and pushes reads with an RDMA write. That data path is the Linux NIXL S3-over-RDMA transport. Model weights and other buckets stay on the erasure-coded object layer.",
+      },
+      {
+        title: "Optional engine",
+        description: (
+          <>
+            Register the engine with the Apache-2.0 <code className="type-code">bucket-engines</code> Cargo feature. The owner and client RDMA path also needs the Linux <code className="type-code">nixl</code> feature and <code className="type-code">RUSTFS_NIXL_ENABLE</code>. A KV-cache bucket rejects versioning, Object Lock, quotas, replication, lifecycle rules, notifications, and table catalogs.
+          </>
+        ),
       },
     ],
   },

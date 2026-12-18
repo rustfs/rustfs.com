@@ -1,12 +1,13 @@
-import RdmaLab from "@/components/business/product/rdma";
+import type { Metadata } from "next";
+import Link from "next/link";
+
 import { SITE_CONFIG } from "@/app.config";
 import FeaturePage, { ProductBenefits, type FeaturePageSection } from "@/components/business/feature-page";
-import RdmaProductContent from "@/components/business/rdma-product";
-import type { Metadata } from "next";
+import RdmaHero from "@/components/business/product/rdma";
 
-const title = "S3 Over RDMA | Optional One-Sided RDMA Data Path | RustFS";
+const title = "S3 Over RDMA | RustFS";
 const description =
-  "S3 HTTPS handles SigV4 authentication and object selection, while optional one-sided RDMA transports (NIXL/UCX, cuObject) accelerate object transfers.";
+  "Move large object data directly while applications continue to use S3. RustFS still controls who can access each object.";
 
 export const metadata: Metadata = {
   alternates: { canonical: "product/rdma/" },
@@ -16,10 +17,7 @@ export const metadata: Metadata = {
     "RustFS",
     "S3 Over RDMA",
     "RDMA",
-    "NIXL",
-    "UCX",
-    "cuObject",
-    "S3 HTTPS",
+    "S3",
     "object storage",
   ],
   openGraph: {
@@ -47,34 +45,62 @@ export const metadata: Metadata = {
   },
 };
 
-const sections: FeaturePageSection[] = [];
+const sections: FeaturePageSection[] = [
+  {
+    id: "s3-over-rdma",
+    title: "S3 HTTPS and RDMA",
+    description: "Applications keep using S3. On supported networks, large object data can move directly.",
+    items: [
+      {
+        title: "S3 stays familiar",
+        description:
+          "Applications continue to store and retrieve objects with S3. RustFS still checks who can access each object.",
+      },
+      {
+        title: "Large data moves directly",
+        description:
+          "On supported networks, large object data moves directly between the client and RustFS.",
+      },
+      {
+        title: "Turn it on where it helps",
+        description:
+          "Use the direct path for the clients and networks that support it. Other clients keep using ordinary S3 transfers.",
+      },
+    ],
+  },
+];
 
 export default function RdmaProductPage() {
   return (
     <FeaturePage
-      demo={<RdmaLab />}
+      demo={<RdmaHero />}
       title="S3 Over RDMA"
-      description="S3 HTTPS handles SigV4 authentication, authorization, object selection, and the final storage result, while object payloads transfer via one-sided RDMA initiated by the RustFS server. NIXL/UCX and cuObject are optional last-hop transports behind that pipeline—both are enterprise-kernel capabilities, excluded from the default build and disabled at runtime until explicitly enabled."
       sections={sections}
       variant="rdma"
       benefits={
-        <ProductBenefits title="Why enterprises choose S3 over RDMA" items={[
+        <ProductBenefits title="RustFS characteristics" items={[
           {
-            title: "Move large objects directly",
-            description: "On supported hardware, RustFS transfers object data to or from registered client memory. Large payloads bypass the HTTP body.",
+            title: "cuObject and NIXL",
+            description: "RustFS supports both cuObject and NIXL as transport options for S3 over RDMA.",
           },
           {
-            title: "Keep S3 access controls",
-            description: "Signed S3 requests still travel over HTTPS. RustFS authenticates the caller and checks access to the object before transferring data.",
+            title: "S3 over HTTP and S3 over RDMA",
+            description: "The same platform supports traditional S3 over HTTP and S3 over RDMA.",
           },
           {
-            title: "Roll out RDMA selectively",
-            description: "Enable NIXL/UCX or cuObject for compatible clients in the enterprise kernel. Test the client path independently of the network between storage nodes.",
+            title: "Open source and open",
+            description: "S3 over RDMA is open source and part of the open RustFS project.",
           },
         ]} />
       }
     >
-      <RdmaProductContent />
+      <p className="type-body-md border-t border-border pt-6 text-muted-foreground">
+        KV cache storage is described separately. See{" "}
+        <Link className="text-(--link) underline underline-offset-4" href="/product/data-management/#kv-bucket">
+          KV Bucket (Alpha)
+        </Link>{" "}
+        on the data management page.
+      </p>
     </FeaturePage>
   );
 }

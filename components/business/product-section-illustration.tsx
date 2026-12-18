@@ -42,7 +42,7 @@ import { MotionConfig, motion } from "motion/react";
 import Image from "next/image";
 import type { ReactNode } from "react";
 
-type ProductIllustrationVariant = "data" | "scale" | "ops" | "security" | "replication" | "expansion";
+type ProductIllustrationVariant = "data" | "scale" | "ops" | "security" | "replication" | "expansion" | "rdma";
 
 interface ProductSectionIllustrationProps {
   variant: ProductIllustrationVariant;
@@ -1008,6 +1008,40 @@ function ColdExpansionVisual() {
   );
 }
 
+function RdmaControlVisual() {
+  return (
+    <IllustrationFrame label="S3 and direct transfer">
+      <div className="grid w-full max-w-lg items-center gap-3">
+        <Tile icon={SquareTerminalIcon} label="S3 applications" detail="existing clients" />
+        <DataFlowLine direction="vertical" className="mx-auto h-6" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Tile icon={LockKeyholeIcon} label="S3 access" detail="same API" />
+          <Tile icon={RadioTowerIcon} label="Direct transfer" detail="large objects" accent />
+        </div>
+      </div>
+    </IllustrationFrame>
+  );
+}
+
+function KvBucketVisual() {
+  return (
+    <IllustrationFrame label="KV Bucket">
+      <div className="grid w-full max-w-lg items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.15fr)]">
+        <Tile icon={BoxIcon} label="KV-cache pages" detail="content hash" />
+        <div className="flex flex-col items-center gap-2">
+          <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-brand">NIXL</span>
+          <DataFlowLine direction="horizontal" className="w-8 sm:w-12" />
+        </div>
+        <div className="border border-brand/60 bg-brand/5 p-4">
+          <DatabaseIcon className="size-5 text-brand" />
+          <p className="mt-3 text-sm font-semibold text-foreground">KV Bucket (Alpha)</p>
+          <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">one owner drive</p>
+        </div>
+      </div>
+    </IllustrationFrame>
+  );
+}
+
 const illustrations: Record<ProductIllustrationVariant, ((props: { sectionIndex: number }) => ReactNode)> = {
   expansion: ({ sectionIndex }) => sectionIndex === 0 ? <HotExpansionVisual /> : <ColdExpansionVisual />,
   data: ({ sectionIndex }) =>
@@ -1015,9 +1049,12 @@ const illustrations: Record<ProductIllustrationVariant, ((props: { sectionIndex:
       <OnDemandMigrationVisual />
     ) : sectionIndex === 1 ? (
       <S3ManagementVisual />
-    ) : (
+    ) : sectionIndex === 2 ? (
       <S3TablesVisual />
+    ) : (
+      <KvBucketVisual />
     ),
+  rdma: () => <RdmaControlVisual />,
   scale: ({ sectionIndex }) => {
     const visuals = [
       <DistributedVisual key="distributed" />,

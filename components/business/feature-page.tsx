@@ -1,4 +1,3 @@
-import { productNavigation } from "@/data/navigation";
 import { labels, stories } from "./product/copy";
 import style from "./product/experience.module.css";
 import { cn } from "@/lib/utils";
@@ -56,14 +55,14 @@ export interface FeaturePageLink {
   variant?: "default" | "outline";
 }
 
-export type FeaturePageVariant = "protocol" | "data" | "scale" | "ops" | "security" | "replication" | "expansion";
+export type FeaturePageVariant = "protocol" | "data" | "scale" | "ops" | "security" | "replication" | "expansion" | "rdma";
 
 interface FeaturePageProps {
   title: string;
   description?: ReactNode;
   sections: FeaturePageSection[];
   links?: FeaturePageLink[];
-  variant: FeaturePageVariant | "rdma";
+  variant: FeaturePageVariant;
   demo: ReactNode;
   benefits?: ReactNode;
   highlightsTitle?: string;
@@ -374,11 +373,7 @@ export default function FeaturePage({
   title, description, sections, links, variant, demo, benefits, highlightsTitle, highlights, children,
 }: FeaturePageProps) {
   const story = stories[variant];
-  const anchors = variant === "rdma"
-    ? productNavigation.find(page => page.href === "/product/rdma/")?.features?.map(link => ({
-        title: link.title, id: link.href.split("#")[1],
-      })) ?? []
-    : sections.map(section => ({ title: section.title, id: sectionId(section.title, section.id) }));
+  const anchors = sections.map(section => ({ title: section.title, id: sectionId(section.title, section.id) }));
 
   return (
     <main className={cn(style.page, "relative z-10 flex-1")} data-kind={variant}>
@@ -406,16 +401,12 @@ export default function FeaturePage({
             </header>
           )}
           <div className={style.guideContent}>
-            {variant === "rdma" ? children : (
-              <>
-                <div className={style.chapters}>
-                  {sections.map((section, index) => (
-                    <FeatureSection key={section.id ?? section.title} variant={variant} section={section} sectionIndex={index} />
-                  ))}
-                </div>
-                {children && <div className={style.referenceTable}>{children}</div>}
-              </>
-            )}
+            <div className={style.chapters}>
+              {sections.map((section, index) => (
+                <FeatureSection key={section.id ?? section.title} variant={variant} section={section} sectionIndex={index} />
+              ))}
+            </div>
+            {children && <div className={style.referenceTable}>{children}</div>}
           </div>
         </div>
         {(description || highlights?.length) && (

@@ -166,7 +166,7 @@ export default async function AboutPage() {
                   <Link href="/product/rdma/" className={docLinkClassName}>
                     S3 Over RDMA
                   </Link>{" "}
-                  is an optional enterprise-kernel data path for object transfers and is disabled by default. DPU offload and hardware encryption remain separate initiatives for data center workloads.
+                  is an optional Apache-2.0 data path. On Linux, build with <code className="type-code">--features nixl</code> or <code className="type-code">--features cuobject</code>; both stay off until enabled. DPU offload and hardware encryption remain separate initiatives for data center workloads.
                 </>
               }
             />
