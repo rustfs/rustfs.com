@@ -72,6 +72,7 @@ export const productNavigation: NavigationItem[] = [
       { title: "On-demand migration", href: "/product/data-management/#on-demand-migration" },
       { title: "S3", href: "/product/data-management/#s3" },
       { title: "S3 Tables", href: "/product/data-management/#s3-tables" },
+      { title: "KV Bucket (Alpha)", href: "/product/data-management/#kv-bucket" },
     ],
   },
   {

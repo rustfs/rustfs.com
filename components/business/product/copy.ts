@@ -37,7 +37,7 @@ export const stories = {
   rdma: {
     headline: ["S3 over RDMA"],
     summary:
-      "Signed S3 requests use HTTPS. With an RDMA transport enabled in the enterprise kernel, RustFS transfers object data directly to or from registered client memory.",
+      "Signed S3 requests use HTTPS. On Linux, optional Apache-2.0 Cargo features transfer object bytes directly to or from registered client memory. Both transports stay off until you enable them.",
     guide: "Transports and lab results",
     next: "RDMA deployment support",
     href: "/contact-us/",
@@ -45,8 +45,8 @@ export const stories = {
   data: {
     headline: ["Object data management"],
     summary:
-      "Migrate objects on demand, manage bucket lifecycles, and explore S3 Tables (Preview). During migration, RustFS fetches missing objects on the first read and serves later reads locally.",
-    guide: "Migration, lifecycle, and tables",
+      "Migrate objects on demand, manage bucket lifecycles, explore S3 Tables (Preview), and try KV Bucket (Alpha) for KV-cache pages. During migration, RustFS fetches missing objects on the first read and serves later reads locally.",
+    guide: "Migration, lifecycle, tables, and KV cache",
     next: "On-demand migration guide",
     href: "https://docs.rustfs.com/en/administration/data/bucket/on-demand-migration",
   },

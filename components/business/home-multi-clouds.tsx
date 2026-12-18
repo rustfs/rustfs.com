@@ -11,7 +11,7 @@ const stories = [
     token: "rdma+dpu",
     label: "AI infrastructure",
     description:
-      "RustFS has joined the NVIDIA Inception Program. S3 over RDMA is an optional enterprise-kernel data path that remains off by default. DPU offload for erasure coding and encryption is handled separately.",
+      "RustFS has joined the NVIDIA Inception Program. S3 over RDMA is an optional Apache-2.0 data path on Linux and stays off until a transport is built and enabled. DPU offload for erasure coding and encryption is handled separately.",
     href: "/blog/big-news-rustfs-joins-the-nvidia-inception-program",
     linkText: "Read the story",
   },
