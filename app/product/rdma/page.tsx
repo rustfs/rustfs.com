@@ -78,18 +78,18 @@ export default function RdmaProductPage() {
       sections={sections}
       variant="rdma"
       benefits={
-        <ProductBenefits title="Why enterprises choose S3 over RDMA" items={[
+        <ProductBenefits title="RustFS characteristics" items={[
           {
-            title: "Move large objects directly",
-            description: "On supported networks, RustFS moves large object data directly between applications and storage.",
+            title: "cuObject and NIXL",
+            description: "RustFS supports both cuObject and NIXL as transport options for S3 over RDMA.",
           },
           {
-            title: "Keep S3 access controls",
-            description: "Applications keep using S3. RustFS still decides who can read or write each object.",
+            title: "S3 over HTTP and S3 over RDMA",
+            description: "The same platform supports traditional S3 over HTTP and S3 over RDMA.",
           },
           {
-            title: "Roll it out selectively",
-            description: "Use the direct path for the clients that need it. Everyone else can keep using ordinary S3 transfers.",
+            title: "Open source and open",
+            description: "S3 over RDMA is open source and part of the open RustFS project.",
           },
         ]} />
       }
