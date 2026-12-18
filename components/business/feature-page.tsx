@@ -17,6 +17,7 @@ import {
   LockIcon,
   MonitorCogIcon,
   NetworkIcon,
+  PlusIcon,
   ServerCogIcon,
   SquareTerminalIcon,
   TimerResetIcon,
@@ -55,6 +56,11 @@ export interface FeaturePageLink {
   variant?: "default" | "outline";
 }
 
+export interface FeaturePageFaqItem {
+  question: string;
+  answer: ReactNode;
+}
+
 export type FeaturePageVariant = "protocol" | "data" | "scale" | "ops" | "security" | "replication" | "expansion" | "rdma";
 
 interface FeaturePageProps {
@@ -70,6 +76,8 @@ interface FeaturePageProps {
     title: string;
     description: string;
   }[];
+  faqsTitle?: string;
+  faqs?: FeaturePageFaqItem[];
   children?: ReactNode;
 }
 
@@ -370,7 +378,7 @@ function FeatureSection({
 }
 
 export default function FeaturePage({
-  title, description, sections, links, variant, demo, benefits, highlightsTitle, highlights, children,
+  title, description, sections, links, variant, demo, benefits, highlightsTitle, highlights, faqsTitle, faqs, children,
 }: FeaturePageProps) {
   const story = stories[variant];
   const anchors = sections.map(section => ({ title: section.title, id: sectionId(section.title, section.id) }));
@@ -417,6 +425,29 @@ export default function FeaturePage({
               <div key={item.title}><dt>{item.title}</dt><dd>{item.description}</dd></div>
             ))}</dl>}
           </details>
+        )}
+        {faqs && faqs.length > 0 && (
+          <section id="faq" className="border-t border-border py-10 lg:py-14">
+            <h2 className="type-headline-sm sm:type-headline-md">{faqsTitle ?? labels.faq}</h2>
+            <div className="mt-6 border-t border-border">
+              {faqs.map(item => (
+                <details key={item.question} className="group border-b border-border">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-left [&::-webkit-details-marker]:hidden">
+                    <span className="type-title text-foreground">{item.question}</span>
+                    <span
+                      aria-hidden="true"
+                      className="flex size-8 shrink-0 items-center justify-center border border-border bg-muted text-foreground motion-safe:transition-colors group-hover:border-brand group-hover:text-brand"
+                    >
+                      <PlusIcon className="size-4 motion-safe:transition-transform duration-200 group-open:rotate-45" />
+                    </span>
+                  </summary>
+                  <div className="pb-5 pr-12">
+                    <p className="type-body-md text-muted-foreground">{item.answer}</p>
+                  </div>
+                </details>
+              ))}
+            </div>
+          </section>
         )}
         <footer className={style.nextStep}>
           <Link href={story.href} data-block-hover="cta">{story.next}<ArrowRightIcon aria-hidden="true" /></Link>
