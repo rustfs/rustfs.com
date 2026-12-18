@@ -37,8 +37,8 @@ export const stories = {
   rdma: {
     headline: ["S3 over RDMA"],
     summary:
-      "Signed S3 requests use HTTPS. On Linux, optional Apache-2.0 Cargo features transfer object bytes directly to or from registered client memory. Both transports stay off until you enable them.",
-    guide: "Transports and lab results",
+      "Move large object data directly while applications continue to use S3. Turn the direct path on for the clients and networks that support it.",
+    guide: "S3 and direct transfer",
     next: "RDMA deployment support",
     href: "/contact-us/",
   },
@@ -97,14 +97,6 @@ export const protocols = {
     "FTPS enabled when TLS is configured",
     "Separate service with S3 credentials",
   ],
-} as const;
-
-export const rdmaLab = {
-  label: "RDMA / HTTP throughput at matched concurrency",
-  run: "Lab run",
-  note: "Nov 18–19, 2026 · 2 clients, 2 servers, 6 SSDs, EC:3. Server builds and run durations differed.",
-  full: "Full lab results",
-  unit: "concurrent",
 } as const;
 
 export const manifest = {

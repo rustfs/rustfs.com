@@ -1010,51 +1010,14 @@ function ColdExpansionVisual() {
 
 function RdmaControlVisual() {
   return (
-    <IllustrationFrame label="S3 HTTPS and RDMA">
+    <IllustrationFrame label="S3 and direct transfer">
       <div className="grid w-full max-w-lg items-center gap-3">
-        <Tile icon={SquareTerminalIcon} label="Signed S3 request" detail="HTTPS control plane" />
+        <Tile icon={SquareTerminalIcon} label="S3 applications" detail="existing clients" />
         <DataFlowLine direction="vertical" className="mx-auto h-6" />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Tile icon={LockKeyholeIcon} label="Auth and selection" detail="stays on HTTPS" />
-          <Tile icon={RadioTowerIcon} label="One-sided RDMA" detail="object bytes" accent />
+          <Tile icon={LockKeyholeIcon} label="S3 access" detail="same API" />
+          <Tile icon={RadioTowerIcon} label="Direct transfer" detail="large objects" accent />
         </div>
-      </div>
-    </IllustrationFrame>
-  );
-}
-
-function RdmaTransportsVisual() {
-  return (
-    <IllustrationFrame label="Linux Cargo features">
-      <div className="grid w-full max-w-lg gap-3 sm:grid-cols-2">
-        <Tile icon={RadioTowerIcon} label="NIXL / UCX" detail="optional feature" accent />
-        <Tile icon={ServerIcon} label="cuObject" detail="optional feature" accent />
-      </div>
-    </IllustrationFrame>
-  );
-}
-
-function RdmaIoVisual() {
-  return (
-    <IllustrationFrame label="Separate paths">
-      <div className="grid w-full max-w-lg items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-        <Tile icon={SquareTerminalIcon} label="Client buffer" detail="registered memory" />
-        <DataFlowLine direction="horizontal" className="mx-auto w-8 sm:w-10" />
-        <div className="grid gap-2">
-          <Tile icon={ServerIcon} label="RustFS server" detail="erasure shards" accent />
-          <Tile icon={HardDriveIcon} label="NVMe over RDMA" detail="backend only" />
-        </div>
-      </div>
-    </IllustrationFrame>
-  );
-}
-
-function RdmaLabVisual() {
-  return (
-    <IllustrationFrame label="Laboratory run">
-      <div className="grid w-full max-w-lg gap-3 sm:grid-cols-2">
-        <Tile icon={RadioTowerIcon} label="RDMA" detail="matched concurrency" accent />
-        <Tile icon={ServerIcon} label="HTTP" detail="same lab run" />
       </div>
     </IllustrationFrame>
   );
@@ -1091,15 +1054,7 @@ const illustrations: Record<ProductIllustrationVariant, ((props: { sectionIndex:
     ) : (
       <KvBucketVisual />
     ),
-  rdma: ({ sectionIndex }) => {
-    const visuals = [
-      <RdmaControlVisual key="control" />,
-      <RdmaTransportsVisual key="transports" />,
-      <RdmaIoVisual key="io" />,
-      <RdmaLabVisual key="lab" />,
-    ];
-    return visuals[sectionIndex] ?? visuals[0];
-  },
+  rdma: () => <RdmaControlVisual />,
   scale: ({ sectionIndex }) => {
     const visuals = [
       <DistributedVisual key="distributed" />,
