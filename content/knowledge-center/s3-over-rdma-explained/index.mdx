@@ -309,8 +309,10 @@ chunks, and a shard arena. Both were merged on 2026-11-15 in pull request
 `x-amz-rdma-token`, whose value is a colon-separated list of hexadecimal
 fields describing the buffer. The response keeps the usual `GetObject` headers,
 including the ETag, has an empty body, and adds `x-amz-rdma-reply` and
-`x-amz-rdma-bytes-transferred`. For `PUT` and `UploadPart`, the object length is
-the buffer length in the token, and the server RDMA-reads the data into
+`x-amz-rdma-bytes-transferred`. The byte-count header is omitted when zero
+bytes were written, including a successful GET of an empty object. For `PUT`
+and `UploadPart`, the object length is the buffer length in the token, and the
+server RDMA-reads the data into
 staging chunks. Clients include the NIXL `OBJ` plugin, used by the SGLang
 `--load-format rdma` loader, and `rc --rdma-backend cuobject`.
 
@@ -327,7 +329,11 @@ client sends three RustFS headers:
 The server moves the data with a NIXL WRITE for `GET` or a NIXL READ for
 `PUT`. The reply uses the same `x-amz-rdma-reply` and
 `x-amz-rdma-bytes-transferred` headers as the cuObject transport, has an empty
-body, and is sent only after the last native transfer has completed.
+body, and is sent only after the last native transfer has completed. A 0-byte
+GET still returns `x-amz-rdma-reply` and an empty body, and omits
+`x-amz-rdma-bytes-transferred`, so a missing byte count on that response is
+not a declined transfer. The client advertises at least a 1-byte registered
+window for that GET.
 
 | | cuObject | NIXL/UCX |
 | --- | --- | --- |
@@ -335,7 +341,7 @@ body, and is sent only after the last native transfer has completed.
 | Request descriptor | `x-amz-rdma-token` | `x-rustfs-nixl-agent`, `x-rustfs-nixl-metadata`, `x-rustfs-nixl-buffer` |
 | GET data movement | server RDMA WRITE | server NIXL WRITE |
 | PUT data movement | server RDMA READ | server NIXL READ |
-| Reply | `x-amz-rdma-reply`, `x-amz-rdma-bytes-transferred` | same |
+| Reply | `x-amz-rdma-reply`, `x-amz-rdma-bytes-transferred` (omitted when zero) | same |
 
 The design targets two LLM workloads: loading model weights, about 1.5 TB per
 replica and read many times, and offloading KV cache, many 10–60 MB objects
