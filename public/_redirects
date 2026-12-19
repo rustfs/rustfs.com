@@ -21,6 +21,7 @@
 
 # Permanent trailing-slash canonicalization for top-level routes (avoids Cloudflare default 307).
 /about /about/ 301
+/agent /agent/ 301
 /blog /blog/ 301
 /contact-us /contact-us/ 301
 /cookie-policy /cookie-policy/ 301

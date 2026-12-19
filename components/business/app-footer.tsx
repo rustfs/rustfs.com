@@ -63,6 +63,12 @@ export default function AppFooter() {
               <a href="/cookie-policy/" className="transition-colors hover:text-foreground">
                 Cookie Policy
               </a>
+              <a href="/agent/?from=%2F" className="font-mono transition-colors hover:text-foreground">
+                Agent View
+              </a>
+              <a href="/llms.txt" className="font-mono transition-colors hover:text-foreground">
+                llms.txt
+              </a>
               <LinkTwitter size="size-4" className="group inline-flex" />
               <LinkDiscord size="size-4" className="group inline-flex" />
               <LinkGitHub className="group inline-flex" />
