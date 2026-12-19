@@ -7,6 +7,14 @@ export const DOCKER_COMPOSE_UPSTREAM =
 
 export const CONTENT_SIGNAL = "ai-train=yes, search=yes, ai-input=yes";
 
+export const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+  "Access-Control-Allow-Headers": "Accept, Content-Type",
+  "Access-Control-Expose-Headers":
+    "Content-Type, Content-Signal, Content-Location, Link, Vary, x-markdown-tokens",
+};
+
 const RESPONSE_HEADERS = {
   "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
   "Content-Disposition": 'inline; filename="docker-compose.yml"',
@@ -71,6 +79,7 @@ export async function proxyDockerCompose(
   try {
     const upstream = await fetchUpstream(request.method, fetchImpl);
     const headers = new Headers(RESPONSE_HEADERS);
+    applyCors(headers);
     const etag = upstream.headers.get("ETag");
     const lastModified = upstream.headers.get("Last-Modified");
 
@@ -156,14 +165,14 @@ export function permanentRedirect(pathname: string, requestUrl: string): Respons
   });
 }
 
-function parseQuality(accept: string | null, targetType: string): number {
+function parseQuality(accept: string | null, targetTypes: string[]): number {
   if (!accept) return 0;
   let best = 0;
   for (const rawPart of accept.split(",")) {
     const part = rawPart.trim();
     if (!part) continue;
     const [media, ...params] = part.split(";").map((s) => s.trim().toLowerCase());
-    if (media !== targetType) continue;
+    if (!targetTypes.includes(media)) continue;
     let q = 1;
     for (const p of params) {
       if (p.startsWith("q=")) {
@@ -178,9 +187,9 @@ function parseQuality(accept: string | null, targetType: string): number {
 
 export function prefersMarkdown(acceptHeader: string | null): boolean {
   if (!acceptHeader) return false;
-  const mdQ = parseQuality(acceptHeader, "text/markdown");
+  const mdQ = parseQuality(acceptHeader, ["text/markdown", "text/x-markdown"]);
   if (mdQ <= 0) return false;
-  const htmlQ = parseQuality(acceptHeader, "text/html");
+  const htmlQ = parseQuality(acceptHeader, ["text/html"]);
   return mdQ >= htmlQ;
 }
 
@@ -199,7 +208,7 @@ export function resolveMarkdownAssetPath(pathname: string): string | null {
     const stem = pathname.slice(0, -3).replace(/\/+$/, "");
     return stem ? `${stem}/index.md` : "/index.md";
   }
-  // Ignore asset-like paths with extensions (e.g., .js, .css, .png, .xml, .json)
+  // Ignore asset-like paths with extensions (e.g., .js, .css, .png, .xml, .json, .txt)
   const lastSegment = pathname.split("/").pop() || "";
   if (lastSegment.includes(".")) {
     return null;
@@ -222,6 +231,22 @@ export function buildDiscoveryLinkHeader(pathname: string): string {
   ].join(", ");
 }
 
+function applyCors(headers: Headers): void {
+  for (const [key, value] of Object.entries(CORS_HEADERS)) {
+    headers.set(key, value);
+  }
+}
+
+function isMachinePath(pathname: string): boolean {
+  return (
+    pathname === "/llms.txt" ||
+    pathname === "/llms-full.txt" ||
+    pathname.endsWith(".md") ||
+    pathname.startsWith("/agents/") ||
+    pathname.startsWith("/.well-known/")
+  );
+}
+
 async function decorateMarkdownResponse(
   assetResponse: Response,
   canonicalPath: string,
@@ -235,12 +260,18 @@ async function decorateMarkdownResponse(
   headers.set("Content-Location", canonicalPath);
   headers.set("x-markdown-tokens", String(Math.max(1, Math.ceil(body.byteLength / 4))));
   headers.set("Link", linkHeader);
+  applyCors(headers);
   return new Response(body, { status: assetResponse.status, headers });
 }
 
 const worker = {
   async fetch(request: Request, env: SiteEnv): Promise<Response> {
     const url = new URL(request.url);
+
+    if (request.method === "OPTIONS" && isMachinePath(url.pathname)) {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+
     const redirect = permanentRedirect(url.pathname, request.url);
     if (redirect) {
       return redirect;
@@ -250,7 +281,7 @@ const worker = {
       return proxyDockerCompose(request);
     }
 
-    // RFC 9727 API Catalog MIME type
+    // RFC 9727 API Catalog MIME type + CORS
     if (url.pathname === "/.well-known/api-catalog") {
       const asset = await env.ASSETS.fetch(request);
       if (!asset.ok) return asset;
@@ -260,6 +291,7 @@ const worker = {
         'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"',
       );
       headers.set("Content-Signal", CONTENT_SIGNAL);
+      applyCors(headers);
       return new Response(asset.body, { status: asset.status, headers });
     }
 
@@ -290,7 +322,7 @@ const worker = {
       return decorateMarkdownResponse(asset, canonicalPath, linkHeader);
     }
 
-    // RFC 9110 Content Negotiation (`Accept: text/markdown`)
+    // RFC 9110 Content Negotiation (`Accept: text/markdown` or `text/x-markdown`)
     if (
       (request.method === "GET" || request.method === "HEAD") &&
       prefersMarkdown(request.headers.get("Accept"))
@@ -309,11 +341,16 @@ const worker = {
 
     const response = await env.ASSETS.fetch(request);
     const contentType = (response.headers.get("Content-Type") || "").toLowerCase();
-    if (contentType.includes("text/html")) {
+    if (contentType.includes("text/html") || isMachinePath(url.pathname)) {
       const headers = new Headers(response.headers);
-      headers.set("Vary", "Accept");
+      if (contentType.includes("text/html")) {
+        headers.set("Vary", "Accept");
+        headers.set("Link", linkHeader);
+      }
+      if (isMachinePath(url.pathname)) {
+        applyCors(headers);
+      }
       headers.set("Content-Signal", CONTENT_SIGNAL);
-      headers.set("Link", linkHeader);
       return new Response(response.body, { status: response.status, headers });
     }
 

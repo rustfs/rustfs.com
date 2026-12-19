@@ -2,7 +2,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "rustfs-com",
   "compatibility_date": "2026-07-30",
-  // Proxies /docker-compose.yml and handles AI-Native Accept: text/markdown negotiation & RFC 8288/9727 headers.
+  // Proxies /docker-compose.yml and handles AI-Native Accept: text/markdown negotiation, CORS & RFC 8288/9727 headers.
   "main": "workers/site/src/index.ts",
   "observability": {
     "enabled": true,
@@ -16,13 +16,21 @@
     "not_found_handling": "404-page",
     "run_worker_first": [
       "/*",
-      "!/_next/static/*",
+      "!/_next/*",
       "!/images/*",
       "!/svgs/*",
       "!/favicon*",
       "!/android-chrome*",
       "!/apple-touch-icon*",
-      "!/site.webmanifest"
+      "!/site.webmanifest",
+      "!/install_rustfs.sh",
+      "!/sitemap.xml",
+      "!/robots.txt",
+      "!/homepage-metrics.json",
+      "!/*index.txt",
+      "!/**/*index.txt",
+      "!/__next*",
+      "!/**/__next*"
     ]
   }
 }

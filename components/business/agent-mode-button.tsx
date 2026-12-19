@@ -55,7 +55,7 @@ export default function AgentModeButton({
     return (
       <a
         href={targetHref}
-        className={`mt-2 flex w-full items-center justify-between border border-border bg-muted/50 px-3 py-2.5 font-mono text-xs font-medium uppercase tracking-[0.08em] text-foreground transition-colors hover:border-[#0062FF] hover:text-(--nav-link) ${className}`}
+        className={`type-label-sm mt-2 flex w-full items-center justify-between border border-border bg-muted px-3 py-2.5 text-foreground transition-colors hover:border-[#0062FF] hover:text-(--nav-link) ${className}`}
       >
         <span className="inline-flex items-center gap-2">
           <TerminalIcon aria-hidden="true" className="size-4 text-[#0062FF]" strokeWidth={1.75} />
@@ -69,6 +69,7 @@ export default function AgentModeButton({
   return (
     <a
       href={targetHref}
+      data-block-hover="compact"
       aria-label={
         isAgentPage
           ? "Switch back to Human View"
@@ -77,9 +78,9 @@ export default function AgentModeButton({
       title={
         isAgentPage
           ? "Switch back to Human View"
-          : "View this page in Agent Mode (Markdown, llms.txt, JSON)"
+          : "View this page in Agent Mode (Markdown, llms.txt, MCP config)"
       }
-      className={`inline-flex h-8 items-center gap-1.5 border border-border bg-muted/40 px-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-foreground transition-colors hover:border-[#0062FF] hover:bg-background hover:text-(--nav-link) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0062FF] ${className}`}
+      className={`type-label-sm inline-flex h-8 items-center gap-1.5 border border-border bg-muted px-2.5 text-foreground transition-colors hover:border-[#0062FF] hover:bg-background hover:text-(--nav-link) ${className}`}
     >
       <TerminalIcon aria-hidden="true" className="size-3.5 text-[#0062FF]" strokeWidth={1.75} />
       <span>{isAgentPage ? "Human" : "Agent"}</span>

@@ -1,22 +1,31 @@
 # RustFS
 
-> RustFS is an open-source, Apache 2.0-licensed distributed object storage system written in Rust. It provides an Amazon S3-compatible API for AI, cloud-native, and self-hosted workloads.
+> RustFS is an open-source, Apache 2.0-licensed distributed object storage system written in Rust. Brand principle: "AI infrastructure, accounted for byte by byte."
 
-Every page on `rustfs.com` supports HTTP content negotiation (`Accept: text/markdown`) and publishes a clean sibling Markdown mirror (`https://rustfs.com/index.md`, `https://rustfs.com/<route>/index.md`). Use `/agent/` for the interactive Human/Agent view.
+S3 is the primary API (`:9000`), complemented by S3 over RDMA (`cuObject` / `NIXL`), opt-in WebDAV and FTP/FTPS gateways, an optional Swift build feature, a separate MCP server (`rustfs-mcp`), S3 Tables (Preview), KV Bucket (Alpha), and Hot Pool Expansion (Beta).
+
+Every page on `rustfs.com` supports HTTP content negotiation (`Accept: text/markdown`) and publishes a clean GFM Markdown mirror (`https://rustfs.com/index.md`, `https://rustfs.com/<route>/index.md`). Use `/agent/` for the interactive Human/Agent view.
+
+## Quick Engineering Facts for Coding Agents
+
+- **Default Ports**: S3 API `:9000`, Web Console `:9001`.
+- **Readiness Probe**: `GET http://<host>:9000/health/ready` (`200` ready, `503` not ready; unauthenticated on the S3 listener).
+- **Canonical Environment Variables**: `RUSTFS_VOLUMES`, `RUSTFS_ADDRESS`, `RUSTFS_CONSOLE_ENABLE`, `RUSTFS_CONSOLE_ADDRESS`, `RUSTFS_ACCESS_KEY`, `RUSTFS_SECRET_KEY` (never use default `rustfsadmin` in production; `MINIO_ROOT_*` is deprecated).
+- **Topology Invariants**: Production MNMD clusters require >= 4 servers; multi-node Docker requires `network_mode: host`; multi-pool `RUSTFS_VOLUMES` requires ellipsis (`...`) syntax and identical endpoint ordering across all nodes.
+- **CLI & MCP**: Administration CLI is `rc` (`/download/cli/`); MCP runs as a separate `rustfs-mcp` server process configured against an S3 endpoint (`https://docs.rustfs.com/en/developer/mcp`). Do not use `mc admin` against RustFS.
 
 ## AI Discovery & Machine-Readable Endpoints
 
-- [Interactive Agent Mode](https://rustfs.com/agent/): Human/Agent switcher with live Markdown inspector, token counts, and one-click prompt copy.
-- [Full Website Corpus (llms-full.txt)](https://rustfs.com/llms-full.txt): Combined Markdown corpus of core RustFS product, download, pricing, and architecture pages.
+- [Interactive Agent Mode](https://rustfs.com/agent/): Human/Agent switcher with live Markdown inspector, MCP client config, token counts, and one-click prompt copy.
+- [Full Website Corpus (llms-full.txt)](https://rustfs.com/llms-full.txt): Combined Markdown corpus of core RustFS product, download, pricing, tool specs, and Knowledge Center pages.
 - [Site Markdown Directory (JSON)](https://rustfs.com/agents/index.json): Machine-readable index of all routes and Markdown mirrors.
-- [Agent Skills Index](https://rustfs.com/.well-known/agent-skills/index.json): SHA-256 verified Agent Skills (rustfs-deploy, rustfs-s3-migrate).
+- [Agent Skills Index](https://rustfs.com/.well-known/agent-skills/index.json): SHA-256 verified Agent Skills (`rustfs-deploy`, `rustfs-s3-migrate`).
 - [RFC 9727 API Catalog](https://rustfs.com/.well-known/api-catalog): Linkset catalog of RustFS endpoints.
-- [Agent Capability Card](https://rustfs.com/.well-known/agent-card.json): Structured agent discovery card.
 
 ## Verification & Trust Center
 
-- [RustFS Trust Center](https://trust.rustfs.com/): Public Jepsen, Warp benchmarks, DST chaos, Auto-testing, and 33 cargo-fuzz targets (scale-qualified up to 256 nodes × 16 drives).
-- [Trust Center Agent View](https://trust.rustfs.com/agent/): Interactive Markdown/JSON evidence reader.
+- [RustFS Trust Center](https://trust.rustfs.com/): Public Jepsen consistency & expansion gates, Warp benchmarks, DST chaos, Auto-testing, and 33 cargo-fuzz targets (scale-qualified up to 256 nodes × 16 drives).
+- [Trust Center Agent View](https://trust.rustfs.com/agent/): 8-language interactive Markdown/JSON evidence reader.
 - [Trust Center llms.txt](https://trust.rustfs.com/llms.txt): AI index for verification data.
 - [Trust Center Summary JSON](https://trust.rustfs.com/api/v1/summary.json): Compact structured JSON metrics snapshot.
 
@@ -31,8 +40,8 @@ Every page on `rustfs.com` supports HTTP content negotiation (`Accept: text/mark
 ## Product
 
 - [Product overview](https://rustfs.com/index.md): Overview of RustFS and its primary use cases.
-- [Multiple protocol access](https://rustfs.com/product/multiple-protocol-access/index.md): S3, WebDAV, Swift, FTP(S), and MCP access.
-- [S3 Over RDMA](https://rustfs.com/product/rdma/index.md): Move large object data directly while applications continue to use S3.
+- [Multiple protocol access](https://rustfs.com/product/multiple-protocol-access/index.md): S3 primary API, opt-in WebDAV & FTP(S) gateways, optional Swift build feature, and separate MCP server.
+- [S3 Over RDMA](https://rustfs.com/product/rdma/index.md): Direct large-object data path (`cuObject` and `NIXL`) with S3 control and auth.
 - [Data management](https://rustfs.com/product/data-management/index.md): Buckets, lifecycle rules, Object Lock, versioning, multipart uploads, S3 Tables (Preview), and KV Bucket (Alpha).
 - [High availability and scale](https://rustfs.com/product/high-availability-scale/index.md): Distributed topology, erasure coding, pool orchestration, rebalancing, and self-healing.
 - [Pool expansion](https://rustfs.com/product/pool-expansion/index.md): Hot expansion (Beta) and cold pool expansion.
@@ -43,19 +52,20 @@ Every page on `rustfs.com` supports HTTP content negotiation (`Accept: text/mark
 ## Downloads and tools
 
 - [Download RustFS](https://rustfs.com/download/index.md): Server and client downloads for supported platforms and deployment methods.
-- [Download RustFS Server](https://rustfs.com/download/server/index.md): Server installation options.
+- [Download RustFS Server](https://rustfs.com/download/server/index.md): Server installation options (`install_rustfs.sh`, Docker, binaries).
 - [Download rc](https://rustfs.com/download/cli/index.md): RustFS command-line client installation options.
-- [Erasure code calculator](https://rustfs.com/erasure-code-calculator/index.md): Compare durability and storage efficiency configurations.
-- [Configuration generator](https://rustfs.com/rustfs-config-generator/index.md): Generate a ready-to-use `/etc/default/rustfs` configuration file.
+- [Erasure code calculator & sizing formulas](https://rustfs.com/erasure-code-calculator/index.md): Deterministic capacity, efficiency, and fault-tolerance formulas.
+- [Configuration generator (`/etc/default/rustfs` spec)](https://rustfs.com/rustfs-config-generator/index.md): Complete `RUSTFS_*` environment variable reference and template.
 - [Docker Compose manifest](https://rustfs.com/docker-compose.yml): Live upstream Docker Compose file.
 - [Docker Hub](https://hub.docker.com/r/rustfs/rustfs): Official RustFS container images.
 
 ## Knowledge Center & Migration
 
-- [Knowledge Center](https://rustfs.com/knowledge-center/index.md): First-principles guides on object storage, erasure coding, and durability math.
+- [Knowledge Center](https://rustfs.com/knowledge-center/index.md): First-principles guides on object storage, erasure coding, and S3 over RDMA.
 - [What is object storage?](https://rustfs.com/knowledge-center/what-is-object-storage/index.md): History, architecture, and comparison against block and file storage.
 - [Erasure coding explained](https://rustfs.com/knowledge-center/erasure-coding-explained/index.md): Data/parity layouts, fault tolerance, and storage overhead.
-- [Migrating from MinIO to RustFS](https://rustfs.com/blog/migrating-from-minio-to-rustfs-a-technical-guide/index.md): Technical guide for migrating S3 workloads from MinIO to RustFS.
+- [S3 over RDMA explained](https://rustfs.com/knowledge-center/s3-over-rdma-explained/index.md): Direct memory transport with `cuObject` and `NIXL`.
+- [Migrating from MinIO to RustFS](https://rustfs.com/blog/migrating-from-minio-to-rustfs-a-technical-guide/index.md): Verified S3 object copy guide onto RustFS 1.0+.
 - [On-demand migration](https://rustfs.com/blog/on-demand-migration-from-external-object-storage/index.md): Pull objects transparently from external S3-compatible object storage into RustFS.
 
 ## Project resources

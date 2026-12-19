@@ -200,13 +200,22 @@ test("negotiates Accept: text/markdown to sibling index.md with RFC 8288 Link an
     return new Response("Not Found", { status: 404 });
   });
 
-  // 1. Accept: text/markdown on /
+  // 0. CORS OPTIONS preflight on machine-readable routes
+  const preflight = await worker.fetch(
+    new Request("https://rustfs.com/llms.txt", { method: "OPTIONS" }),
+    env,
+  );
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), "*");
+
+  // 1. Accept: text/markdown (and text/x-markdown) on /
   const rootMd = await worker.fetch(
-    new Request("https://rustfs.com/", { headers: { Accept: "text/markdown" } }),
+    new Request("https://rustfs.com/", { headers: { Accept: "text/x-markdown" } }),
     env,
   );
   assert.equal(rootMd.status, 200);
   assert.equal(rootMd.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.equal(rootMd.headers.get("Access-Control-Allow-Origin"), "*");
   assert.equal(rootMd.headers.get("Vary"), "Accept");
   assert.equal(rootMd.headers.get("Content-Signal"), "ai-train=yes, search=yes, ai-input=yes");
   assert.equal(rootMd.headers.get("Content-Location"), "/index.md");

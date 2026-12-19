@@ -1,17 +1,44 @@
 'use client';
 
+import { SITE_CONFIG } from "@/app.config";
 import { useEffect } from "react";
+
+interface McpContentBlock {
+  type: "text";
+  text: string;
+}
+
+interface McpToolResult {
+  content: McpContentBlock[];
+}
 
 interface ModelContextTool {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
-  execute: (args?: Record<string, unknown>) => Promise<unknown>;
+  execute: (args?: Record<string, unknown>) => Promise<McpToolResult>;
 }
 
-interface NavigatorWithModelContext extends Navigator {
-  modelContext?: {
-    registerTool?: (tool: ModelContextTool) => void;
+interface ModelContextHost {
+  registerTool?: (tool: ModelContextTool) => void | Promise<void>;
+}
+
+function getModelContext(): ModelContextHost | null {
+  const docCtx = (document as Document & { modelContext?: ModelContextHost }).modelContext;
+  if (docCtx && typeof docCtx.registerTool === "function") return docCtx;
+  const navCtx = (navigator as Navigator & { modelContext?: ModelContextHost }).modelContext;
+  if (navCtx && typeof navCtx.registerTool === "function") return navCtx;
+  return null;
+}
+
+function asMcpResult(payload: unknown): McpToolResult {
+  return {
+    content: [
+      {
+        type: "text",
+        text: typeof payload === "string" ? payload : JSON.stringify(payload, null, 2),
+      },
+    ],
   };
 }
 
@@ -25,27 +52,30 @@ function routeToMarkdownPath(route: string): string {
 
 export default function WebMcpProvider() {
   useEffect(() => {
-    const nav = navigator as NavigatorWithModelContext;
-    if (!nav?.modelContext || typeof nav.modelContext.registerTool !== "function") {
+    const ctx = getModelContext();
+    if (!ctx || typeof ctx.registerTool !== "function") {
       return;
     }
 
+    const origin = window.location?.origin || SITE_CONFIG.primaryDomain;
+
     try {
-      nav.modelContext.registerTool({
+      void ctx.registerTool({
         name: "get_rustfs_site_index",
         description:
           "Return the structured machine-readable directory of all RustFS website pages, Markdown URLs, and token counts.",
         inputSchema: { type: "object", properties: {} },
         async execute() {
           const res = await fetch("/agents/index.json");
-          return res.ok ? await res.json() : { error: "Site index unavailable" };
+          const data = res.ok ? await res.json() : { error: "Site index unavailable" };
+          return asMcpResult(data);
         },
       });
 
-      nav.modelContext.registerTool({
+      void ctx.registerTool({
         name: "get_rustfs_page_markdown",
         description:
-          "Fetch the clean Markdown mirror for any rustfs.com route (e.g. '/', '/product/rdma/', '/pricing/', '/download/').",
+          "Fetch the clean GFM Markdown mirror for any rustfs.com route (e.g. '/', '/product/rdma/', '/pricing/', '/erasure-code-calculator/', '/rustfs-config-generator/').",
         inputSchema: {
           type: "object",
           properties: {
@@ -59,26 +89,24 @@ export default function WebMcpProvider() {
           const route = typeof args?.route === "string" ? args.route : "/";
           const mdPath = routeToMarkdownPath(route);
           const res = await fetch(mdPath);
-          return {
-            route,
-            markdownUrl: `https://rustfs.com${mdPath}`,
-            status: res.status,
-            markdown: res.ok ? await res.text() : "",
-          };
+          if (!res.ok) {
+            return asMcpResult({ route, markdownUrl: `${origin}${mdPath}`, status: res.status });
+          }
+          return asMcpResult(await res.text());
         },
       });
 
-      nav.modelContext.registerTool({
+      void ctx.registerTool({
         name: "get_rustfs_llms_txt",
-        description: "Fetch the canonical https://rustfs.com/llms.txt index.",
+        description: "Fetch the canonical llms.txt index for RustFS.",
         inputSchema: { type: "object", properties: {} },
         async execute() {
           const res = await fetch("/llms.txt");
-          return { url: "https://rustfs.com/llms.txt", content: res.ok ? await res.text() : "" };
+          return asMcpResult(res.ok ? await res.text() : "Unavailable: /llms.txt");
         },
       });
     } catch {
-      // Progressive enhancement only; ignore unsupported runtimes.
+      // Progressive enhancement only; ignore unsupported browser runtimes.
     }
   }, []);
 

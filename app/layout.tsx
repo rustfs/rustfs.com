@@ -52,7 +52,7 @@ const STRUCTURED_DATA = {
       downloadUrl: `${SITE_CONFIG.primaryDomain}/download/`,
       softwareHelp: "https://docs.rustfs.com/en",
       description:
-        "Open-source, Apache 2.0-licensed distributed object storage system built in Rust with Amazon S3 API compatibility, erasure coding, S3 over RDMA, MCP access, and self-healing.",
+        "Open-source, Apache 2.0-licensed distributed object storage system built in Rust. Primary Amazon S3 API with erasure coding, self-healing, S3 over RDMA, opt-in WebDAV and FTP/FTPS gateways, optional Swift build feature, separate MCP server, S3 Tables (Preview), KV Bucket (Alpha), and Hot Pool Expansion (Beta).",
       offers: {
         "@type": "Offer",
         price: "0",
