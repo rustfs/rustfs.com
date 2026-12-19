@@ -172,3 +172,88 @@ test("routes only /docker-compose.yml through the proxy", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test("negotiates Accept: text/markdown to sibling index.md with RFC 8288 Link and Content-Signal", async () => {
+  const env = assetsEnv((request) => {
+    const pathname = new URL(request.url).pathname;
+    if (pathname === "/index.md") {
+      return new Response("# RustFS Home\n", { status: 200, headers: { "Content-Type": "text/plain" } });
+    }
+    if (pathname === "/product/rdma/index.md") {
+      return new Response("# S3 Over RDMA\n", { status: 200, headers: { "Content-Type": "text/plain" } });
+    }
+    if (pathname === "/pricing/index.md") {
+      return new Response("# Pricing\n", { status: 200, headers: { "Content-Type": "text/plain" } });
+    }
+    if (pathname === "/pricing/") {
+      return new Response("<html><body>Pricing</body></html>", {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      });
+    }
+    if (pathname === "/.well-known/api-catalog") {
+      return new Response('{"linkset":[]}', {
+        status: 200,
+        headers: { "Content-Type": "application/octet-stream" },
+      });
+    }
+    return new Response("Not Found", { status: 404 });
+  });
+
+  // 1. Accept: text/markdown on /
+  const rootMd = await worker.fetch(
+    new Request("https://rustfs.com/", { headers: { Accept: "text/markdown" } }),
+    env,
+  );
+  assert.equal(rootMd.status, 200);
+  assert.equal(rootMd.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.equal(rootMd.headers.get("Vary"), "Accept");
+  assert.equal(rootMd.headers.get("Content-Signal"), "ai-train=yes, search=yes, ai-input=yes");
+  assert.equal(rootMd.headers.get("Content-Location"), "/index.md");
+  assert.ok(Number(rootMd.headers.get("x-markdown-tokens")) > 0);
+  assert.match(rootMd.headers.get("Link") || "", /rel="api-catalog"/);
+  assert.equal(await rootMd.text(), "# RustFS Home\n");
+
+  // 2. Accept: text/markdown on /product/rdma/
+  const rdmaMd = await worker.fetch(
+    new Request("https://rustfs.com/product/rdma/", {
+      headers: { Accept: "text/markdown, text/html;q=0.8" },
+    }),
+    env,
+  );
+  assert.equal(rdmaMd.status, 200);
+  assert.equal(rdmaMd.headers.get("Content-Location"), "/product/rdma/index.md");
+  assert.equal(await rdmaMd.text(), "# S3 Over RDMA\n");
+
+  // 3. Shorthand /pricing.md -> /pricing/index.md
+  const pricingShort = await worker.fetch(new Request("https://rustfs.com/pricing.md"), env);
+  assert.equal(pricingShort.status, 200);
+  assert.equal(pricingShort.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.equal(pricingShort.headers.get("Content-Location"), "/pricing/index.md");
+  assert.equal(await pricingShort.text(), "# Pricing\n");
+
+  // 4. Browser HTML request receives RFC 8288 Link & Vary: Accept
+  const htmlResp = await worker.fetch(
+    new Request("https://rustfs.com/pricing/", {
+      headers: { Accept: "text/html,application/xhtml+xml,*/*;q=0.8" },
+    }),
+    env,
+  );
+  assert.equal(htmlResp.status, 200);
+  assert.equal(htmlResp.headers.get("Vary"), "Accept");
+  assert.match(htmlResp.headers.get("Link") || "", /<\/pricing\/index\.md>; rel="alternate"; type="text\/markdown"/);
+  assert.match(htmlResp.headers.get("Link") || "", /<\/agent\/\?from=%2Fpricing%2F>; rel="alternate"/);
+
+  // 5. RFC 9727 api-catalog content type
+  const catalogResp = await worker.fetch(new Request("https://rustfs.com/.well-known/api-catalog"), env);
+  assert.equal(catalogResp.status, 200);
+  assert.equal(
+    catalogResp.headers.get("Content-Type"),
+    'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"',
+  );
+
+  // 6. /agent?from=... preserves query string on 301 redirect
+  const agentRedir = await worker.fetch(new Request("https://rustfs.com/agent?from=%2Fpricing%2F"), env);
+  assert.equal(agentRedir.status, 301);
+  assert.equal(agentRedir.headers.get("Location"), "https://rustfs.com/agent/?from=%2Fpricing%2F");
+});

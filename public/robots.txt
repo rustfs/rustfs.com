@@ -1,4 +1,75 @@
+# RustFS — High-Performance Distributed Object Storage (Apache 2.0)
+# AI agents, LLM retrieval bots, and search crawlers are explicitly welcome.
+# LLMs Index: https://rustfs.com/llms.txt
+# Full Corpus: https://rustfs.com/llms-full.txt
+# Agent View: https://rustfs.com/agent/
+
 User-Agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Allow: /
+Disallow: /private/
+
+User-Agent: GPTBot
+Allow: /
+Disallow: /private/
+
+User-Agent: OAI-SearchBot
+Allow: /
+Disallow: /private/
+
+User-Agent: ChatGPT-User
+Allow: /
+Disallow: /private/
+
+User-Agent: ClaudeBot
+Allow: /
+Disallow: /private/
+
+User-Agent: Claude-SearchBot
+Allow: /
+Disallow: /private/
+
+User-Agent: Claude-User
+Allow: /
+Disallow: /private/
+
+User-Agent: PerplexityBot
+Allow: /
+Disallow: /private/
+
+User-Agent: Perplexity-User
+Allow: /
+Disallow: /private/
+
+User-Agent: Google-Extended
+Allow: /
+Disallow: /private/
+
+User-Agent: GoogleOther
+Allow: /
+Disallow: /private/
+
+User-Agent: Applebot-Extended
+Allow: /
+Disallow: /private/
+
+User-Agent: Amazonbot
+Allow: /
+Disallow: /private/
+
+User-Agent: DuckAssistBot
+Allow: /
+Disallow: /private/
+
+User-Agent: Meta-ExternalAgent
+Allow: /
+Disallow: /private/
+
+User-Agent: Bytespider
+Allow: /
+Disallow: /private/
+
+User-Agent: CCBot
 Allow: /
 Disallow: /private/
 

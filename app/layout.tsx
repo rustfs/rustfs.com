@@ -10,8 +10,58 @@ import { CookieConsentProvider } from '@/components/business/cookie-consent';
 import FixedLanguageBanner from '@/components/business/fixed-language-banner';
 import SiteScrollMotion from '@/components/business/site-scroll-motion';
 import SkipLink from '@/components/business/skip-link';
+import WebMcpProvider from '@/components/business/webmcp-provider';
 import BackgroundGrid from '@/components/ui/background-grid';
 import "./globals.css";
+
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE_CONFIG.primaryDomain}/#organization`,
+      name: "RustFS",
+      url: `${SITE_CONFIG.primaryDomain}/`,
+      logo: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.logoPath}`,
+      email: "hello@rustfs.com",
+      sameAs: [
+        "https://github.com/rustfs/rustfs",
+        "https://hub.docker.com/r/rustfs/rustfs",
+        "https://trust.rustfs.com/",
+        "https://docs.rustfs.com/en",
+        "https://design.rustfs.com/en/agents/",
+        "https://x.com/rustfsofficial",
+      ],
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_CONFIG.primaryDomain}/#website`,
+      url: `${SITE_CONFIG.primaryDomain}/`,
+      name: "RustFS",
+      description: SITE_METADATA.description,
+      publisher: { "@id": `${SITE_CONFIG.primaryDomain}/#organization` },
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${SITE_CONFIG.primaryDomain}/#software`,
+      name: "RustFS",
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Linux, macOS, Windows, Docker, Kubernetes",
+      license: "https://www.apache.org/licenses/LICENSE-2.0",
+      url: `${SITE_CONFIG.primaryDomain}/`,
+      downloadUrl: `${SITE_CONFIG.primaryDomain}/download/`,
+      softwareHelp: "https://docs.rustfs.com/en",
+      description:
+        "Open-source, Apache 2.0-licensed distributed object storage system built in Rust with Amazon S3 API compatibility, erasure coding, S3 over RDMA, MCP access, and self-healing.",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+      },
+      publisher: { "@id": `${SITE_CONFIG.primaryDomain}/#organization` },
+    },
+  ],
+};
 
 const OG_IMAGE_URL = `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`;
 const OG_IMAGE = {
@@ -101,6 +151,27 @@ export default async function RootLayout({
           href="/favicon-16x16.png"
         />
         <link rel="manifest" href="/site.webmanifest" />
+        <link
+          rel="alternate"
+          type="text/markdown"
+          href="/index.md"
+          title="RustFS (Markdown for AI Agents)"
+        />
+        <link
+          rel="describedby"
+          type="text/markdown"
+          href="/llms.txt"
+          title="LLMs.txt Index"
+        />
+        <link
+          rel="api-catalog"
+          type="application/linkset+json"
+          href="/.well-known/api-catalog"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
+        />
       </head>
       <body
         className={`${archivo.variable} ${geistSans.variable} ${geistMono.variable} flex h-full flex-col overflow-x-clip antialiased`}
@@ -112,6 +183,7 @@ export default async function RootLayout({
             <FixedLanguageBanner />
             <AppHeader />
             <SiteScrollMotion />
+            <WebMcpProvider />
             <div
               id="main-content"
               tabIndex={-1}
