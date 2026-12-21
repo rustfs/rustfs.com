@@ -39,7 +39,7 @@ const enterpriseServices = [
   "Hands-on data migration assistance",
   "Regular cluster health checks",
   "Support for hot and cold pool expansion",
-  "Issue and security first.",
+  "Priority bug and security fixes, expedited patches, and security alerts",
   "Compatibility reviews for older RustFS versions",
   "Adaptations for legacy deployments",
   "Custom integration support for your applications and tools",
