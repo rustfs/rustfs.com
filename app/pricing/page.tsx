@@ -1,12 +1,12 @@
 import { SITE_CONFIG } from "@/app.config";
-import ContactUsButton from "@/components/business/buttons/contact-us";
-import DownloadLink from "@/components/business/buttons/download-link";
+import { TrackedDownloadLink } from "@/components/business/buttons/download-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ArrowRightIcon, BadgeCheckIcon, Building2Icon, Code2Icon, LifeBuoyIcon } from "lucide-react";
+import { ArrowRightIcon, BadgeCheckIcon } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
+import type { ReactElement } from "react";
 
 export const metadata: Metadata = {
   alternates: { canonical: "pricing/" },
@@ -28,6 +28,25 @@ export const metadata: Metadata = {
   },
 };
 
+const enterpriseServices = [
+  "Dedicated RustFS support team",
+  "S3-compatible object storage deployment guidance",
+  "Specialist support for S3 over RDMA",
+  "Specialist support for KV Bucket",
+  "Hardware sizing and selection",
+  "Software configuration recommendations",
+  "Usable capacity estimates",
+  "Cluster topology audits",
+  "Data migration planning",
+  "Hands-on data migration assistance",
+  "Regular cluster health checks",
+  "Support for hot and cold pool expansion",
+  "Priority bug and security fixes, expedited patches, and security alerts",
+  "Compatibility reviews for older RustFS versions",
+  "Adaptations for legacy deployments",
+  "Custom integration support for your applications and tools",
+];
+
 function PricingCard({
   label,
   title,
@@ -42,7 +61,7 @@ function PricingCard({
   description: string;
   points: string[];
   chips: string[];
-  action: { label: string; href: string };
+  action: ReactElement;
   emphasized?: boolean;
 }) {
   const isEmphasized = Boolean(emphasized);
@@ -50,11 +69,11 @@ function PricingCard({
   return (
     <article
       className={cn(
-        "flex h-full flex-col border border-border bg-card",
+        "border border-border bg-card",
         isEmphasized && "border-brand"
       )}
     >
-      <div className="relative flex flex-1 flex-col border-b border-border p-6">
+      <div className={cn("border-b border-border p-6", isEmphasized && "bg-brand/5")}>
         <p className="relative text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">{label}</p>
         <h2 className="relative mt-4 type-headline-md text-foreground">{title}</h2>
         <div className="relative mt-5 flex flex-wrap gap-2">
@@ -72,24 +91,16 @@ function PricingCard({
           ))}
         </div>
         <p className="relative mt-4 text-sm leading-7 text-muted-foreground">{description}</p>
-        <div className="relative mt-auto pt-6">
+        <div className="pt-6">
           <Button asChild variant={isEmphasized ? "default" : "outline"} size="lg" className="h-11 px-4 text-sm font-semibold">
-            <Link href={action.href}>
-              {action.label}
-              <ArrowRightIcon data-icon="inline-end" className="size-4" />
-            </Link>
+            {action}
           </Button>
         </div>
       </div>
       <ul>
         {points.map((point) => (
-          <li
-            key={point}
-            className={cn(
-              "flex gap-3 border-b border-border px-6 py-4 last:border-b-0"
-            )}
-          >
-            <BadgeCheckIcon className="motion-icon-tile mt-0.5 size-4 shrink-0 text-brand" />
+          <li key={point} className="flex gap-3 border-b border-border px-6 py-3 last:border-b-0">
+            <BadgeCheckIcon aria-hidden="true" className={cn("motion-icon-tile mt-0.5 size-4 shrink-0", isEmphasized ? "text-brand" : "text-muted-foreground")} />
             <span className="text-sm leading-6 text-foreground">{point}</span>
           </li>
         ))}
@@ -101,110 +112,70 @@ function PricingCard({
 export default function PricingPage() {
   return (
     <main className="relative z-10 flex-1 text-foreground">
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">Pricing</p>
-          <h1 className="mt-5 w-full type-display-md sm:type-display-lg text-foreground">
-            RustFS Pricing and Enterprise Support
+          <h1 className="mt-5 type-headline-lg sm:type-display-md lg:type-display-lg">
+            RustFS plans and pricing
           </h1>
-          <div className="mt-6 flex flex-col items-start gap-6">
-            <p className="w-full text-base leading-8 text-muted-foreground">
-              Self-host RustFS under the Apache 2.0 license with no license fees. Start evaluating with the download and installation guides; when you are ready for petabyte-scale production, plan topology, erasure coding, and day-two operations with our team. Optional paid support is available on request—pricing and SLAs are scoped per engagement and are not listed on this page.
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <DownloadLink className="!h-12 !px-5 !py-0 leading-none" />
-              <ContactUsButton className="!h-12 !px-5 !py-0 leading-none bg-background text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-muted hover:text-foreground" />
-            </div>
-          </div>
+          <p className="type-body-lg mt-5 max-w-3xl text-muted-foreground">
+            Both plans use the same open-source S3-compatible object storage. Run it yourself for free
+            or work with RustFS engineers to plan, migrate, and operate your clusters.
+          </p>
         </div>
 
         <div className="mt-12 grid items-stretch gap-4 lg:grid-cols-2">
           <PricingCard
-            label="Community"
+            label="Community support"
             title="Free"
-            description="Use RustFS under Apache 2.0 for development, testing, and production deployments you operate yourself."
-            chips={["Apache 2.0", "Self-hosted"]}
-            action={{ label: "Download", href: "/download" }}
+            description="Self-host RustFS for development, testing, or production. Your team manages deployment, upgrades, and troubleshooting."
+            chips={["Apache 2.0", "No license fees"]}
+            action={
+              <TrackedDownloadLink>
+                Download RustFS
+                <ArrowRightIcon data-icon="inline-end" className="size-4" />
+              </TrackedDownloadLink>
+            }
             points={[
-              "Apache 2.0 license",
-              "S3-compatible object storage",
-              "Server binaries, Docker, and Kubernetes paths",
-              "Community issue tracking on GitHub",
+              "S3-compatible storage on your infrastructure",
+              "Installation guides for servers, Docker, and Kubernetes",
+              "Self-managed migrations and cluster expansion",
+              "Community help and issue tracking on GitHub",
             ]}
           />
           <PricingCard
-            label="Production"
+            label="Dedicated support"
             title="Enterprise"
-            description="Optional paid support for teams moving from evaluation to production. Contact us to scope your deployment; custom pricing and SLAs are provided upon request."
+            description="Get dedicated help from design through production. We tailor pricing and service levels to your deployment."
             emphasized
-            chips={["Planning", "Migration"]}
-            action={{ label: "Talk to an expert", href: "/contact-us/" }}
-            points={[
-              "Migration planning",
-              "Capacity and topology review",
-              "Operational readiness guidance",
-              "Enterprise requirements scoping",
-            ]}
+            chips={["Everything in Free", `+ ${enterpriseServices.length} services`, "Custom pricing"]}
+            action={
+              <Link href="/contact-us/">
+                Talk to our team
+                <ArrowRightIcon data-icon="inline-end" className="size-4" />
+              </Link>
+            }
+            points={enterpriseServices}
           />
         </div>
       </section>
 
       <section className="border-y border-border bg-muted/20">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="grid overflow-hidden border border-border bg-card lg:grid-cols-2">
-            <div className="relative border-b border-border bg-background p-6 sm:p-8 lg:border-r lg:border-b-0">
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 opacity-[0.35] [background-image:linear-gradient(90deg,var(--border)_1px,transparent_1px),linear-gradient(0deg,var(--border)_1px,transparent_1px)] [background-size:32px_32px]"
-              />
-              <div className="relative">
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">Support path</p>
-                <h2 className="mt-4 w-full text-2xl font-semibold leading-tight text-foreground">
-                  Open source first. Add support when the risk is real.
-                </h2>
-                <p className="mt-4 w-full text-sm leading-7 text-muted-foreground">
-                  Validate freely, then bring us in when topology, migration, or operations need review.
-                </p>
-              </div>
+          <div className="flex flex-col items-start justify-between gap-6 border border-brand/30 bg-brand/5 p-6 sm:p-8 lg:flex-row lg:items-center">
+            <div>
+              <h2 className="type-headline-sm sm:type-headline-md">Planning a migration or expansion?</h2>
+              <p className="type-body-md mt-2 max-w-2xl text-muted-foreground">
+                Tell us about your workload, storage capacity, and timeline. Our team can recommend a
+                support plan and provide a quote for your deployment.
+              </p>
             </div>
-            <div className="grid divide-y divide-border">
-              {[
-                ["Evaluate", "Run RustFS before you talk to sales."],
-                ["Plan", "Review topology and migration requirements."],
-                ["Operate", "Add enterprise support as you scale production clusters."],
-              ].map(([title, detail]) => (
-                <div key={title} className="flex flex-col justify-center px-6 py-5 sm:px-8">
-                  <span className="block text-sm font-semibold text-foreground">{title}</span>
-                  <span className="mt-1 block text-sm leading-6 text-muted-foreground">{detail}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-4 grid gap-4 md:grid-cols-3">
-            {[
-              [Code2Icon, "Evaluate without sales friction", "Download the server, run Docker, or install on Kubernetes before starting a commercial conversation."],
-              [Building2Icon, "Plan around your environment", "Storage topology, compliance, networking, and observability requirements vary by organization and workload."],
-              [LifeBuoyIcon, "Add support when it matters", "Rely on enterprise support for production migrations, day-two operations, and long-term cluster reliability."],
-            ].map(([Icon, title, description]) => (
-              <article
-                key={title as string}
-                className="flex min-h-64 flex-col border border-border bg-card p-6"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <span className="flex size-11 items-center justify-center border border-border bg-background text-brand">
-                    <Icon className="size-5" />
-                  </span>
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                    Ready
-                  </span>
-                </div>
-                <div className="mt-auto pt-8">
-                  <h2 className="text-lg font-semibold text-foreground">{title as string}</h2>
-                  <p className="mt-2 text-sm leading-7 text-muted-foreground">{description as string}</p>
-                </div>
-              </article>
-            ))}
+            <Button asChild size="lg" className="text-sm">
+              <Link href="/contact-us/">
+                Get Enterprise pricing
+                <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
+              </Link>
+            </Button>
           </div>
         </div>
       </section>
