@@ -1,9 +1,21 @@
+import { sitePath } from "../../../lib/agent-path.ts";
+
 const FETCH_TIMEOUT_MS = 10_000;
 const FETCH_ATTEMPTS = 3;
 
 export const DOCKER_COMPOSE_PATH = "/docker-compose.yml";
 export const DOCKER_COMPOSE_UPSTREAM =
   "https://raw.githubusercontent.com/rustfs/rustfs/main/docker-compose.yml";
+
+export const CONTENT_SIGNAL = "ai-train=yes, search=yes, ai-input=yes";
+
+export const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+  "Access-Control-Allow-Headers": "Accept, Content-Type",
+  "Access-Control-Expose-Headers":
+    "Content-Type, Content-Signal, Content-Location, Link, Vary, x-markdown-tokens",
+};
 
 const RESPONSE_HEADERS = {
   "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
@@ -69,6 +81,7 @@ export async function proxyDockerCompose(
   try {
     const upstream = await fetchUpstream(request.method, fetchImpl);
     const headers = new Headers(RESPONSE_HEADERS);
+    applyCors(headers);
     const etag = upstream.headers.get("ETag");
     const lastModified = upstream.headers.get("Last-Modified");
 
@@ -112,6 +125,7 @@ export const PERMANENT_REDIRECTS: Record<string, string> = {
   "/product/site-replication/": "/product/replication/",
   "/product/replication": "/product/replication/",
   "/about": "/about/",
+  "/agent": "/agent/",
   "/blog": "/blog/",
   "/contact-us": "/contact-us/",
   "/cookie-policy": "/cookie-policy/",
@@ -139,17 +153,134 @@ export function permanentRedirect(pathname: string, requestUrl: string): Respons
     return null;
   }
 
+  const incoming = new URL(requestUrl);
+  const resolved = new URL(target, requestUrl);
+  if (incoming.search && !resolved.search) {
+    resolved.search = incoming.search;
+  }
+
   return new Response(null, {
     status: 301,
     headers: {
-      Location: new URL(target, requestUrl).toString(),
+      Location: resolved.toString(),
     },
   });
+}
+
+function parseQuality(accept: string | null, targetTypes: string[]): number {
+  if (!accept) return 0;
+  let best = 0;
+  for (const rawPart of accept.split(",")) {
+    const part = rawPart.trim();
+    if (!part) continue;
+    const [media, ...params] = part.split(";").map((s) => s.trim().toLowerCase());
+    if (!targetTypes.includes(media)) continue;
+    let q = 1;
+    for (const p of params) {
+      if (p.startsWith("q=")) {
+        const parsed = parseFloat(p.slice(2));
+        if (Number.isFinite(parsed)) q = parsed;
+      }
+    }
+    if (q > best) best = q;
+  }
+  return best;
+}
+
+export function prefersMarkdown(acceptHeader: string | null): boolean {
+  if (!acceptHeader) return false;
+  const mdQ = parseQuality(acceptHeader, ["text/markdown", "text/x-markdown"]);
+  if (mdQ <= 0) return false;
+  const htmlQ = parseQuality(acceptHeader, ["text/html"]);
+  return mdQ >= htmlQ;
+}
+
+export function resolveMarkdownAssetPath(pathname: string, origin: string): string | null {
+  if (!sitePath(pathname, origin)) return null;
+  if (pathname === "/" || pathname === "/index.html") {
+    return "/index.md";
+  }
+  if (pathname === "/agent" || pathname === "/agent/") {
+    return "/llms.txt";
+  }
+  if (pathname.endsWith(".md")) {
+    if (pathname === "/index.md" || pathname.endsWith("/index.md")) {
+      return pathname;
+    }
+    // Map `/pricing.md` -> `/pricing/index.md`
+    const stem = pathname.slice(0, -3).replace(/\/+$/, "");
+    return sitePath(`${stem}/index.md`, origin);
+  }
+  // Ignore asset-like paths with extensions (e.g., .js, .css, .png, .xml, .json, .txt)
+  const lastSegment = pathname.split("/").pop() || "";
+  if (lastSegment.includes(".")) {
+    return null;
+  }
+  const normalized = pathname.replace(/\/+$/, "");
+  return `${normalized}/index.md`;
+}
+
+function buildDiscoveryLinkHeader(pathname: string, mdAlternate: string | null): string {
+  const fromParam = encodeURIComponent(
+    pathname === "/" ? "/" : pathname.endsWith("/") ? pathname : `${pathname}/`,
+  );
+  return [
+    "</llms.txt>; rel=\"describedby\"; type=\"text/markdown\"",
+    `<${mdAlternate ?? "/index.md"}>; rel="alternate"; type="text/markdown"`,
+    "</.well-known/api-catalog>; rel=\"api-catalog\"",
+    "</.well-known/agent-skills/index.json>; rel=\"https://agentskills.io/rel/index\"",
+    `</agent/?from=${fromParam}>; rel="alternate"; type="text/html"; title="Agent View"`,
+  ].join(", ");
+}
+
+function applyCors(headers: Headers): void {
+  for (const [key, value] of Object.entries(CORS_HEADERS)) {
+    headers.set(key, value);
+  }
+}
+
+function isMachinePath(pathname: string): boolean {
+  return (
+    pathname === "/llms.txt" ||
+    pathname === "/llms-full.txt" ||
+    pathname.endsWith(".md") ||
+    pathname.startsWith("/agents/") ||
+    pathname.startsWith("/.well-known/")
+  );
+}
+
+async function decorateMarkdownResponse(
+  assetResponse: Response,
+  canonicalPath: string,
+  linkHeader: string,
+  head: boolean,
+): Promise<Response> {
+  const body = await assetResponse.arrayBuffer();
+  const headers = new Headers(assetResponse.headers);
+  headers.set("Content-Type", "text/markdown; charset=utf-8");
+  headers.set("Vary", "Accept");
+  headers.set("Content-Signal", CONTENT_SIGNAL);
+  headers.set("Content-Location", canonicalPath);
+  headers.set("x-markdown-tokens", String(Math.max(1, Math.ceil(body.byteLength / 4))));
+  headers.set("Link", linkHeader);
+  applyCors(headers);
+  return new Response(head ? null : body, { status: assetResponse.status, headers });
 }
 
 const worker = {
   async fetch(request: Request, env: SiteEnv): Promise<Response> {
     const url = new URL(request.url);
+    if (!sitePath(url.pathname, url.origin)) {
+      if (isMachinePath(url.pathname) || prefersMarkdown(request.headers.get("Accept"))) {
+        return new Response(null, { status: 400 });
+      }
+      return env.ASSETS.fetch(request);
+    }
+
+    if (request.method === "OPTIONS" && isMachinePath(url.pathname)) {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+
     const redirect = permanentRedirect(url.pathname, request.url);
     if (redirect) {
       return redirect;
@@ -159,7 +290,83 @@ const worker = {
       return proxyDockerCompose(request);
     }
 
-    return env.ASSETS.fetch(request);
+    // RFC 9727 API Catalog MIME type + CORS
+    if (url.pathname === "/.well-known/api-catalog") {
+      const asset = await env.ASSETS.fetch(request);
+      if (!asset.ok) return asset;
+      const headers = new Headers(asset.headers);
+      headers.set(
+        "Content-Type",
+        'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"',
+      );
+      headers.set("Content-Signal", CONTENT_SIGNAL);
+      applyCors(headers);
+      return new Response(asset.body, { status: asset.status, headers });
+    }
+
+    const mdPath = resolveMarkdownAssetPath(url.pathname, url.origin);
+    const linkHeader = buildDiscoveryLinkHeader(url.pathname, mdPath);
+    // HEAD needs the same byte-based token estimate as GET, even without Content-Length.
+    const head = request.method === "HEAD";
+    const assetMethod = head ? "GET" : request.method;
+
+    // Direct llms*.txt or .md requests (including shorthand `/pricing.md` -> `/pricing/index.md`)
+    if (
+      url.pathname === "/llms.txt" ||
+      url.pathname === "/llms-full.txt" ||
+      url.pathname.endsWith(".md")
+    ) {
+      let asset = await env.ASSETS.fetch(head ? new Request(request, { method: "GET" }) : request);
+      let canonicalPath = url.pathname;
+      if (!asset.ok && url.pathname.endsWith(".md")) {
+        if (mdPath && mdPath !== url.pathname) {
+          const mappedUrl = new URL(mdPath, url.origin);
+          const fallback = await env.ASSETS.fetch(
+            new Request(mappedUrl.toString(), { method: assetMethod }),
+          );
+          if (fallback.ok) {
+            asset = fallback;
+            canonicalPath = mdPath;
+          }
+        }
+      }
+      if (!asset.ok) return head ? new Response(null, asset) : asset;
+      return decorateMarkdownResponse(asset, canonicalPath, linkHeader, head);
+    }
+
+    // RFC 9110 Content Negotiation (`Accept: text/markdown` or `text/x-markdown`)
+    if (
+      (request.method === "GET" || request.method === "HEAD") &&
+      prefersMarkdown(request.headers.get("Accept"))
+    ) {
+      if (mdPath) {
+        const mdUrl = new URL(mdPath, url.origin);
+        const mdResp = await env.ASSETS.fetch(
+          new Request(mdUrl.toString(), { method: assetMethod }),
+        );
+        if (mdResp.ok) {
+          return decorateMarkdownResponse(mdResp, mdPath, linkHeader, head);
+        }
+      }
+    }
+
+    const response = await env.ASSETS.fetch(request);
+    const contentType = (response.headers.get("Content-Type") || "").toLowerCase();
+    if (contentType.includes("text/html") || isMachinePath(url.pathname)) {
+      const headers = new Headers(response.headers);
+      if (contentType.includes("text/html")) {
+        headers.set("Vary", "Accept");
+        if (response.ok) headers.set("Link", linkHeader);
+        else headers.delete("Link");
+      }
+      if (isMachinePath(url.pathname)) {
+        applyCors(headers);
+      }
+      headers.set("Content-Signal", CONTENT_SIGNAL);
+      return new Response(response.body, { status: response.status, headers });
+    }
+
+    return response;
   },
 };
 

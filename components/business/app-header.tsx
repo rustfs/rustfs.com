@@ -11,6 +11,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type RefObject } from 'react';
 import LinkGitHub from "./buttons/link-github";
+import AgentModeButton from "./agent-mode-button";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -245,7 +246,8 @@ export default function AppHeader() {
             </div>
           </div>
           <div className="flex items-center gap-x-1 xl:gap-x-3">
-            <div className="hidden items-center lg:flex">
+            <div className="hidden items-center gap-x-1.5 lg:flex">
+              <AgentModeButton />
               <LinkGitHub className="group inline-flex" />
             </div>
             <ThemeToggle />
@@ -303,6 +305,7 @@ export default function AppHeader() {
                         {item.label}
                       </a>
                     ))}
+                    <AgentModeButton mobile />
                   </Popover.Panel>
                 </Transition>
               </Popover>

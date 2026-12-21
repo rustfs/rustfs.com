@@ -1,0 +1,82 @@
+'use client';
+
+import { humanRoute } from "@/lib/agent-path";
+import { TerminalIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
+
+function normalizeFrom(pathname: string | null): string {
+  if (!pathname || pathname === "/agent" || pathname === "/agent/") {
+    return "/";
+  }
+  return pathname.endsWith("/") ? pathname : `${pathname}/`;
+}
+
+function subscribeLocation(callback: () => void): () => void {
+  window.addEventListener("popstate", callback);
+  return () => window.removeEventListener("popstate", callback);
+}
+
+function getReturnHrefSnapshot(): string {
+  return humanRoute(new URLSearchParams(window.location.search).get("from"), window.location.origin);
+}
+
+function getServerSnapshot(): string {
+  return "/";
+}
+
+export default function AgentModeButton({
+  className = "",
+  mobile = false,
+}: {
+  className?: string;
+  mobile?: boolean;
+}) {
+  const pathname = usePathname();
+  const isAgentPage = pathname === "/agent" || pathname === "/agent/";
+  const returnHref = useSyncExternalStore(
+    subscribeLocation,
+    getReturnHrefSnapshot,
+    getServerSnapshot,
+  );
+
+  const targetHref = isAgentPage
+    ? returnHref
+    : `/agent/?from=${encodeURIComponent(normalizeFrom(pathname))}`;
+
+  if (mobile) {
+    return (
+      <a
+        href={targetHref}
+        className={`type-label-sm mt-2 flex w-full items-center justify-between border border-border bg-muted px-3 py-2.5 text-foreground transition-colors hover:border-[#0062FF] hover:text-(--nav-link) ${className}`}
+      >
+        <span className="inline-flex items-center gap-2">
+          <TerminalIcon aria-hidden="true" className="size-4 text-[#0062FF]" strokeWidth={1.75} />
+          {isAgentPage ? "Return to Human View" : "Agent Mode (Markdown / llms.txt)"}
+        </span>
+        <span aria-hidden="true">→</span>
+      </a>
+    );
+  }
+
+  return (
+    <a
+      href={targetHref}
+      data-block-hover="compact"
+      aria-label={
+        isAgentPage
+          ? "Switch back to Human View"
+          : "Open Agent Mode (Markdown & machine-readable view for AI)"
+      }
+      title={
+        isAgentPage
+          ? "Switch back to Human View"
+          : "View this page in Agent Mode (Markdown, llms.txt, MCP config)"
+      }
+      className={`type-label-sm inline-flex h-8 items-center gap-1.5 border border-border bg-muted px-2.5 text-foreground transition-colors hover:border-[#0062FF] hover:bg-background hover:text-(--nav-link) ${className}`}
+    >
+      <TerminalIcon aria-hidden="true" className="size-3.5 text-[#0062FF]" strokeWidth={1.75} />
+      <span>{isAgentPage ? "Human" : "Agent"}</span>
+    </a>
+  );
+}
