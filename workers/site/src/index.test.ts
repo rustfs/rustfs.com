@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { curlForDocument, humanRoute, sitePath } from "../../../lib/agent-path.ts";
 import worker, {
   DOCKER_COMPOSE_UPSTREAM,
   PERMANENT_REDIRECTS,
@@ -171,6 +172,58 @@ test("routes only /docker-compose.yml through the proxy", async () => {
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("Agent Mode only accepts canonical local paths for links, prompts and commands", () => {
+  const origin = "https://rustfs.com";
+  const query = new URLSearchParams("doc=%2Fllms.txt%0Acurl%20example.com");
+  for (const path of ["/\\evil.com", "/%09/evil.com", "/\t/evil.com", "//evil.com",
+    "/../pricing", "/a b", "/a'b", "/a;echo", "/a?x", query.get("doc")!]) {
+    assert.equal(sitePath(path, origin), null);
+    assert.equal(humanRoute(path, origin), "/");
+    assert.throws(() => curlForDocument(origin, path), TypeError);
+  }
+  assert.equal(humanRoute("/pricing", origin), "/pricing/");
+  assert.equal(sitePath("/.well-known/api-catalog", origin), "/.well-known/api-catalog");
+  assert.equal(curlForDocument(origin, "/pricing/index.md"), `curl -H "Accept: text/markdown" 'https://rustfs.com/pricing/'`);
+  assert.equal(curlForDocument(origin, "/llms.txt"), "curl -s 'https://rustfs.com/llms.txt'");
+});
+
+test("invalid Markdown paths never reach assets or discovery headers", async () => {
+  const env = assetsEnv(() => assert.fail("unexpected asset lookup"));
+  for (const path of ["//a:b/pricing.md", "//%20/x.md", "//evil.com/pricing.md", "//evil.com/pricing", "/%09/evil.com"]) {
+    const response = await worker.fetch(new Request(`https://rustfs.com${path}`, {
+      headers: path.endsWith(".md") ? {} : { Accept: "text/markdown" },
+    }), env);
+    assert.equal(response.status, 400);
+    assert.equal(response.headers.get("Content-Location"), null);
+    assert.equal(response.headers.get("Link"), null);
+  }
+});
+
+test("Markdown HEAD returns GET token counts without sending a body", async () => {
+  const env = assetsEnv(request => new URL(request.url).pathname === "/pricing/index.md"
+    ? new Response(request.method === "HEAD" ? null : "# Pricing\n")
+    : new Response(null, { status: 404 }));
+  for (const path of ["/pricing/", "/pricing.md", "/pricing/index.md"]) {
+    const response = await worker.fetch(new Request(`https://rustfs.com${path}`, {
+      method: "HEAD", headers: { Accept: "text/markdown" },
+    }), env);
+    assert.equal(response.status, 200);
+    assert.equal(response.body, null);
+    assert.equal(response.headers.get("x-markdown-tokens"), "3");
+  }
+});
+
+test("HTML 404 pages do not advertise Markdown alternates", async () => {
+  const env = assetsEnv(() => new Response("Not found", {
+    status: 404, headers: { "Content-Type": "text/html" },
+  }));
+  const response = await worker.fetch(new Request("https://rustfs.com/missing/", {
+    headers: { Accept: "text/markdown" },
+  }), env);
+  assert.equal(response.status, 404);
+  assert.equal(response.headers.get("Link"), null);
 });
 
 test("negotiates Accept: text/markdown to sibling index.md with RFC 8288 Link and Content-Signal", async () => {

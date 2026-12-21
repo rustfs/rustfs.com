@@ -1,3 +1,5 @@
+import { sitePath } from "../../../lib/agent-path.ts";
+
 const FETCH_TIMEOUT_MS = 10_000;
 const FETCH_ATTEMPTS = 3;
 
@@ -193,7 +195,8 @@ export function prefersMarkdown(acceptHeader: string | null): boolean {
   return mdQ >= htmlQ;
 }
 
-export function resolveMarkdownAssetPath(pathname: string): string | null {
+export function resolveMarkdownAssetPath(pathname: string, origin: string): string | null {
+  if (!sitePath(pathname, origin)) return null;
   if (pathname === "/" || pathname === "/index.html") {
     return "/index.md";
   }
@@ -206,7 +209,7 @@ export function resolveMarkdownAssetPath(pathname: string): string | null {
     }
     // Map `/pricing.md` -> `/pricing/index.md`
     const stem = pathname.slice(0, -3).replace(/\/+$/, "");
-    return stem ? `${stem}/index.md` : "/index.md";
+    return sitePath(`${stem}/index.md`, origin);
   }
   // Ignore asset-like paths with extensions (e.g., .js, .css, .png, .xml, .json, .txt)
   const lastSegment = pathname.split("/").pop() || "";
@@ -217,14 +220,13 @@ export function resolveMarkdownAssetPath(pathname: string): string | null {
   return `${normalized}/index.md`;
 }
 
-export function buildDiscoveryLinkHeader(pathname: string): string {
-  const mdAlternate = resolveMarkdownAssetPath(pathname) || "/index.md";
+function buildDiscoveryLinkHeader(pathname: string, mdAlternate: string | null): string {
   const fromParam = encodeURIComponent(
     pathname === "/" ? "/" : pathname.endsWith("/") ? pathname : `${pathname}/`,
   );
   return [
     "</llms.txt>; rel=\"describedby\"; type=\"text/markdown\"",
-    `<${mdAlternate}>; rel="alternate"; type="text/markdown"`,
+    `<${mdAlternate ?? "/index.md"}>; rel="alternate"; type="text/markdown"`,
     "</.well-known/api-catalog>; rel=\"api-catalog\"",
     "</.well-known/agent-skills/index.json>; rel=\"https://agentskills.io/rel/index\"",
     `</agent/?from=${fromParam}>; rel="alternate"; type="text/html"; title="Agent View"`,
@@ -251,6 +253,7 @@ async function decorateMarkdownResponse(
   assetResponse: Response,
   canonicalPath: string,
   linkHeader: string,
+  head: boolean,
 ): Promise<Response> {
   const body = await assetResponse.arrayBuffer();
   const headers = new Headers(assetResponse.headers);
@@ -261,12 +264,18 @@ async function decorateMarkdownResponse(
   headers.set("x-markdown-tokens", String(Math.max(1, Math.ceil(body.byteLength / 4))));
   headers.set("Link", linkHeader);
   applyCors(headers);
-  return new Response(body, { status: assetResponse.status, headers });
+  return new Response(head ? null : body, { status: assetResponse.status, headers });
 }
 
 const worker = {
   async fetch(request: Request, env: SiteEnv): Promise<Response> {
     const url = new URL(request.url);
+    if (!sitePath(url.pathname, url.origin)) {
+      if (isMachinePath(url.pathname) || prefersMarkdown(request.headers.get("Accept"))) {
+        return new Response(null, { status: 400 });
+      }
+      return env.ASSETS.fetch(request);
+    }
 
     if (request.method === "OPTIONS" && isMachinePath(url.pathname)) {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -295,7 +304,11 @@ const worker = {
       return new Response(asset.body, { status: asset.status, headers });
     }
 
-    const linkHeader = buildDiscoveryLinkHeader(url.pathname);
+    const mdPath = resolveMarkdownAssetPath(url.pathname, url.origin);
+    const linkHeader = buildDiscoveryLinkHeader(url.pathname, mdPath);
+    // HEAD needs the same byte-based token estimate as GET, even without Content-Length.
+    const head = request.method === "HEAD";
+    const assetMethod = head ? "GET" : request.method;
 
     // Direct llms*.txt or .md requests (including shorthand `/pricing.md` -> `/pricing/index.md`)
     if (
@@ -303,23 +316,22 @@ const worker = {
       url.pathname === "/llms-full.txt" ||
       url.pathname.endsWith(".md")
     ) {
-      let asset = await env.ASSETS.fetch(request);
+      let asset = await env.ASSETS.fetch(head ? new Request(request, { method: "GET" }) : request);
       let canonicalPath = url.pathname;
       if (!asset.ok && url.pathname.endsWith(".md")) {
-        const mapped = resolveMarkdownAssetPath(url.pathname);
-        if (mapped && mapped !== url.pathname) {
-          const mappedUrl = new URL(mapped, url.origin);
+        if (mdPath && mdPath !== url.pathname) {
+          const mappedUrl = new URL(mdPath, url.origin);
           const fallback = await env.ASSETS.fetch(
-            new Request(mappedUrl.toString(), { method: request.method }),
+            new Request(mappedUrl.toString(), { method: assetMethod }),
           );
           if (fallback.ok) {
             asset = fallback;
-            canonicalPath = mapped;
+            canonicalPath = mdPath;
           }
         }
       }
-      if (!asset.ok) return asset;
-      return decorateMarkdownResponse(asset, canonicalPath, linkHeader);
+      if (!asset.ok) return head ? new Response(null, asset) : asset;
+      return decorateMarkdownResponse(asset, canonicalPath, linkHeader, head);
     }
 
     // RFC 9110 Content Negotiation (`Accept: text/markdown` or `text/x-markdown`)
@@ -327,14 +339,13 @@ const worker = {
       (request.method === "GET" || request.method === "HEAD") &&
       prefersMarkdown(request.headers.get("Accept"))
     ) {
-      const mdPath = resolveMarkdownAssetPath(url.pathname);
       if (mdPath) {
         const mdUrl = new URL(mdPath, url.origin);
         const mdResp = await env.ASSETS.fetch(
-          new Request(mdUrl.toString(), { method: request.method }),
+          new Request(mdUrl.toString(), { method: assetMethod }),
         );
         if (mdResp.ok) {
-          return decorateMarkdownResponse(mdResp, mdPath, linkHeader);
+          return decorateMarkdownResponse(mdResp, mdPath, linkHeader, head);
         }
       }
     }
@@ -345,7 +356,8 @@ const worker = {
       const headers = new Headers(response.headers);
       if (contentType.includes("text/html")) {
         headers.set("Vary", "Accept");
-        headers.set("Link", linkHeader);
+        if (response.ok) headers.set("Link", linkHeader);
+        else headers.delete("Link");
       }
       if (isMachinePath(url.pathname)) {
         applyCors(headers);

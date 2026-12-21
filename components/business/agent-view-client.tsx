@@ -1,6 +1,7 @@
 'use client';
 
 import { SITE_CONFIG } from "@/app.config";
+import { curlForDocument, humanRoute, sitePath } from "@/lib/agent-path";
 import {
   ArrowLeftIcon,
   ArrowUpRightIcon,
@@ -144,14 +145,6 @@ const DISCOVERY_ENDPOINTS = [
   },
 ];
 
-function sanitizeFrom(raw: string | null): string {
-  if (!raw) return "/";
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return "/";
-  if (trimmed === "/agent" || trimmed === "/agent/") return "/";
-  return trimmed.endsWith("/") ? trimmed : `${trimmed}/`;
-}
-
 function routeToMarkdownPath(route: string): string {
   if (!route || route === "/") return "/index.md";
   return `${route.replace(/\/+$/, "")}/index.md`;
@@ -170,6 +163,11 @@ export default function AgentViewClient() {
 
   const loadDocument = useCallback(
     async (docPath: string, mimeHint?: string, updateHistory = true) => {
+      if (!sitePath(docPath, window.location.origin)) {
+        setContent("Invalid document path.");
+        setLoading(false);
+        return;
+      }
       setActiveDocPath(docPath);
       setActiveMime(
         mimeHint ||
@@ -190,7 +188,7 @@ export default function AgentViewClient() {
       }
       setLoading(true);
       try {
-        const res = await fetch(docPath);
+        const res = await fetch(docPath, { mode: "same-origin" });
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}`);
         }
@@ -213,14 +211,10 @@ export default function AgentViewClient() {
       setOrigin(window.location.origin);
     }
     const params = new URLSearchParams(window.location.search);
-    const from = sanitizeFrom(params.get("from"));
+    const from = humanRoute(params.get("from"), window.location.origin);
     setFromRoute(from);
 
-    const explicitDoc = params.get("doc");
-    const initialPath =
-      explicitDoc && explicitDoc.startsWith("/") && !explicitDoc.startsWith("//")
-        ? explicitDoc
-        : routeToMarkdownPath(from);
+    const initialPath = sitePath(params.get("doc"), window.location.origin) ?? routeToMarkdownPath(from);
 
     void loadDocument(initialPath, undefined, false);
 
@@ -282,13 +276,9 @@ export default function AgentViewClient() {
   }, []);
 
   const activeFullUrl = `${origin}${activeDocPath}`;
-  const activeRouteUrl = activeEntry ? `${origin}${activeEntry.route}` : `${origin}${fromRoute}`;
   const llmPrompt = `Read the official RustFS page at ${activeFullUrl} (site index: ${origin}/llms.txt, public verification portal: https://trust.rustfs.com/llms.txt). Answer accurately using only verified facts, exact variable names, and feature maturity labels from these sources.`;
   const fullBundle = `${llmPrompt}\n\n---\n\n${content}`;
-  const curlCommand =
-    activeDocPath.endsWith("/index.md") || activeDocPath === "/index.md"
-      ? `curl -H "Accept: text/markdown" ${activeRouteUrl}`
-      : `curl -s ${activeFullUrl}`;
+  const curlCommand = curlForDocument(origin, activeDocPath);
 
   const encodedPrompt = encodeURIComponent(llmPrompt);
 

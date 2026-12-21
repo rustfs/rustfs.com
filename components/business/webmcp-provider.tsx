@@ -1,6 +1,7 @@
 'use client';
 
 import { SITE_CONFIG } from "@/app.config";
+import { sitePath } from "@/lib/agent-path";
 import { useEffect } from "react";
 
 interface McpContentBlock {
@@ -42,14 +43,6 @@ function asMcpResult(payload: unknown): McpToolResult {
   };
 }
 
-function routeToMarkdownPath(route: string): string {
-  const cleaned = route.trim();
-  if (!cleaned || cleaned === "/") return "/index.md";
-  const withoutTrailing = cleaned.replace(/\/+$/, "");
-  const normalized = withoutTrailing.startsWith("/") ? withoutTrailing : `/${withoutTrailing}`;
-  return `${normalized}/index.md`;
-}
-
 export default function WebMcpProvider() {
   useEffect(() => {
     const ctx = getModelContext();
@@ -86,9 +79,12 @@ export default function WebMcpProvider() {
           },
         },
         async execute(args) {
-          const route = typeof args?.route === "string" ? args.route : "/";
-          const mdPath = routeToMarkdownPath(route);
-          const res = await fetch(mdPath);
+          const route = args?.route ?? "/";
+          if (typeof route !== "string" || !sitePath(route, origin)) {
+            return asMcpResult({ error: "Expected a local site pathname starting with '/'." });
+          }
+          const mdPath = `${route.replace(/\/$/, "")}/index.md`;
+          const res = await fetch(mdPath, { mode: "same-origin" });
           if (!res.ok) {
             return asMcpResult({ route, markdownUrl: `${origin}${mdPath}`, status: res.status });
           }

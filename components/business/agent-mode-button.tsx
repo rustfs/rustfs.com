@@ -1,5 +1,6 @@
 'use client';
 
+import { humanRoute } from "@/lib/agent-path";
 import { TerminalIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
@@ -17,15 +18,7 @@ function subscribeLocation(callback: () => void): () => void {
 }
 
 function getReturnHrefSnapshot(): string {
-  try {
-    const from = new URLSearchParams(window.location.search).get("from");
-    if (from && from.startsWith("/") && !from.startsWith("//")) {
-      return from;
-    }
-  } catch {
-    // ignore invalid query strings
-  }
-  return "/";
+  return humanRoute(new URLSearchParams(window.location.search).get("from"), window.location.origin);
 }
 
 function getServerSnapshot(): string {
