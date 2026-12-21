@@ -1,10 +1,12 @@
 import { SITE_CONFIG } from "@/app.config";
+import { TrackedDownloadLink } from "@/components/business/buttons/download-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ArrowRightIcon, BadgeCheckIcon } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
+import type { ReactElement } from "react";
 
 export const metadata: Metadata = {
   alternates: { canonical: "pricing/" },
@@ -59,7 +61,7 @@ function PricingCard({
   description: string;
   points: string[];
   chips: string[];
-  action: { label: string; href: string };
+  action: ReactElement;
   emphasized?: boolean;
 }) {
   const isEmphasized = Boolean(emphasized);
@@ -91,10 +93,7 @@ function PricingCard({
         <p className="relative mt-4 text-sm leading-7 text-muted-foreground">{description}</p>
         <div className="pt-6">
           <Button asChild variant={isEmphasized ? "default" : "outline"} size="lg" className="h-11 px-4 text-sm font-semibold">
-            <Link href={action.href}>
-              {action.label}
-              <ArrowRightIcon data-icon="inline-end" className="size-4" />
-            </Link>
+            {action}
           </Button>
         </div>
       </div>
@@ -131,7 +130,12 @@ export default function PricingPage() {
             title="Free"
             description="Self-host RustFS for development, testing, or production. Your team manages deployment, upgrades, and troubleshooting."
             chips={["Apache 2.0", "No license fees"]}
-            action={{ label: "Download RustFS", href: "/download/" }}
+            action={
+              <TrackedDownloadLink>
+                Download RustFS
+                <ArrowRightIcon data-icon="inline-end" className="size-4" />
+              </TrackedDownloadLink>
+            }
             points={[
               "S3-compatible storage on your infrastructure",
               "Installation guides for servers, Docker, and Kubernetes",
@@ -145,7 +149,12 @@ export default function PricingPage() {
             description="Get dedicated help from design through production. We tailor pricing and service levels to your deployment."
             emphasized
             chips={["Everything in Free", `+ ${enterpriseServices.length} services`, "Custom pricing"]}
-            action={{ label: "Talk to our team", href: "/contact-us/" }}
+            action={
+              <Link href="/contact-us/">
+                Talk to our team
+                <ArrowRightIcon data-icon="inline-end" className="size-4" />
+              </Link>
+            }
             points={enterpriseServices}
           />
         </div>
