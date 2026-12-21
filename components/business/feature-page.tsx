@@ -31,6 +31,7 @@ import type { ReactNode } from "react";
 export interface FeaturePageSection {
   id?: string;
   title: string;
+  beta?: boolean;
   description?: ReactNode;
   items?: {
     title: string;
@@ -357,7 +358,10 @@ function FeatureSection({
   return (
     <section id={sectionId(section.title, section.id)} className={style.chapter}>
       <header>
-        <Heading className={standalone ? "type-headline-md" : "type-headline-sm"}>{section.title}</Heading>
+        <Heading className={standalone ? "type-headline-md" : "type-headline-sm"}>
+          {section.title}
+          {section.beta && <sup className="ml-1.5 text-xs font-semibold text-(--link)">Beta</sup>}
+        </Heading>
         {section.description && <p>{section.description}</p>}
       </header>
       <div className={style.chapterBody}>

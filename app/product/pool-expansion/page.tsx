@@ -28,20 +28,21 @@ export const metadata: Metadata = {
 const sections: FeaturePageSection[] = [
   {
     id: "hot-expansion",
-    title: "Hot expansion (Beta)",
-    description: "Add capacity in three steps in the RustFS web console while S3 reads and writes continue.",
+    title: "Hot expansion",
+    beta: true,
+    description: "Add storage capacity from the RustFS web console without restarting the cluster.",
     items: [
       {
-        title: "Stage the new pool",
-        description: "In Pool Management → Expansion, select Enter Maintenance Mode. Append the new pool address without changing the order of existing pools.",
+        title: "Zero downtime",
+        description: "S3 reads and writes continue while you add storage pools.",
       },
       {
-        title: "Run online preflight checks",
-        description: "Select Check Configuration, then Run Preflight Check. RustFS checks for duplicate endpoints and incompatible erasure layouts, and verifies that every new drive is online.",
+        title: "Online configuration checks",
+        description: "RustFS automatically validates each new pool’s configuration and checks that its services are online.",
       },
       {
-        title: "Apply the change without a restart",
-        description: "Once both checks pass, select Exit Maintenance & Hot-Reload. Verify the new pool in Pool Management. Hot reload cannot run during rebalancing or pool decommissioning.",
+        title: "Multi-pool expansion",
+        description: "Add multiple storage pools in a single operation.",
       },
     ],
   },
