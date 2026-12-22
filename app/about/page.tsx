@@ -1,4 +1,7 @@
 import ContactUsButton from "@/components/business/buttons/contact-us"
+import StatsStrip from "@/components/business/stats-strip"
+import { getDockerPulls } from "@/lib/docker"
+import { getGitHubMetrics } from "@/lib/github"
 import { cn } from "@/lib/utils"
 import RustFSLogo from "@/public/rustfs.logo.svg"
 import { ArrowUpRightIcon, CpuIcon, DatabaseIcon, GitBranchIcon, ShieldCheckIcon } from "lucide-react"
@@ -74,7 +77,7 @@ const leadership = [
 ];
 
 const teamGithubProfiles = [
-  { handle: "overture", href: "https://github.com/overtrue" },
+  { handle: "overtrue", href: "https://github.com/overtrue" },
   { handle: "houseme", href: "https://github.com/houseme" },
   { handle: "cxymds", href: "https://github.com/cxymds" },
   { handle: "GatewayJ", href: "https://github.com/GatewayJ" },
@@ -101,7 +104,12 @@ function ValueCard({
 
 const docLinkClassName = "text-brand underline decoration-brand/40 underline-offset-4 transition-colors hover:decoration-brand";
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const [dockerPulls, metrics] = await Promise.all([
+    getDockerPulls(),
+    getGitHubMetrics(),
+  ]);
+
   return (
     <main className="relative z-10 flex-1 text-foreground">
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
@@ -117,15 +125,7 @@ export default function AboutPage() {
             RustFS is built for teams that need self-hosted storage for AI, cloud-native, and data center workloads. It helps organizations keep data and operations under their control while using familiar S3-compatible tools and workflows.
           </p>
           <p className="mt-4 text-base leading-8 text-muted-foreground">
-            Community adoption has surpassed{" "}
-            <a href="https://github.com/rustfs/rustfs" className={docLinkClassName} rel="noreferrer" target="_blank">
-              37,300 GitHub stars
-            </a>
-            , 5 million installations worldwide, and{" "}
-            <a href="https://hub.docker.com/r/rustfs/rustfs" className={docLinkClassName} rel="noreferrer" target="_blank">
-              20 million Docker Hub image pulls
-            </a>
-            . RustFS is also a member of{" "}
+            GitHub star and Docker Hub pull counts below use the same shared metrics source as the homepage. RustFS has surpassed 5 million installations worldwide, based on the milestone reported on December 22, 2026. RustFS is also a member of{" "}
             <a
               href="https://rustfs.com/blog/big-news-rustfs-joins-the-nvidia-inception-program/"
               className={docLinkClassName}
@@ -136,6 +136,9 @@ export default function AboutPage() {
             </a>
             , NVIDIA’s global accelerator program for startups.
           </p>
+          <div className="mt-8">
+            <StatsStrip metrics={metrics} dockerPulls={dockerPulls} />
+          </div>
         </div>
 
         <div className="mt-12 grid gap-4 lg:grid-cols-2">
