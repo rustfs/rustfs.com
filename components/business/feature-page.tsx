@@ -19,6 +19,7 @@ import {
   NetworkIcon,
   PlusIcon,
   ServerCogIcon,
+  ShieldCheckIcon,
   SquareTerminalIcon,
   TimerResetIcon,
   WorkflowIcon,
@@ -326,6 +327,14 @@ function ProtocolIllustration({ section }: { section: FeaturePageSection }) {
   return <S3ProtocolVisual />;
 }
 
+const securityIllustrationIndexes: Record<string, number> = {
+  "identity-and-access-management": 0,
+  "data-encryption": 1,
+  "security-audit": 2,
+  authentication: 3,
+  mtls: 4,
+};
+
 function SectionIllustration({
   variant,
   sectionIndex,
@@ -338,8 +347,24 @@ function SectionIllustration({
   if (variant === "protocol") {
     return <ProtocolIllustration section={section} />;
   }
+  if (variant === "security" && section.id === "worm-object-protection") {
+    return (
+      <VisualFrame label={section.title}>
+        <div className="mx-auto grid min-h-64 w-full max-w-md content-center gap-3">
+          <DiagramNode icon={DatabaseIcon} label="Versioned object" />
+          <DataFlowLine direction="vertical" className="mx-auto h-7" />
+          <DiagramNode icon={LockIcon} label={section.title} accent />
+          <DataFlowLine direction="vertical" className="mx-auto h-7" />
+          <DiagramNode icon={ShieldCheckIcon} label="Protected object version" />
+        </div>
+      </VisualFrame>
+    );
+  }
 
-  return <ProductSectionIllustration variant={variant} sectionIndex={sectionIndex} />;
+  const illustrationIndex = variant === "security"
+    ? securityIllustrationIndexes[sectionId(section.title, section.id)] ?? sectionIndex
+    : sectionIndex;
+  return <ProductSectionIllustration variant={variant} sectionIndex={illustrationIndex} />;
 }
 
 function FeatureSection({

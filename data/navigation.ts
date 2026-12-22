@@ -89,6 +89,7 @@ export const productNavigation: NavigationItem[] = [
     href: "/product/security-compliance/",
     features: [
       { title: "Identity and access management", href: "/product/security-compliance/#identity-and-access-management" },
+      { title: "WORM Object Lock", href: "/product/security-compliance/#worm-object-protection" },
       { title: "Data encryption", href: "/product/security-compliance/#data-encryption" },
       { title: "Security audit", href: "/product/security-compliance/#security-audit" },
       { title: "Authentication", href: "/product/security-compliance/#authentication" },

@@ -37,6 +37,26 @@ const sections: FeaturePageSection[] = [
     ],
   },
   {
+    id: "worm-object-protection",
+    title: "WORM object protection",
+    description: "Use Object Lock for write-once, read-many (WORM) protection of individual object versions. Bucket versioning is required.",
+    items: [
+      {
+        title: "Retention modes",
+        description: "Configure retention on individual versions or set a bucket default. Governance mode permits an explicitly requested bypass by authorized users; compliance mode cannot be bypassed or shortened before expiry.",
+        href: "https://docs.rustfs.com/en/administration/data/object/object-lock",
+      },
+      {
+        title: "Legal hold",
+        description: "Protect a version without a predefined expiration date. A legal hold blocks deletion until it is removed, and governance bypass does not override it.",
+      },
+      {
+        title: "Version-aware protection",
+        description: "Object Lock alone does not protect every object: apply retention or legal hold to the versions that need it. New writes create separate versions; a delete marker can hide a key without removing its protected version.",
+      },
+    ],
+  },
+  {
     title: "Data encryption",
     description: "Protect object data at rest and keep key ownership aligned with enterprise security requirements.",
     items: [
