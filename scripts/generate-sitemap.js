@@ -4,18 +4,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { readRedirectSources } from './redirect-sources.mjs';
 
 // Configuration
 const BASE_URL = 'https://rustfs.com'
 const OUT_DIR = 'out'
 const SITEMAP_OUTPUT = 'out/sitemap.xml'
-// `/en/` and `/zh/` are permanent redirects, not pages. `/contact/` duplicates `/contact-us/`.
 const EXCLUDED_URLS = new Set([
   '/404/',
   '/_not-found/',
-  '/en/',
-  '/zh/',
-  '/contact/',
+  ...readRedirectSources(),
 ])
 
 // Page priority configuration
@@ -270,4 +268,4 @@ if (isMainModule) {
   main()
 }
 
-export { generateSitemap, htmlHasNoindex, scanDirectory, validateSitemap }
+export { EXCLUDED_URLS, generateSitemap, htmlHasNoindex, scanDirectory, validateSitemap }

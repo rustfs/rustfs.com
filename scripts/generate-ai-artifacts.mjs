@@ -26,6 +26,7 @@ import { pathToFileURL } from "node:url";
 import matter from "gray-matter";
 import TurndownService from "turndown";
 import { SITE_CONFIG } from "../app.config.ts";
+import { readRedirectSources } from "./redirect-sources.mjs";
 
 const BASE_URL = SITE_CONFIG.primaryDomain;
 const TRUST_URL = "https://trust.rustfs.com";
@@ -36,9 +37,7 @@ const OUT_DIR = path.resolve("out");
 const EXCLUDED_ROUTES = new Set([
   "/404/",
   "/_not-found/",
-  "/en/",
-  "/zh/",
-  "/contact/",
+  ...readRedirectSources(),
   "/agent/",
 ]);
 

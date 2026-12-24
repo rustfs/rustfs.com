@@ -110,8 +110,6 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "RustFS",
     locale: "en_US",
-    title: SITE_METADATA.title,
-    description: SITE_METADATA.description,
     images: [OG_IMAGE],
   },
   twitter: {
@@ -151,12 +149,6 @@ export default async function RootLayout({
           href="/favicon-16x16.png"
         />
         <link rel="manifest" href="/site.webmanifest" />
-        <link
-          rel="alternate"
-          type="text/markdown"
-          href="/index.md"
-          title="RustFS (Markdown for AI Agents)"
-        />
         <link
           rel="describedby"
           type="text/markdown"

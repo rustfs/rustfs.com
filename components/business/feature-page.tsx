@@ -1,4 +1,5 @@
 import { labels, stories } from "./product/copy";
+import DropInReplacement from "./product/drop-in-replacement";
 import style from "./product/experience.module.css";
 import { cn } from "@/lib/utils";
 import AppleIcon from "@/public/svgs/brands/apple.svg";
@@ -10,10 +11,13 @@ import {
   ArrowRightIcon,
   BotIcon,
   BracesIcon,
+  CassetteTapeIcon,
+  Clock3Icon,
   CloudCogIcon,
   CloudIcon,
   DatabaseIcon,
   FolderIcon,
+  HardDriveIcon,
   LockIcon,
   MonitorCogIcon,
   NetworkIcon,
@@ -38,6 +42,7 @@ export interface FeaturePageSection {
     title: string;
     description: ReactNode;
     href?: string;
+    icon: LucideIcon;
   }[];
 }
 
@@ -63,21 +68,17 @@ export interface FeaturePageFaqItem {
   answer: ReactNode;
 }
 
-export type FeaturePageVariant = "protocol" | "data" | "scale" | "ops" | "security" | "replication" | "expansion" | "rdma";
+export type FeaturePageVariant = "protocol" | "data" | "resilience" | "ops" | "security" | "replication" | "expansion" | "rdma" | "migration" | "cluster-operations" | "cluster-observability";
 
 interface FeaturePageProps {
   title: string;
-  description?: ReactNode;
   sections: FeaturePageSection[];
   links?: FeaturePageLink[];
   variant: FeaturePageVariant;
   demo: ReactNode;
   benefits?: ReactNode;
-  highlightsTitle?: string;
-  highlights?: {
-    title: string;
-    description: string;
-  }[];
+  overview?: ReactNode;
+  resources?: { title: string; href: string; description: string }[];
   faqsTitle?: string;
   faqs?: FeaturePageFaqItem[];
   children?: ReactNode;
@@ -347,6 +348,75 @@ function SectionIllustration({
   if (variant === "protocol") {
     return <ProtocolIllustration section={section} />;
   }
+  if (variant === "data") {
+    if (section.id === "tiered-storage") {
+      return (
+        <VisualFrame label="Tiered storage">
+          <div className="mx-auto w-full max-w-md py-2">
+            <div className="border border-brand/40 bg-background p-4 shadow-sm">
+              <div className="flex items-center gap-3">
+                <span className="grid size-10 shrink-0 place-items-center border border-brand/30 bg-brand/5 text-brand">
+                  <DatabaseIcon aria-hidden="true" className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-brand">01 / Source tier</p>
+                  <p className="mt-1 text-sm font-semibold text-foreground">All data</p>
+                </div>
+              </div>
+            </div>
+            <DataFlowLine direction="vertical" className="mx-auto h-7" />
+            <div className="border border-border bg-background p-4 shadow-sm">
+              <div className="flex items-center gap-3">
+                <span className="grid size-10 shrink-0 place-items-center border border-border bg-muted text-muted-foreground">
+                  <Clock3Icon aria-hidden="true" className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">02 / Lifecycle rule</p>
+                  <p className="mt-1 text-sm font-semibold text-foreground">Transition after configured age</p>
+                </div>
+              </div>
+            </div>
+            <DataFlowLine direction="vertical" className="mx-auto h-7" delay={0.3} />
+            <div className="border border-brand/40 bg-brand/5 p-4 shadow-sm">
+              <div className="flex items-center gap-3">
+                <span className="grid size-10 shrink-0 place-items-center border border-brand/30 bg-background text-brand">
+                  <CloudIcon aria-hidden="true" className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-brand">03 / Remote tier</p>
+                  <p className="mt-1 text-sm font-semibold text-foreground">Cold data</p>
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <span className="inline-flex items-center gap-1.5 border border-border bg-background px-2 py-1 text-xs text-muted-foreground">
+                  <HardDriveIcon aria-hidden="true" className="size-3.5" /> HDD-backed
+                </span>
+                <span className="inline-flex items-center gap-1.5 border border-border bg-background px-2 py-1 text-xs text-muted-foreground">
+                  <CassetteTapeIcon aria-hidden="true" className="size-3.5" /> Tape-backed*
+                </span>
+              </div>
+            </div>
+            <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">* Tape backing depends on remote target support.</p>
+          </div>
+        </VisualFrame>
+      );
+    }
+    return <ProductSectionIllustration variant="data" sectionIndex={section.id === "s3-tables" ? 2 : 1} />;
+  }
+  if (variant === "rdma" && section.id === "kv-bucket") {
+    return <ProductSectionIllustration variant="data" sectionIndex={3} />;
+  }
+  if (variant === "resilience") {
+    return <ProductSectionIllustration variant="scale" sectionIndex={section.id === "self-healing" ? 3 : 1} />;
+  }
+  if (variant === "migration") {
+    if (sectionIndex === 0) return <ProductSectionIllustration variant="data" sectionIndex={0} />;
+    return <DropInReplacement />;
+  }
+  if (variant === "cluster-operations" || variant === "cluster-observability") {
+    const indexes = variant === "cluster-operations" ? [1, 4, 0] : [2, 3];
+    return <ProductSectionIllustration variant="ops" sectionIndex={indexes[sectionIndex] ?? 0} />;
+  }
   if (variant === "security" && section.id === "worm-object-protection") {
     return (
       <VisualFrame label={section.title}>
@@ -394,12 +464,18 @@ function FeatureSection({
           <SectionIllustration variant={variant} sectionIndex={sectionIndex} section={section} />
         </div>
         <div className={style.facts}>
-          {section.items?.map(item => (
-            <article key={item.title}>
-              <ItemHeading>{item.href ? <Link href={item.href}>{item.title}</Link> : item.title}</ItemHeading>
-              <p>{item.description}</p>
-            </article>
-          ))}
+          {section.items?.map(item => {
+            const Icon = item.icon;
+            return (
+              <article key={item.title}>
+                <span className={style.factIcon} aria-hidden="true"><Icon /></span>
+                <div className={style.factContent}>
+                  <ItemHeading>{item.href ? <Link href={item.href}>{item.title}</Link> : item.title}</ItemHeading>
+                  <p>{item.description}</p>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -407,7 +483,7 @@ function FeatureSection({
 }
 
 export default function FeaturePage({
-  title, description, sections, links, variant, demo, benefits, highlightsTitle, highlights, faqsTitle, faqs, children,
+  title, sections, links, variant, demo, benefits, overview, resources, faqsTitle, faqs, children,
 }: FeaturePageProps) {
   const story = stories[variant];
   const anchors = sections.map(section => ({ title: section.title, id: sectionId(section.title, section.id) }));
@@ -417,7 +493,7 @@ export default function FeaturePage({
       <div className={style.frame}>
         <section className={style.hero}>
           <div className={style.lead}>
-            <div className={style.crumb}>{labels.product}<span aria-hidden="true" />{title}</div>
+            <div className={style.crumb}>{variant === "replication" ? labels.product : <Link href="/product/" className="hover:text-(--link) hover:underline">{labels.product}</Link>}<span aria-hidden="true" />{title}</div>
             <h1 className="type-headline-lg">{story.headline.map(part => <span key={part}>{part}</span>)}</h1>
             <div>
               <p>{story.summary}</p>
@@ -428,6 +504,7 @@ export default function FeaturePage({
         </section>
 
         {benefits}
+        {overview}
         <div className={style.guide}>
           {story.guide && (
             <header className={style.guideHead}>
@@ -446,15 +523,6 @@ export default function FeaturePage({
             {children && <div className={style.referenceTable}>{children}</div>}
           </div>
         </div>
-        {(description || highlights?.length) && (
-          <details className={style.notes}>
-            <summary>{highlightsTitle ?? labels.reference}</summary>
-            {description && <p>{description}</p>}
-            {highlights && <dl>{highlights.map(item => (
-              <div key={item.title}><dt>{item.title}</dt><dd>{item.description}</dd></div>
-            ))}</dl>}
-          </details>
-        )}
         {faqs && faqs.length > 0 && (
           <section id="faq" className="border-t border-border py-10 lg:py-14">
             <h2 className="type-headline-sm sm:type-headline-md">{faqsTitle ?? labels.faq}</h2>
@@ -471,16 +539,30 @@ export default function FeaturePage({
                     </span>
                   </summary>
                   <div className="pb-5 pr-12">
-                    <p className="type-body-md text-muted-foreground">{item.answer}</p>
+                    <p className="type-body-lg text-foreground">{item.answer}</p>
                   </div>
                 </details>
               ))}
             </div>
           </section>
         )}
+        {resources && resources.length > 0 && (
+          <section className="border-t border-border py-10 lg:py-14">
+            <h2 className="type-headline-sm sm:type-headline-md">Related resources</h2>
+            <div className="mt-6 grid gap-px border border-border bg-border md:grid-cols-3">
+              {resources.map(resource => (
+                <Link key={resource.href} href={resource.href} className="group bg-background p-6 hover:bg-muted motion-safe:transition-colors">
+                  <span className="flex items-center justify-between gap-3 font-semibold group-hover:text-(--link)">
+                    {resource.title}<ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
+                  </span>
+                  <span className="type-body-md mt-2 block text-foreground">{resource.description}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
         <footer className={style.nextStep}>
-          <Link href={story.href} data-block-hover="cta">{story.next}<ArrowRightIcon aria-hidden="true" /></Link>
-          {story.href !== labels.contactHref && <Link href={labels.contactHref}>{labels.contact}</Link>}
+          <Link href={labels.contactHref}>{labels.contact}</Link>
         </footer>
       </div>
     </main>

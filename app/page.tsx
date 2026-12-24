@@ -19,6 +19,7 @@ const OG_IMAGE_URL = `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`;
 export const metadata: Metadata = {
   alternates: {
     canonical: "/",
+    types: { "text/markdown": "/index.md" },
     languages: {
       "en-US": `${SITE_CONFIG.primaryDomain}/`,
       "zh-CN": `${SITE_CONFIG.secondaryDomain}/`,

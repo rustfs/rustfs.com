@@ -246,7 +246,7 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
               </h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
                 We use necessary storage for website preferences and, with your permission, analytics technologies to understand website usage. You can accept, reject, or manage non-essential technologies. Read our{' '}
-                <Link href="/cookie-policy" className="font-medium text-brand underline-offset-4 hover:underline">
+                <Link href="/cookie-policy/" className="font-medium text-brand underline-offset-4 hover:underline">
                   Cookie Policy
                 </Link>
                 .
@@ -310,7 +310,7 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
 
           <p className="text-xs leading-5 text-muted-foreground">
             See the{' '}
-            <Link href="/cookie-policy" className="font-medium text-brand underline-offset-4 hover:underline">
+            <Link href="/cookie-policy/" className="font-medium text-brand underline-offset-4 hover:underline">
               Cookie Policy
             </Link>{' '}
             for providers, purposes, and retention periods.

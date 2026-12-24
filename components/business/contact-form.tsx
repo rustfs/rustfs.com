@@ -366,7 +366,7 @@ export default function ContactForm() {
             />
             <span>
               I agree to receive communications from RustFS about products, services, and upcoming events. You can unsubscribe at any time. For more information, see our{' '}
-              <Link href="/privacy-policy" className="font-semibold text-brand hover:text-foreground">
+              <Link href="/privacy-policy/" className="font-semibold text-brand hover:text-foreground">
                 Privacy Policy
               </Link>
               .

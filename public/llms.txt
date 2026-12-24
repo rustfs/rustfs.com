@@ -39,12 +39,12 @@ Every page on `rustfs.com` supports HTTP content negotiation (`Accept: text/mark
 
 ## Product
 
-- [Product overview](https://rustfs.com/index.md): Overview of RustFS and its primary use cases.
+- [Product overview](https://rustfs.com/product/index.md): Overview of RustFS product capabilities.
 - [Multiple protocol access](https://rustfs.com/product/multiple-protocol-access/index.md): S3 primary API, opt-in WebDAV & FTP(S) gateways, optional Swift build feature, and separate MCP server.
 - [S3 Over RDMA](https://rustfs.com/product/rdma/index.md): Direct large-object data path (`cuObject` and `NIXL`) with S3 control and auth.
-- [Data management](https://rustfs.com/product/data-management/index.md): Buckets, lifecycle rules, Object Lock, versioning, multipart uploads, S3 Tables (Preview), and KV Bucket (Alpha).
-- [High availability and scale](https://rustfs.com/product/high-availability-scale/index.md): Distributed topology, erasure coding, pool orchestration, rebalancing, and self-healing.
-- [Pool expansion](https://rustfs.com/product/pool-expansion/index.md): Hot expansion (Beta) and cold pool expansion.
+- [Data management](https://rustfs.com/product/data-management/index.md): Buckets, lifecycle rules, Object Lock, versioning, multipart uploads, tiered storage, and S3 Tables (Preview).
+- [Data resilience](https://rustfs.com/product/data-resilience/index.md): Erasure coding and self-healing.
+- [Pool expansion](https://rustfs.com/product/pool-expansion/index.md): Hot and cold expansion, rebalancing, and pool decommissioning.
 - [Replication](https://rustfs.com/product/replication/index.md): Site replication and directional bucket replication with sync/async modes.
 - [Security and compliance](https://rustfs.com/product/security-compliance/index.md): IAM, OIDC, mTLS, encryption, KMS, audit, and event handling.
 - [Operations and observability](https://rustfs.com/product/operational-observability/index.md): Cluster management, OpenTelemetry signals, and rc operations.

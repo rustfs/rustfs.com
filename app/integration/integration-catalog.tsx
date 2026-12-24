@@ -39,6 +39,7 @@ export default function IntegrationCatalog({ categories }: IntegrationCatalogPro
       }
       if (!hashValue) {
         setActiveTab("all");
+        window.history.replaceState(null, "", "#all");
       }
     };
 
@@ -48,14 +49,6 @@ export default function IntegrationCatalog({ categories }: IntegrationCatalogPro
       window.removeEventListener("hashchange", syncFromHash);
     };
   }, [tabs]);
-
-  useEffect(() => {
-    const nextHash = `#${activeTab}`;
-    if (window.location.hash.toLowerCase() === nextHash) {
-      return;
-    }
-    window.history.replaceState(null, "", nextHash);
-  }, [activeTab]);
 
   const projects = useMemo<IntegrationProjectWithCategory[]>(() => {
     if (activeTab === "all") {
@@ -82,6 +75,14 @@ export default function IntegrationCatalog({ categories }: IntegrationCatalogPro
 
   const activeTabLabel = tabs.find((tab) => tab.id === activeTab)?.label ?? "ALL";
 
+  const selectTab = (id: string) => {
+    setActiveTab(id);
+    const nextHash = `#${id}`;
+    if (window.location.hash.toLowerCase() !== nextHash) {
+      window.history.replaceState(null, "", nextHash);
+    }
+  };
+
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex = index;
 
@@ -99,14 +100,14 @@ export default function IntegrationCatalog({ categories }: IntegrationCatalogPro
 
     event.preventDefault();
     const nextTab = tabs[nextIndex];
-    setActiveTab(nextTab.id);
+    selectTab(nextTab.id);
     event.currentTarget.parentElement
       ?.querySelectorAll<HTMLButtonElement>("[role='tab']")
       [nextIndex]?.focus();
   };
 
   return (
-    <div>
+    <div id="ai" className="scroll-mt-24">
       <nav
         className="flex gap-px overflow-x-auto border border-border bg-border xl:grid xl:grid-cols-9"
         role="tablist"
@@ -124,7 +125,7 @@ export default function IntegrationCatalog({ categories }: IntegrationCatalogPro
               aria-selected={isActive}
               aria-controls="integration-tab-panel"
               tabIndex={isActive ? 0 : -1}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => selectTab(tab.id)}
               onKeyDown={(event) => handleTabKeyDown(event, index)}
               className={cn(
                 "group relative min-h-16 min-w-44 bg-card px-4 py-4 text-left text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 xl:min-w-0",

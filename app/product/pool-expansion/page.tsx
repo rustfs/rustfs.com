@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import {
+  ActivityIcon, ArrowLeftRightIcon, ChartNoAxesCombinedIcon, CheckCircleIcon,
+  ClipboardCheckIcon, DatabaseBackupIcon, HardDriveIcon, ListPlusIcon,
+  ServerIcon, Settings2Icon, ShieldCheckIcon, TerminalIcon,
+} from "lucide-react";
 
 import { SITE_CONFIG } from "@/app.config";
 import FeaturePage, { type FeaturePageFaqItem, type FeaturePageSection } from "@/components/business/feature-page";
 
 const path = "/product/pool-expansion/";
-const title = "Storage Pool Expansion for S3 Object Storage | RustFS";
+const title = "Storage Pool Expansion and Management | RustFS";
 const description =
-  "Expand a RustFS cluster without downtime in three web console steps, or add storage pools manually during a planned restart. Compare hot and cold expansion.";
+  "Expand RustFS storage pools, rebalance existing objects, and safely decommission pools as your storage needs change.";
 const cover = `${SITE_CONFIG.primaryDomain}/images/blog/pool-expansion-cold-and-hot-expansion/cover.png`;
 
 export const metadata: Metadata = {
@@ -34,14 +39,17 @@ const sections: FeaturePageSection[] = [
     items: [
       {
         title: "Zero downtime",
+        icon: ActivityIcon,
         description: "S3 reads and writes continue while you add storage pools.",
       },
       {
         title: "Online configuration checks",
+        icon: CheckCircleIcon,
         description: "RustFS automatically validates each new pool’s configuration and checks that its services are online.",
       },
       {
         title: "Multi-pool expansion",
+        icon: ListPlusIcon,
         description: "Add multiple storage pools in a single operation.",
       },
     ],
@@ -53,10 +61,12 @@ const sections: FeaturePageSection[] = [
     items: [
       {
         title: "Prepare the servers",
+        icon: ServerIcon,
         description: "Format the new drives and configure RustFS. Leave the new service stopped so it does not generate a separate deployment ID.",
       },
       {
         title: "Update the volume list",
+        icon: Settings2Icon,
         description: (
           <>
             Stop RustFS on the existing servers. Append the new pools to <code className="type-code">RUSTFS_VOLUMES</code> and
@@ -66,12 +76,59 @@ const sections: FeaturePageSection[] = [
       },
       {
         title: "Restart and verify",
+        icon: HardDriveIcon,
         description: (
           <>
             Start RustFS on all servers together. Use the <Link href="/download/cli/">RustFS CLI</Link> to
             run <code className="type-code">rc admin pool list</code> with your cluster alias and verify that every pool is online.
           </>
         ),
+      },
+    ],
+  },
+  {
+    id: "data-rebalancing",
+    title: "Data rebalancing",
+    description: "Redistribute existing objects across active pools after expansion to balance storage utilization.",
+    items: [
+      {
+        title: "Move existing objects",
+        icon: ArrowLeftRightIcon,
+        description: "New writes can use added capacity, but existing objects stay in their original pools until you start a rebalance.",
+        href: "https://docs.rustfs.com/en/operations/scaling/data-rebalancing",
+      },
+      {
+        title: "Monitor progress",
+        icon: ChartNoAxesCombinedIcon,
+        description: "Start, monitor, or stop rebalancing from the Console or rc. Objects already moved remain in their new pools if the operation is stopped.",
+      },
+      {
+        title: "Plan the operation",
+        icon: TerminalIcon,
+        description: "Use at least two active pools, check cluster health and free capacity, and avoid running decommissioning at the same time.",
+      },
+    ],
+  },
+  {
+    id: "pool-decommission",
+    title: "Pool decommission",
+    description: "Drain a selected pool into the remaining active pools before retiring its hardware or removing it from the cluster.",
+    items: [
+      {
+        title: "Move data before removal",
+        icon: DatabaseBackupIcon,
+        description: "Start and monitor decommissioning from the Console or rc. Canceling does not move already relocated objects back.",
+        href: "https://docs.rustfs.com/en/operations/scaling/storage-pool-decommission",
+      },
+      {
+        title: "Check capacity and health",
+        icon: ShieldCheckIcon,
+        description: "Keep at least one active pool and enough free space for the data being drained plus 30% headroom. Verify cluster health and do not run a rebalance simultaneously.",
+      },
+      {
+        title: "Complete the retirement",
+        icon: ClipboardCheckIcon,
+        description: "Confirm the drain completed without failures, then update the topology on the remaining nodes and restart as documented.",
       },
     ],
   },
@@ -189,7 +246,7 @@ export default function PoolExpansionPage() {
             "@type": "BreadcrumbList",
             itemListElement: [
               { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_CONFIG.primaryDomain}/` },
-              { "@type": "ListItem", position: 2, name: "High Availability & Scale", item: `${SITE_CONFIG.primaryDomain}/product/high-availability-scale/` },
+              { "@type": "ListItem", position: 2, name: "Product", item: `${SITE_CONFIG.primaryDomain}/product/` },
               { "@type": "ListItem", position: 3, name: "Pool Expansion", item: `${SITE_CONFIG.primaryDomain}${path}` },
             ],
           }),

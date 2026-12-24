@@ -1,21 +1,32 @@
-import Migration from "@/components/business/product/migration";
+import ProductSectionIllustration from "@/components/business/product-section-illustration";
 import FeaturePage, { ProductBenefits, type FeaturePageSection } from "@/components/business/feature-page";
+import {
+  CloudIcon,
+  CoinsIcon,
+  DatabaseIcon,
+  FileStackIcon,
+  GaugeIcon,
+  LockKeyholeIcon,
+  RefreshCwIcon,
+  SlidersHorizontalIcon,
+  TablePropertiesIcon,
+  UploadCloudIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
+
+import LegacyFragmentRedirect from "./legacy-fragment-redirect";
 
 export const metadata: Metadata = {
   alternates: { canonical: "product/data-management/" },
-  title: "Data Management, S3 Tables (Preview) & KV Bucket (Alpha) | RustFS",
+  title: "Data Management & S3 Tables (Preview) | RustFS",
   description:
-    "Migrate objects on demand, manage buckets, and automate expiration with lifecycle rules in RustFS. Explore S3 Tables (Preview) and KV Bucket (Alpha) for KV-cache pages.",
+    "Manage S3-compatible objects and Apache Iceberg tables on one RustFS foundation, with lifecycle management, multipart uploads, and configured tiering.",
   keywords: [
     "RustFS",
     "data management",
     "object storage",
     "S3 compatibility",
-    "on-demand migration",
     "S3 Tables",
-    "KV Bucket",
-    "KV cache",
     "Apache Iceberg",
     "bucket quota",
     "multipart upload",
@@ -25,39 +36,49 @@ export const metadata: Metadata = {
 
 const sections: FeaturePageSection[] = [
   {
-    id: "on-demand-migration",
-    title: "On-demand migration",
-    items: [
-      {
-        title: "Multi-provider support",
-        description:
-          "Connect a source on AWS S3, Cloudflare R2, MinIO, Google Cloud Storage, Azure Blob Storage, or another S3-compatible system.",
-      },
-      {
-        title: "Prefix-based selection",
-        description:
-          "Specify a prefix to migrate only matching objects, or leave it empty to include the entire configured source namespace.",
-      },
-      {
-        title: "Parallel migration",
-        description: "Migrate multiple buckets concurrently to shorten total transfer time.",
-      },
-    ],
-  },
-  {
     title: "S3",
     items: [
       {
-        title: "Buckets & Objects",
-        description: "Reliable, low-overhead bucket and object lifecycle operations.",
+        title: "Bucket & Object",
+        description: "Manage S3-compatible buckets and objects throughout their lifecycle.",
+        icon: DatabaseIcon,
       },
       {
-        title: "Lifecycle Management",
-        description: "Automate expiration and retention rules to lower storage costs and operational overhead.",
+        title: "Object Lock",
+        description: "Protect object versions against accidental deletion using retention or legal holds. Bucket versioning is required.",
+        icon: LockKeyholeIcon,
       },
       {
         title: "Multipart Upload",
         description: "Accelerate large-object transfers with parallel part uploads and higher link utilization.",
+        icon: UploadCloudIcon,
+      },
+      {
+        title: "Resumable Uploads",
+        description: "With a compatible client, resume an incomplete multipart upload using its upload ID and uploaded parts.",
+        icon: RefreshCwIcon,
+      },
+    ],
+  },
+  {
+    id: "tiered-storage",
+    title: "Tiered Storage",
+    description: "Move cold data to configured remote storage tiers using lifecycle rules.",
+    items: [
+      {
+        title: "Multiple Remote Targets",
+        description: "Use S3-compatible remote storage tiers such as Amazon S3, MinIO, and Cloudflare R2.",
+        icon: CloudIcon,
+      },
+      {
+        title: "Flexible Configuration",
+        description: "Configure lifecycle rules to transition data based on your needs.",
+        icon: SlidersHorizontalIcon,
+      },
+      {
+        title: "Cost Savings",
+        description: "Reduce storage costs with lower-cost targets, including HDD-backed storage or, where supported by the target, tape-backed storage.",
+        icon: CoinsIcon,
       },
     ],
   },
@@ -68,40 +89,17 @@ const sections: FeaturePageSection[] = [
       {
         title: "Automated Small File Management",
         description: "Automated background compaction and snapshot management simplify table operations and reduce storage overhead.",
+        icon: FileStackIcon,
       },
       {
         title: "Performance Acceleration",
         description: "A dedicated metadata layer lowers query latency and speeds up analytics.",
+        icon: GaugeIcon,
       },
       {
         title: "Native Iceberg Support",
         description: "Direct integration with Apache Iceberg™ analytics and AI engines.",
-      },
-    ],
-  },
-  {
-    id: "kv-bucket",
-    title: "KV Bucket (Alpha)",
-    description:
-      "A bucket storage engine for KV-cache pages. Entry bytes move on the existing NIXL S3-over-RDMA path.",
-    items: [
-      {
-        title: "One drive, one owner",
-        description:
-          "Each entry is stored whole on one drive of one owner node, with no erasure slicing and no parity. A missing, stale, or checksum-mismatched entry is a miss.",
-      },
-      {
-        title: "Reuses the NIXL path",
-        description:
-          "The owner pulls writes from the client with an RDMA read and pushes reads with an RDMA write. That data path is the Linux NIXL S3-over-RDMA transport. Model weights and other buckets stay on the erasure-coded object layer.",
-      },
-      {
-        title: "Optional engine",
-        description: (
-          <>
-            Register the engine with the Apache-2.0 <code className="type-code">bucket-engines</code> Cargo feature. The owner and client RDMA path also needs the Linux <code className="type-code">nixl</code> feature and <code className="type-code">RUSTFS_NIXL_ENABLE</code>. A KV-cache bucket rejects versioning, Object Lock, quotas, replication, lifecycle rules, notifications, and table catalogs.
-          </>
-        ),
+        icon: TablePropertiesIcon,
       },
     ],
   },
@@ -110,21 +108,16 @@ const sections: FeaturePageSection[] = [
 export default function DataManagementPage() {
   return (
     <FeaturePage
-      demo={<Migration />}
+      demo={<ProductSectionIllustration variant="data" sectionIndex={1} />}
       title="Data Management"
-      description={
-        <>
-          Review the <a href="https://docs.rustfs.com/en" className="text-(--link) underline underline-offset-4">RustFS documentation</a> for
-          bucket quotas, Object Lock, and versioning. Before retiring a migration source, verify that backfill has copied all required objects.
-        </>
-      }
       sections={sections}
       variant="data"
+      overview={<LegacyFragmentRedirect />}
       benefits={
         <ProductBenefits title="Why enterprises choose RustFS for data management" items={[
           {
-            title: "Migrate in stages",
-            description: "Move one bucket or prefix at a time. RustFS can fetch missing objects on the first read, so applications can start using the new store before backfill finishes.",
+            title: "Manage data together",
+            description: "Store S3 objects and Apache Iceberg tables on one object storage foundation.",
           },
           {
             title: "Control storage growth",

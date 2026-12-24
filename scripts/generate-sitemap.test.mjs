@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { htmlHasNoindex } from "./generate-sitemap.js";
+import { EXCLUDED_URLS, htmlHasNoindex, validateSitemap } from "./generate-sitemap.js";
+import { parseRedirectSources } from "./redirect-sources.mjs";
 
 test("detects a robots noindex meta tag", () => {
   const html = '<html><head><meta name="robots" content="noindex, follow"/></head></html>';
@@ -16,4 +17,20 @@ test("ignores indexable pages and non-robots copy", () => {
 test("detects googlebot noindex when the content attribute comes first", () => {
   const html = '<meta content="noindex, follow" name="googlebot" />';
   assert.equal(htmlHasNoindex(html), true);
+});
+
+test("collects exact redirect sources and excludes them from the sitemap", () => {
+  const sources = parseRedirectSources(`
+    # Redirect examples
+    /retired/ /replacement/ 301
+    /temporary/ /replacement/ 302
+    /forced/ /replacement/ 301!
+    /wild/* /replacement/:splat 301
+    /rewrite/ /replacement/ 200
+  `);
+  assert.deepEqual([...sources], ["/retired/", "/temporary/", "/forced/"]);
+  assert.ok(EXCLUDED_URLS.has("/product/high-availability-scale/"));
+  assert.throws(() => validateSitemap(
+    '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://rustfs.com/product/high-availability-scale/</loc></url></urlset>',
+  ), /Excluded URL/);
 });

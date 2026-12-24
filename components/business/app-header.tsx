@@ -2,14 +2,14 @@
 
 import { trackDownloadClick } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
-import { productNavigation, resourceNavigation, type NavigationItem } from "@/data/navigation";
+import { productNavigation, resourceNavigation, type NavigationItem, type ProductNavigationGroup } from "@/data/navigation";
 import { homeAnnouncement } from "@/data/announcement";
 import { Disclosure, DisclosureButton, DisclosurePanel, Popover, Transition, useClose } from '@headlessui/react';
 import { ArrowRightIcon, ArrowUpRightIcon, ChevronDownIcon, DownloadIcon, XIcon } from "lucide-react";
 import { useReducedMotion } from 'motion/react';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useRef, useState, type RefObject } from 'react';
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import LinkGitHub from "./buttons/link-github";
 import AgentModeButton from "./agent-mode-button";
 import { Logo } from "./logo";
@@ -51,6 +51,27 @@ function ClosePopoverOnOutsideClick({
 
 const menuLinkClassName =
   "rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+
+function subscribeToHash(callback: () => void) {
+  window.addEventListener("hashchange", callback);
+  window.addEventListener("popstate", callback);
+  return () => {
+    window.removeEventListener("hashchange", callback);
+    window.removeEventListener("popstate", callback);
+  };
+}
+
+function getHash() {
+  return window.location.hash;
+}
+
+function getServerHash() {
+  return "";
+}
+
+function normalizePath(path: string) {
+  return path.replace(/\/+$/, "") || "/";
+}
 
 function NavigationCard({ item, mobile = false }: { item: NavigationItem; mobile?: boolean }) {
   const current = usePathname() === item.href;
@@ -119,17 +140,76 @@ function NavigationCard({ item, mobile = false }: { item: NavigationItem; mobile
   );
 }
 
-function NavigationMenu({ label, items }: { label: string; items: NavigationItem[] }) {
+function ProductNavigationCard({ group, mobile = false }: { group: ProductNavigationGroup; mobile?: boolean }) {
+  const closeMenu = useClose();
+  const pathname = usePathname();
+  const hash = useSyncExternalStore(subscribeToHash, getHash, getServerHash);
+  const hasMatchingFragment = hash !== "" && productNavigation.some(({ links }) =>
+    links.some(link => {
+      const [path, fragment] = link.href.split("#", 2);
+      return fragment && normalizePath(path) === normalizePath(pathname) && `#${fragment}` === hash;
+    })
+  );
+  const Icon = group.icon;
+  const heading = (
+    <span className="flex min-h-11 items-center gap-3 text-left text-sm font-semibold tracking-normal lg:min-h-8">
+      <Icon aria-hidden="true" className="size-5 shrink-0 text-(--nav-link)" strokeWidth={1.75} />
+      {group.title}
+    </span>
+  );
+  const links = (
+    <ul className="ml-8 pb-3 text-sm font-medium tracking-normal text-foreground lg:mt-2 lg:pb-0">
+      {group.links.map(link => {
+        const [path, fragment] = link.href.split("#", 2);
+        const samePath = normalizePath(path) === normalizePath(pathname);
+        const current = samePath && (fragment ? `#${fragment}` === hash : !hasMatchingFragment);
+        return (
+          <li key={link.href}>
+            <a
+              href={link.href}
+              onClick={() => closeMenu()}
+              aria-current={current ? (fragment ? "location" : "page") : undefined}
+              className={cn("block py-2 hover:text-(--nav-link) aria-[current=page]:text-(--nav-link) aria-[current=location]:text-(--nav-link) lg:py-1", menuLinkClassName)}
+            >
+              {link.title}
+              {link.description && <span className="mt-1 block text-xs font-normal leading-5 text-muted-foreground">{link.description}</span>}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  if (mobile) {
+    return (
+      <Disclosure as="div" className="border-b border-border">
+        <DisclosureButton className="group flex w-full items-center justify-between gap-3">
+          {heading}
+          <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground group-aria-expanded:rotate-180 motion-safe:transition-transform" />
+        </DisclosureButton>
+        <DisclosurePanel>{links}</DisclosurePanel>
+      </Disclosure>
+    );
+  }
+
+  return (
+    <div className="bg-popover p-4 xl:p-6">
+      {heading}
+      {links}
+    </div>
+  );
+}
+
+function NavigationMenu({ label, items, product = false }: { label: string; items?: NavigationItem[]; product?: boolean }) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
-  const hasFeatures = items.some((item) => item.features?.length);
 
   return (
     <Popover ref={popoverRef} className="static">
       {({ close, open }) => (
         <>
           <ClosePopoverOnOutsideClick close={close} open={open} popoverRef={popoverRef} />
-          <Popover.Button data-block-hover="compact" className="group inline-flex h-10 items-center gap-1.5 whitespace-nowrap px-2 text-sm font-medium hover:text-(--nav-link) aria-expanded:text-(--nav-link) motion-safe:transition-colors">
+          <Popover.Button data-block-hover="compact" className="group inline-flex h-10 items-center gap-1.5 whitespace-nowrap px-2 text-base font-semibold hover:text-(--nav-link) aria-expanded:text-(--nav-link) motion-safe:transition-colors">
             <span>{label}</span>
             <ChevronDownIcon aria-hidden="true" className="size-3.5 group-aria-expanded:rotate-180 motion-safe:transition-transform" />
           </Popover.Button>
@@ -145,10 +225,18 @@ function NavigationMenu({ label, items }: { label: string; items: NavigationItem
             <Popover.Panel
               className="absolute inset-x-0 top-full z-50 mt-4 max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain border border-t-2 border-border border-t-[#0062FF] bg-popover text-popover-foreground shadow-[0_24px_48px_-16px_rgba(11,14,20,0.28)] xl:mt-5"
             >
-              <div className={cn("grid gap-px bg-border", hasFeatures ? "grid-cols-4" : "grid-cols-3")}>
-                {items.map(item => <NavigationCard key={item.href} item={item} />)}
+              {product && (
+                <a href="/product/" onClick={() => close()} className={cn("flex items-center justify-between gap-4 border-b border-border bg-popover px-6 py-4 text-sm font-semibold hover:text-(--nav-link)", menuLinkClassName)}>
+                  Product Overview
+                  <ArrowRightIcon aria-hidden="true" className="size-4 text-(--nav-link)" />
+                </a>
+              )}
+              <div className={cn("grid gap-px bg-border", product ? "grid-cols-3 xl:grid-cols-5" : "grid-cols-3")}>
+                {product
+                  ? productNavigation.map(group => <ProductNavigationCard key={group.title} group={group} />)
+                  : items?.map(item => <NavigationCard key={item.href} item={item} />)}
               </div>
-              {hasFeatures && (
+              {product && (
                 <div className="flex items-center gap-8 border-t border-border bg-muted px-6 py-4">
                   <span className="type-label-md mr-auto flex items-center gap-3 text-muted-foreground">
                     <span aria-hidden="true" className="size-2 bg-[#0062FF]" /> Tools &amp; guides
@@ -229,14 +317,14 @@ export default function AppHeader() {
               <Logo className="h-5 w-auto" />
             </Link>
             <div className="hidden lg:flex lg:items-center lg:gap-x-1 xl:gap-x-4">
-              <NavigationMenu label="Product" items={productNavigation} />
+              <NavigationMenu label="Product" product />
               <NavigationMenu label="Resources" items={resourceNavigation} />
               {navs.map((item, index) => {
                 return (
                   <a
                     key={index}
                     data-block-hover="compact"
-                    className="inline-flex h-10 items-center whitespace-nowrap px-2 text-sm font-medium hover:text-(--nav-link) motion-safe:transition-colors"
+                    className="inline-flex h-10 items-center whitespace-nowrap px-2 text-base font-semibold hover:text-(--nav-link) motion-safe:transition-colors"
                     href={item.url}
                   >
                     {item.label}
@@ -247,7 +335,6 @@ export default function AppHeader() {
           </div>
           <div className="flex items-center gap-x-1 xl:gap-x-3">
             <div className="hidden items-center gap-x-1.5 lg:flex">
-              <AgentModeButton />
               <LinkGitHub className="group inline-flex" />
             </div>
             <ThemeToggle />
@@ -288,8 +375,12 @@ export default function AppHeader() {
                         Download <DownloadIcon className="size-4" aria-hidden="true" />
                       </a>
                     </div>
-                    {productNavigation.map((item) => (
-                      <NavigationCard key={item.href} item={item} mobile />
+                    <a href="/product/" className={cn("flex min-h-11 items-center justify-between border-b border-border text-sm font-semibold hover:text-(--nav-link)", menuLinkClassName)}>
+                      Product Overview
+                      <ArrowRightIcon aria-hidden="true" className="size-4 text-(--nav-link)" />
+                    </a>
+                    {productNavigation.map((group) => (
+                      <ProductNavigationCard key={group.title} group={group} mobile />
                     ))}
                     <div className="type-label-md mt-6 pb-2 text-muted-foreground">Resources</div>
                     {resourceNavigation.map((item) => (
