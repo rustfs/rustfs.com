@@ -69,6 +69,7 @@ DL_BASE_URL="${RUSTFS_MIRROR_URL:-$DEFAULT_DL_BASE_URL}"
 EXPECTED_SHA256="${RUSTFS_EXPECTED_SHA256:-}"
 
 BIND_HOST="${RUSTFS_BIND_HOST:-0.0.0.0}"
+CONSOLE_BIND_HOST="${RUSTFS_CONSOLE_BIND_HOST-127.0.0.1}"
 RUSTFS_PORT="${RUSTFS_PORT:-}"
 CONSOLE_PORT="${RUSTFS_CONSOLE_PORT:-}"
 CONSOLE_ENABLE="${RUSTFS_CONSOLE_ENABLE:-true}"
@@ -107,6 +108,14 @@ CREDENTIALS_WERE_GENERATED=0
 VALIDATED_VOLUMES_STR=""
 VALIDATED_RW_PATHS_STR=""
 RESTORE_SERVICE_ON_ABORT=0
+SUPPORTS_SEPARATE_ADMIN_LISTENER=0
+STABLE_SERVICE_PID=""
+UPGRADE_ROLLBACK_PENDING=0
+UPGRADE_WAS_ACTIVE=0
+UPGRADE_ROTATED_CREDENTIALS=0
+UPGRADE_REENABLE_ON_ABORT=""
+UPGRADE_CONFIG_LINK_MODE=""
+UPGRADE_CONFIG_LINK_OWNER=""
 
 # --- Logging Helpers (INFO and ERROR levels only) ---
 if [[ -t 1 ]]; then
@@ -134,10 +143,17 @@ err() {
 }
 
 cleanup() {
+    local keep_upgrade_backups=0
+    if [[ "$UPGRADE_ROLLBACK_PENDING" == "1" ]]; then
+        if ! rollback_upgrade; then
+            keep_upgrade_backups=1
+            log_error "Upgrade rollback failed. Backups retained in $TMP_DIR."
+        fi
+    fi
     if [[ -n "${SMOKE_BIN_PATH:-}" && -e "${SMOKE_BIN_PATH:-}" ]]; then
         rm -f "$SMOKE_BIN_PATH" 2>/dev/null || true
     fi
-    if [[ -n "${TMP_DIR:-}" && -d "${TMP_DIR:-}" ]]; then
+    if [[ "$keep_upgrade_backups" == "0" && -n "${TMP_DIR:-}" && -d "${TMP_DIR:-}" ]]; then
         rm -rf "$TMP_DIR" 2>/dev/null || true
     fi
     if [[ "${RESTORE_SERVICE_ON_ABORT:-0}" == "1" ]]; then
@@ -186,10 +202,11 @@ Automation & General Options:
                           Fail upgrade instead of auto-rotating legacy placeholder credentials
 
 Service & Network Options:
-  --bind-host <ip>        Bind IP for S3 and Console listeners (default: 0.0.0.0; supports IPv6)
-  --port <1-65535>        S3/Admin API port (default: 9000)
-  --console-port <port>   Web Console port (default: 9001)
-  --no-console            Disable Web Console listener (sets RUSTFS_CONSOLE_ENABLE=false)
+  --bind-host <ip>        Bind IP for S3 (default: 0.0.0.0; supports IPv6)
+  --port <1-65535>        S3 port (default: 9000)
+  --console-bind <ip>     Bind IP for Admin API and Console on fresh installs (default: 127.0.0.1)
+  --console-port <port>   Admin API and Console port (default: 9001)
+  --no-console           Disable the Web Console. Releases with a separate Admin API listener keep it running.
   --data-dir <path>       Data storage path(s), space-separated for multiple drives (default: /data/rustfs0)
   --log-dir <path>        Log directory path (default: /var/log/rustfs)
 
@@ -217,7 +234,7 @@ EOF
 parse_args() {
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            --version=*|--mirror=*|--expected-sha256=*|--bind-host=*|--port=*|--console-port=*|--data-dir=*|--log-dir=*|--access-key=*|--access-key-file=*|--secret-key=*|--secret-key-file=*|--credentials-file=*)
+            --version=*|--mirror=*|--expected-sha256=*|--bind-host=*|--port=*|--console-bind=*|--console-port=*|--data-dir=*|--log-dir=*|--access-key=*|--access-key-file=*|--secret-key=*|--secret-key-file=*|--credentials-file=*)
                 local opt_key="${1%%=*}"
                 local opt_val="${1#*=}"
                 shift
@@ -284,6 +301,11 @@ parse_args() {
             --port)
                 [[ $# -lt 2 || -z "$2" ]] && err "--port requires a port number." "$EXIT_INVALID_ARGS"
                 RUSTFS_PORT="$2"
+                shift 2
+                ;;
+            --console-bind)
+                [[ $# -lt 2 || -z "$2" ]] && err "--console-bind requires an IP address." "$EXIT_INVALID_ARGS"
+                CONSOLE_BIND_HOST="$2"
                 shift 2
                 ;;
             --console-port)
@@ -843,6 +865,12 @@ download_and_verify_rustfs() {
         SMOKE_BIN_PATH=""
         err "Downloaded rustfs binary failed ABI smoke check (--version): $ver_out"
     }
+    local server_help
+    server_help=$("$SMOKE_BIN_PATH" server --help 2>/dev/null) || server_help=""
+    SUPPORTS_SEPARATE_ADMIN_LISTENER=0
+    if grep -qE '^[[:space:]]+--admin-legacy-on-s3([[:space:]]|$)' <<<"$server_help"; then
+        SUPPORTS_SEPARATE_ADMIN_LISTENER=1
+    fi
     rm -f "$SMOKE_BIN_PATH" 2>/dev/null || true
     SMOKE_BIN_PATH=""
     info "Verified binary execution: $(printf '%s' "$ver_out" | head -n1)"
@@ -902,14 +930,13 @@ install_rustfs_binary_atomic() {
 # --- Port & Network Validation ---
 validate_bind_host() {
     local host="$1"
+    local option="$2"
     if [[ "$host" =~ ^\[([0-9a-fA-F:.]+)\]$ ]]; then
-        [[ "${BASH_REMATCH[1]}" == *:*:* ]] || err "Invalid bracketed IPv6 --bind-host '$host'." "$EXIT_INVALID_ARGS"
+        [[ "${BASH_REMATCH[1]}" == *:*:* ]] || err "Invalid bracketed IPv6 address for $option." "$EXIT_INVALID_ARGS"
     elif [[ "$host" == *:*:* ]]; then
-        [[ "$host" =~ ^[0-9a-fA-F:.]+$ ]] || err "Invalid IPv6 --bind-host '$host'." "$EXIT_INVALID_ARGS"
-    elif [[ "$host" == *:* ]]; then
-        err "Invalid --bind-host '$host': do not include ':port' (use --port instead)." "$EXIT_INVALID_ARGS"
-    else
-        [[ "$host" =~ ^[0-9a-zA-Z._-]+$ ]] || err "Invalid --bind-host '$host'." "$EXIT_INVALID_ARGS"
+        [[ "$host" =~ ^[0-9a-fA-F:.]+$ ]] || err "Invalid IPv6 address for $option." "$EXIT_INVALID_ARGS"
+    elif [[ "$host" == *:* || ! "$host" =~ ^[0-9a-zA-Z._-]+$ ]]; then
+        err "Invalid address for $option: provide a host without a port." "$EXIT_INVALID_ARGS"
     fi
 }
 
@@ -942,21 +969,47 @@ validate_port_number() {
 }
 
 port_in_use_procfs() {
-    local port="$1"
-    local hex_port
+    local port="$1" allowed_pid="${2:-}"
+    local hex_port owned_inodes=""
     hex_port=$(printf '%04X' "$((10#$port))")
-    awk -v hp="$hex_port" '
-        NR > 1 && $4 == "0A" {
-            split($2, addr, ":")
-            if (toupper(addr[2]) == hp) { found = 1; exit 0 }
+    if [[ "$allowed_pid" =~ ^[1-9][0-9]*$ ]]; then
+        owned_inodes=$(
+            find "/proc/$allowed_pid/fd" -maxdepth 1 -type l -exec readlink -z -- {} + 2>/dev/null |
+                awk 'BEGIN { RS = "\0" } /^socket:\[[0-9]+\]$/ { print substr($0, 9, length($0) - 9) }' || true
+        )
+    fi
+
+    local foreign
+    local -a tables=(/proc/net/tcp)
+    [[ ! -e /proc/net/tcp6 ]] || tables+=(/proc/net/tcp6)
+    foreign=$(awk -v hp="$hex_port" -v owned="$owned_inodes" '
+        BEGIN {
+            count = split(owned, inodes)
+            for (i = 1; i <= count; i++) ignored[inodes[i]] = 1
         }
-        END { exit(found ? 0 : 1) }
-    ' /proc/net/tcp /proc/net/tcp6 2>/dev/null
+        $4 == "0A" {
+            split($2, addr, ":")
+            if (toupper(addr[2]) == hp && !($10 in ignored)) found = 1
+        }
+        END { if (found) print 1 }
+    ' "${tables[@]}") || return 2
+    [[ "$foreign" == "1" ]]
 }
 
 check_port_available() {
-    local port="$1"
+    local port="$1" allowed_pid="${2:-}"
     validate_port_number "$port"
+
+    if [[ "$allowed_pid" =~ ^[1-9][0-9]*$ ]]; then
+        local result=0
+        port_in_use_procfs "$port" "$allowed_pid" || result=$?
+        case "$result" in
+            0) err "TCP port $port is already in use by another listener on this host." "$EXIT_CONFLICT_ERR" ;;
+            1) info "TCP port $port is available or belongs to the running rustfs.service." ;;
+            *) err "Could not verify ownership of TCP port $port before stopping rustfs.service." "$EXIT_CONFLICT_ERR" ;;
+        esac
+        return
+    fi
 
     local occupied=0
     case "$PORT_CMD" in
@@ -1600,6 +1653,7 @@ write_config_file_atomic() {
     local console_addr="$5"
     local console_enabled="$6"
     local log_dir="$7"
+    local separate_admin_listener="${8:-0}"
 
     local cfg_dir staged_cfg
     cfg_dir=$(dirname "$RUSTFS_CONFIG_FILE")
@@ -1621,6 +1675,9 @@ write_config_file_atomic() {
         printf 'RUSTFS_ADDRESS="%s"\n' "$s3_addr"
         printf 'RUSTFS_CONSOLE_ADDRESS="%s"\n' "$console_addr"
         printf 'RUSTFS_CONSOLE_ENABLE=%s\n' "$console_enabled"
+        if [[ "$separate_admin_listener" == "1" ]]; then
+            printf '%s\n' "RUSTFS_ADMIN_LEGACY_ON_S3=false"
+        fi
         printf 'RUSTFS_OBS_LOGGER_LEVEL=%s\n' "$OBS_LOG_LEVEL"
         printf 'RUSTFS_OBS_LOG_DIRECTORY="%s/"\n' "$log_dir"
     } >"$staged_cfg" || { rm -f "$staged_cfg"; err "Failed to write config content."; }
@@ -1725,7 +1782,9 @@ write_credentials_output_file() {
     validate_credentials_output_path
 
     local s3_host="${1:-$BIND_HOST}"
-    local console_host="${2:-$BIND_HOST}"
+    local console_host="${2:-$CONSOLE_BIND_HOST}"
+    local console_enabled="${3:-$CONSOLE_ENABLE}"
+    local separate_admin_listener="${4:-0}"
     local out_dir staged s3_ep console_ep
     out_dir=$(dirname "$CREDENTIALS_OUT_FILE")
     staged=$(mktemp "${out_dir}/.rustfs-creds.XXXXXXXXXX") || err "Failed to create temporary credentials file in '$out_dir'."
@@ -1740,7 +1799,12 @@ write_credentials_output_file() {
         printf 'RUSTFS_ACCESS_KEY=%s\n' "$fmt_ak"
         printf 'RUSTFS_SECRET_KEY=%s\n' "$fmt_sk"
         printf 'RUSTFS_ENDPOINT=http://%s\n' "$s3_ep"
-        printf 'RUSTFS_CONSOLE_URL=http://%s\n' "$console_ep"
+        if [[ "$separate_admin_listener" == "1" ]]; then
+            printf 'RUSTFS_ADMIN_ENDPOINT=http://%s\n' "$console_ep"
+        fi
+        if [[ "$console_enabled" == "true" ]]; then
+            printf 'RUSTFS_CONSOLE_URL=http://%s\n' "$console_ep"
+        fi
     } >"$staged" || { rm -f "$staged"; err "Failed to write credentials output file."; }
     atomic_replace_file "$staged" "$CREDENTIALS_OUT_FILE"
     info "Saved credentials to $CREDENTIALS_OUT_FILE (mode 0600)."
@@ -1893,24 +1957,135 @@ service_is_running_or_restarting() {
 }
 
 verify_service_healthy() {
-    local stable_hits=0
     local attempts=15
-    local i
+    local i pid previous_pid=""
     for (( i = 1; i <= attempts; i++ )); do
-        if systemctl is-active --quiet rustfs; then
-            stable_hits=$((stable_hits + 1))
-            if (( stable_hits >= 2 )); then
+        if pid=$(systemctl show -p MainPID rustfs 2>/dev/null) &&
+           [[ "$pid" =~ ^MainPID=[1-9][0-9]*$ ]] &&
+           systemctl is-active --quiet rustfs; then
+            if [[ "$pid" == "$previous_pid" ]]; then
+                STABLE_SERVICE_PID="${pid#MainPID=}"
                 return 0
             fi
+            previous_pid="$pid"
         else
-            stable_hits=0
+            previous_pid=""
         fi
         sleep 1
     done
-    log_error "rustfs.service failed post-start stability verification. Recent journal logs:"
-    journalctl -u rustfs -n 30 --no-pager >&2 || true
+    log_error "rustfs.service failed post-start stability verification."
     return 1
 }
+
+probe_service_listener() {
+    local role="$1" address="$2" health_enabled="$3"
+    shift 3
+    address="${address#"${address%%[![:space:]]*}"}"
+    address="${address%"${address##*[![:space:]]}"}"
+    if [[ "$address" == *:0 ]]; then
+        info "$role listener uses a dynamically assigned port. A fixed address is needed to check readiness."
+        return 0
+    fi
+    if [[ "$health_enabled" == "false" ]]; then
+        local port endpoint host
+        port=$(extract_port_from_addr "$address" "")
+        if [[ -z "$port" ]]; then
+            log_error "$role listener has no fixed port to verify."
+            return 1
+        fi
+        endpoint=$(format_connectable_endpoint_addr "$(extract_host_from_addr "$address")" "$port")
+        host=$(extract_host_from_addr "$endpoint")
+        host="${host#\[}"
+        host="${host%\]}"
+        if ! timeout 3 bash -c 'exec 3<>"/dev/tcp/$1/$2"' bash "$host" "$port" 2>/dev/null; then
+            log_error "$role listener did not accept a local TCP connection."
+            return 1
+        fi
+        info "$role listener accepts TCP connections. HTTP health probes are disabled in the service configuration."
+        return 0
+    fi
+
+    if ! "$@" --address "$address" >/dev/null 2>&1; then
+        log_error "$role listener did not pass the local liveness probe."
+        return 1
+    fi
+
+    local output pending='^\[FATAL\] Health probe failed: probe https?://[^[:space:]]+/health/ready returned HTTP 503($|:)'
+    if output=$("$@" --address "$address" --ready 2>&1); then
+        info "$role listener is ready."
+    elif [[ "$output" =~ $pending ]]; then
+        info "$role listener is live and readiness is pending. Check cluster formation or storage recovery."
+    else
+        log_error "$role listener did not pass the local readiness probe."
+        return 1
+    fi
+}
+
+verify_running_listeners() (
+    [[ "$SUPPORTS_SEPARATE_ADMIN_LISTENER" == "1" ]] || return 0
+    [[ "$STABLE_SERVICE_PID" =~ ^[1-9][0-9]*$ ]] || return 1
+    local pid="$STABLE_SERVICE_PID" settings="$TMP_DIR/listener-settings"
+
+    # Read only the live listener settings. Server flags take precedence over environment files.
+    if ! awk '
+        BEGIN { RS = "\0"; ORS = "\0" }
+        FILENAME == ARGV[1] {
+            if ($0 ~ /^RUSTFS_(ADDRESS|CONSOLE_ADDRESS|CONSOLE_ENABLE|ADMIN_LEGACY_ON_S3|HEALTH_ENDPOINT_ENABLE|TLS_PATH|MTLS_CLIENT_CERT|MTLS_CLIENT_KEY)=/) print
+            next
+        }
+        pending != "" { print pending "=" $0; pending = ""; next }
+        $0 == "--" { exit }
+        $0 ~ /^--(address|console-address|admin-legacy-on-s3|tls-path)$/ { pending = $0; next }
+        $0 ~ /^--(address|console-address|admin-legacy-on-s3|tls-path)=/ || $0 == "--console-enable" { print }
+    ' "/proc/$pid/environ" "/proc/$pid/cmdline" >"$settings"; then
+        log_error "Could not read the running RustFS listener settings."
+        return 1
+    fi
+
+    local setting value data_address=":9000" management_address="" console_enabled="true"
+    local management_address_set="false" separate_management="false" health_enabled="true" tls_path="" client_cert="" client_key=""
+    while IFS= read -r -d '' setting; do
+        value="${setting#*=}"
+        case "$setting" in
+            RUSTFS_ADDRESS=*|--address=*) data_address="$value" ;;
+            RUSTFS_CONSOLE_ADDRESS=*|--console-address=*) management_address="$value"; management_address_set="true" ;;
+            RUSTFS_CONSOLE_ENABLE=*) console_enabled="$value" ;;
+            --console-enable) console_enabled="true" ;;
+            RUSTFS_ADMIN_LEGACY_ON_S3=*|--admin-legacy-on-s3=*) separate_management="true" ;;
+            RUSTFS_HEALTH_ENDPOINT_ENABLE=*) health_enabled="$value" ;;
+            RUSTFS_TLS_PATH=*|--tls-path=*) tls_path="$value" ;;
+            RUSTFS_MTLS_CLIENT_CERT=*) client_cert="$value" ;;
+            RUSTFS_MTLS_CLIENT_KEY=*) client_key="$value" ;;
+        esac
+    done < "$settings"
+    rm -f -- "$settings"
+
+    local -a probe=(env -u RUSTFS_TLS_PATH -u RUSTFS_MTLS_CLIENT_CERT -u RUSTFS_MTLS_CLIENT_KEY
+        "$RUSTFS_BIN_PATH" health --timeout 3)
+    [[ -z "$tls_path" ]] || probe+=(--tls-path "$tls_path")
+    [[ -z "$client_cert" ]] || probe+=(--cert "$client_cert")
+    [[ -z "$client_key" ]] || probe+=(--key "$client_key")
+    cd -- "/proc/$pid/cwd" || return 1
+    health_enabled=$(to_lower_ascii "$health_enabled")
+    health_enabled="${health_enabled#"${health_enabled%%[![:space:]]*}"}"
+    health_enabled="${health_enabled%"${health_enabled##*[![:space:]]}"}"
+    case "$health_enabled" in
+        0|f|false|off|no|not_ok|failure|inactive|disabled) health_enabled="false" ;;
+    esac
+
+    local failed=0
+    probe_service_listener "S3" "$data_address" "$health_enabled" "${probe[@]}" || failed=1
+    if [[ "$separate_management" == "true" ]]; then
+        if [[ "$management_address_set" == "false" ]]; then management_address="127.0.0.1:9001"; fi
+        probe_service_listener "Management" "$management_address" "$health_enabled" "${probe[@]}" || failed=1
+    elif [[ "$(to_lower_ascii "$console_enabled")" == "true" || "$console_enabled" == "1" ]]; then
+        if [[ "$management_address_set" == "false" ]]; then management_address=":9001"; fi
+        if [[ "$management_address" =~ [^[:space:]] ]]; then
+            probe_service_listener "Console" "$management_address" "$health_enabled" "${probe[@]}" || failed=1
+        fi
+    fi
+    [[ "$failed" == "0" && "$(systemctl show -p MainPID rustfs 2>/dev/null)" == "MainPID=$pid" ]]
+)
 
 # --- Main Lifecycle Actions ---
 install_rustfs() {
@@ -1927,50 +2102,34 @@ install_rustfs() {
         fi
     fi
 
-    validate_bind_host "$BIND_HOST"
+    validate_bind_host "$BIND_HOST" "--bind-host"
+    validate_bind_host "$CONSOLE_BIND_HOST" "--console-bind"
     validate_credentials_output_path
 
-    local existing_running_for_force=0 migrate_for_force=0
+    local migrate_for_force=0
     if [[ "$FORCE_ACTION" == "1" ]]; then
         migrate_for_force=1
-        if service_is_running_or_restarting; then
-            existing_running_for_force=1
-        fi
     fi
 
     if [[ -z "$RUSTFS_PORT" ]]; then
         prompt_read "Please enter RustFS S3/API port (default: 9000): " "9000" RUSTFS_PORT
     fi
-    if [[ "$existing_running_for_force" == "1" ]]; then
+    if [[ "$FORCE_ACTION" == "1" ]]; then
         validate_port_number "$RUSTFS_PORT"
     else
         check_port_available "$RUSTFS_PORT"
     fi
 
-    if [[ "$CONSOLE_ENABLE" == "true" ]]; then
-        if [[ -z "$CONSOLE_PORT" ]]; then
-            prompt_read "Please enter RustFS Web Console port (default: 9001): " "9001" CONSOLE_PORT
+    local default_disabled_console_port=0
+    if [[ -z "$CONSOLE_PORT" ]]; then
+        if [[ "$CONSOLE_ENABLE" == "true" ]]; then
+            prompt_read "Please enter RustFS management port (default: 9001): " "9001" CONSOLE_PORT
+        else
+            CONSOLE_PORT="9001"
+            default_disabled_console_port=1
         fi
-        validate_port_number "$CONSOLE_PORT"
-        [[ "$((10#$CONSOLE_PORT))" != "$((10#$RUSTFS_PORT))" ]] || err "Console port ($CONSOLE_PORT) must differ from S3 service port ($RUSTFS_PORT)." "$EXIT_INVALID_ARGS"
-        if [[ "$existing_running_for_force" != "1" ]]; then
-            check_port_available "$CONSOLE_PORT"
-        fi
-    else
-        if [[ -z "$CONSOLE_PORT" ]]; then
-            if (( 10#$RUSTFS_PORT == 9001 )); then
-                CONSOLE_PORT="9002"
-            else
-                CONSOLE_PORT="9001"
-            fi
-        fi
-        validate_port_number "$CONSOLE_PORT"
     fi
-
-    RUSTFS_PORT="$((10#$RUSTFS_PORT))"
-    CONSOLE_PORT="$((10#$CONSOLE_PORT))"
-
-    # Fail fast before downloading or modifying host state if privileged ports require newer systemd.
+    validate_port_number "$CONSOLE_PORT"
     validate_privileged_port_support "$RUSTFS_PORT" "$CONSOLE_PORT" "$CONSOLE_ENABLE"
 
     if [[ -z "$RUSTFS_VOLUME" ]]; then
@@ -1988,15 +2147,41 @@ install_rustfs() {
     # 2. Download, verify SHA-256 checksum, and ABI-test binary BEFORE stopping any running service (CWE-494).
     download_and_verify_rustfs
 
-    if [[ "$FORCE_ACTION" == "1" ]]; then
-        if [[ "$existing_running_for_force" == "1" ]] || service_is_running_or_restarting; then
-            info "Stopping existing RustFS service for --force reinstall..."
-            systemctl stop rustfs 2>/dev/null || true
-            RESTORE_SERVICE_ON_ABORT=1
+    local management_listener="$CONSOLE_ENABLE"
+    if [[ "$SUPPORTS_SEPARATE_ADMIN_LISTENER" == "1" ]]; then
+        management_listener="true"
+    elif [[ "$default_disabled_console_port" == "1" && "$RUSTFS_PORT" == "$CONSOLE_PORT" ]]; then
+        CONSOLE_PORT="9002"
+    fi
+    if [[ "$management_listener" == "true" ]]; then
+        [[ "$CONSOLE_PORT" != "$RUSTFS_PORT" ]] || err "The management port must differ from the S3 port ($RUSTFS_PORT)." "$EXIT_INVALID_ARGS"
+        if [[ "$CONSOLE_ENABLE" != "true" ]]; then
+            validate_privileged_port_support "$RUSTFS_PORT" "$CONSOLE_PORT" "$management_listener"
         fi
-        check_port_available "$RUSTFS_PORT"
-        if [[ "$CONSOLE_ENABLE" == "true" ]]; then
+        if [[ "$FORCE_ACTION" != "1" ]]; then
             check_port_available "$CONSOLE_PORT"
+        fi
+    fi
+
+    if [[ "$FORCE_ACTION" == "1" ]]; then
+        local running=0 main_pid=""
+        if service_is_running_or_restarting; then
+            running=1
+            main_pid=$(systemctl show -p MainPID rustfs 2>/dev/null || true)
+            main_pid=${main_pid#MainPID=}
+        fi
+        check_port_available "$RUSTFS_PORT" "$main_pid"
+        if [[ "$management_listener" == "true" ]]; then
+            check_port_available "$CONSOLE_PORT" "$main_pid"
+        fi
+        if [[ "$running" == "1" ]]; then
+            info "Stopping existing RustFS service for --force reinstall..."
+            systemctl stop rustfs || err "Failed to stop running rustfs.service." "$EXIT_SERVICE_ERR"
+            RESTORE_SERVICE_ON_ABORT=1
+            check_port_available "$RUSTFS_PORT"
+            if [[ "$management_listener" == "true" ]]; then
+                check_port_available "$CONSOLE_PORT"
+            fi
         fi
     fi
 
@@ -2013,7 +2198,7 @@ install_rustfs() {
     install_rustfs_binary_atomic
     local s3_listen console_listen
     s3_listen=$(format_listen_addr "$BIND_HOST" "$RUSTFS_PORT")
-    console_listen=$(format_listen_addr "$BIND_HOST" "$CONSOLE_PORT")
+    console_listen=$(format_listen_addr "$CONSOLE_BIND_HOST" "$CONSOLE_PORT")
     write_config_file_atomic \
         "$FINAL_ACCESS_KEY" \
         "$FINAL_SECRET_KEY" \
@@ -2021,8 +2206,9 @@ install_rustfs() {
         "$s3_listen" \
         "$console_listen" \
         "$CONSOLE_ENABLE" \
-        "$LOG_DIR"
-    write_systemd_service_atomic "$VALIDATED_RW_PATHS_STR" "$LOG_DIR" "$RUSTFS_PORT" "$CONSOLE_PORT" "$CONSOLE_ENABLE"
+        "$LOG_DIR" \
+        "$SUPPORTS_SEPARATE_ADMIN_LISTENER"
+    write_systemd_service_atomic "$VALIDATED_RW_PATHS_STR" "$LOG_DIR" "$RUSTFS_PORT" "$CONSOLE_PORT" "$management_listener"
     if [[ -f "$LEGACY_SERVICE_FILE" ]] && [[ ! "$LEGACY_SERVICE_FILE" -ef "$RUSTFS_SERVICE_FILE" ]]; then
         rm -f "$LEGACY_SERVICE_FILE"
     fi
@@ -2035,22 +2221,24 @@ install_rustfs() {
         err "systemctl start rustfs failed." "$EXIT_SERVICE_ERR"
     }
     verify_service_healthy || err "RustFS service failed post-start health check." "$EXIT_SERVICE_ERR"
-    write_credentials_output_file "$BIND_HOST" "$BIND_HOST"
+    verify_running_listeners || err "RustFS listener verification failed." "$EXIT_SERVICE_ERR"
+    write_credentials_output_file "$BIND_HOST" "$CONSOLE_BIND_HOST" "$CONSOLE_ENABLE" "$SUPPORTS_SEPARATE_ADMIN_LISTENER"
 
-    local display_host="$BIND_HOST"
-    if [[ "$display_host" == "0.0.0.0" || "$display_host" == "::" || "$display_host" == "[::]" ]]; then
-        display_host="<server-ip>"
-    fi
     local display_s3 display_console
-    display_s3=$(format_listen_addr "$display_host" "$RUSTFS_PORT")
-    display_console=$(format_listen_addr "$display_host" "$CONSOLE_PORT")
+    display_s3=$(format_connectable_endpoint_addr "$BIND_HOST" "$RUSTFS_PORT")
+    display_console=$(format_connectable_endpoint_addr "$CONSOLE_BIND_HOST" "$CONSOLE_PORT")
 
     echo ""
     printf '%b====================================================================%b\n' "$C_BOLD" "$C_RESET"
     printf '%b  RustFS v%s Installed and Started Successfully!%b\n' "$C_GREEN" "$RESOLVED_VERSION" "$C_RESET"
     printf '%b====================================================================%b\n' "$C_BOLD" "$C_RESET"
     echo "  Run User        : ${RUSTFS_USER}:${RUSTFS_GROUP} (systemd ProtectSystem=full)"
-    echo "  S3 / Admin API  : http://${display_s3}"
+    if [[ "$SUPPORTS_SEPARATE_ADMIN_LISTENER" == "1" ]]; then
+        echo "  S3              : http://${display_s3}"
+        echo "  Admin API       : http://${display_console}"
+    else
+        echo "  S3 / Admin API  : http://${display_s3}"
+    fi
     if [[ "$CONSOLE_ENABLE" == "true" ]]; then
         echo "  Web Console     : http://${display_console}"
     else
@@ -2081,13 +2269,18 @@ install_rustfs() {
 read_existing_env_var() {
     local key="$1"
     local file="$2"
-    [[ -r "$file" ]] || return 0
-    NEW_ENV_KEY="$key" awk '
+    local require_assignment="${3:-0}"
+    if [[ ! -r "$file" ]]; then
+        [[ "$require_assignment" == "0" ]]
+        return
+    fi
+    NEW_ENV_KEY="$key" awk -v require_assignment="$require_assignment" '
         BEGIN { k = ENVIRON["NEW_ENV_KEY"]; found = "" }
         {
             line = $0
             sub(/\r$/, "", line)
             if (line ~ "^[ \t]*(export[ \t]+)?" k "[ \t]*=") {
+                assigned = 1
                 sub("^[ \t]*(export[ \t]+)?" k "[ \t]*=[ \t]*", "", line)
                 if (substr(line, 1, 1) == "\"") {
                     # Extract double-quoted value with backslash unescaping, ignoring trailing comments/spaces.
@@ -2126,8 +2319,79 @@ read_existing_env_var() {
                 }
             }
         }
-        END { printf "%s", found }
+        END {
+            if (require_assignment && !assigned) exit 1
+            printf "%s", found
+        }
     ' "$file"
+}
+
+read_upgrade_listener_env_var() {
+    local key="$1" environment_files="$2"
+    local row pattern='^EnvironmentFiles=(.*) \(ignore_errors=(yes|no)\)$'
+    local path optional matches file candidate value
+    if [[ -z "$environment_files" ]]; then
+        read_existing_env_var "$key" "$RUSTFS_CONFIG_FILE"
+        return
+    fi
+    # systemd emits one row per file in load order, with drop-ins after the unit.
+    while IFS= read -r row; do
+        [[ "$row" =~ $pattern ]] || return 1
+        path="${BASH_REMATCH[1]}"
+        optional="${BASH_REMATCH[2]}"
+        if [[ -f "$path" ]]; then
+            matches="$path"
+        else
+            matches=$(compgen -G "$path" | LC_ALL=C sort || true)
+        fi
+        if [[ -z "$matches" ]]; then
+            [[ "$optional" == "yes" ]] || return 1
+            continue
+        fi
+        while IFS= read -r file; do
+            if [[ ! -r "$file" ]]; then
+                [[ "$optional" == "yes" ]] || return 1
+                continue
+            fi
+            if candidate=$(read_existing_env_var "$key" "$file" 1); then
+                value="$candidate"
+            fi
+        done <<< "$matches"
+    done <<< "$environment_files"
+    printf '%s' "${value:-}"
+}
+
+read_upgrade_listener_flags() {
+    local start
+    start=$(busctl get-property org.freedesktop.systemd1 /org/freedesktop/systemd1/unit/rustfs_2eservice \
+        org.freedesktop.systemd1.Service ExecStart) || return 1
+
+    # The D-Bus property preserves argument boundaries after systemd merges drop-ins.
+    # Print only listener flags, never other command-line arguments.
+    awk '
+        {
+            if (!sub(/^a\(sasbttttuii\) 1 "([^"\\]|\\.)*" /, "")) exit 1
+            if (!match($0, /^[0-9]+ /)) exit 1
+            count = substr($0, 1, RLENGTH) + 0
+            $0 = substr($0, RLENGTH + 1)
+            for (i = 1; i <= count; i++) {
+                if (!match($0, /^"([^"\\]|\\.)*" /)) exit 1
+                arg = substr($0, 2, RLENGTH - 3)
+                $0 = substr($0, RLENGTH + 1)
+                if (pending != "") {
+                    print pending "=" arg
+                    pending = ""
+                } else if (arg == "--") {
+                    break
+                } else if (arg ~ /^--(address|console-address|admin-legacy-on-s3)$/) {
+                    pending = arg
+                } else if (arg ~ /^--(address|console-address|admin-legacy-on-s3)=/ || arg == "--console-enable") {
+                    print arg
+                }
+            }
+            if (pending != "") exit 1
+        }
+    ' <<< "$start"
 }
 
 read_existing_env_with_fallbacks() {
@@ -2170,6 +2434,57 @@ extract_host_from_addr() {
     fi
 }
 
+restore_upgrade_file() {
+    local backup="$1" target="$2" staged
+    if [[ ! -e "$backup" && ! -L "$backup" ]]; then
+        rm -f -- "$target"
+        return
+    fi
+    staged=$(mktemp "$(dirname -- "$target")/.rustfs-rollback.XXXXXXXXXX") || return 1
+    if ! cp -aT -- "$backup" "$staged" || ! mv -fT -- "$staged" "$target"; then
+        rm -f -- "$staged"
+        return 1
+    fi
+    restore_selinux_context "$target"
+}
+
+reenable_upgrade_unit() {
+    case "$1" in
+        enabled) systemctl reenable rustfs >/dev/null ;;
+        enabled-runtime) systemctl --runtime reenable rustfs >/dev/null ;;
+    esac
+}
+
+rollback_upgrade() {
+    log_error "Upgrade failed. Restoring the previous binary, unit and configuration."
+    if ! systemctl stop rustfs 2>/dev/null && service_is_running_or_restarting; then
+        return 1
+    fi
+
+    local failed=0
+    restore_upgrade_file "$TMP_DIR/rustfs.bin.bak" "$RUSTFS_BIN_PATH" || failed=1
+    restore_upgrade_file "$TMP_DIR/rustfs.service.bak" "$RUSTFS_SERVICE_FILE" || failed=1
+    if ! restore_upgrade_file "$TMP_DIR/rustfs.cfg.bak" "$RUSTFS_CONFIG_FILE"; then
+        failed=1
+    elif [[ -n "$UPGRADE_CONFIG_LINK_MODE" ]]; then
+        chown "$UPGRADE_CONFIG_LINK_OWNER" "$RUSTFS_CONFIG_FILE" || failed=1
+        chmod "$UPGRADE_CONFIG_LINK_MODE" "$RUSTFS_CONFIG_FILE" || failed=1
+    fi
+    if [[ "$failed" == "1" ]] || ! run_systemctl_daemon_reload; then
+        return 1
+    fi
+    reenable_upgrade_unit "$UPGRADE_REENABLE_ON_ABORT" || return 1
+    if [[ "$UPGRADE_WAS_ACTIVE" == "1" ]]; then
+        if [[ "$UPGRADE_ROTATED_CREDENTIALS" == "1" ]]; then
+            log_error "Restored the previous files and left the service stopped because its previous credentials are unsafe."
+            return 0
+        fi
+        systemctl start rustfs || return 1
+        verify_service_healthy || return 1
+    fi
+    log_error "Restored the previous installation and service state."
+}
+
 upgrade_rustfs() {
     info "Starting RustFS upgrade and security hardening check..."
     check_package_manager_conflicts
@@ -2202,27 +2517,58 @@ upgrade_rustfs() {
     fi
 
     # Inspect existing configuration (including legacy env var aliases).
-    local existing_vol existing_log existing_ak existing_sk existing_addr existing_caddr existing_cen
+    local existing_vol existing_log existing_ak existing_sk existing_addr existing_caddr existing_cen existing_admin_mode
+    local environment_files listener_flags flag value
     existing_vol=$(read_existing_env_with_fallbacks "$RUSTFS_CONFIG_FILE" "RUSTFS_VOLUMES" "MINIO_VOLUMES")
     existing_log=$(read_existing_env_var "RUSTFS_OBS_LOG_DIRECTORY" "$RUSTFS_CONFIG_FILE")
     existing_ak=$(read_existing_env_with_fallbacks "$RUSTFS_CONFIG_FILE" "RUSTFS_ACCESS_KEY" "RUSTFS_ROOT_USER" "MINIO_ROOT_USER")
     existing_sk=$(read_existing_env_with_fallbacks "$RUSTFS_CONFIG_FILE" "RUSTFS_SECRET_KEY" "RUSTFS_ROOT_PASSWORD" "MINIO_ROOT_PASSWORD")
-    existing_addr=$(read_existing_env_var "RUSTFS_ADDRESS" "$RUSTFS_CONFIG_FILE")
-    existing_caddr=$(read_existing_env_var "RUSTFS_CONSOLE_ADDRESS" "$RUSTFS_CONFIG_FILE")
-    existing_cen=$(read_existing_env_var "RUSTFS_CONSOLE_ENABLE" "$RUSTFS_CONFIG_FILE")
+    environment_files=$(systemctl show -p EnvironmentFiles rustfs) ||
+        err "Could not read the RustFS systemd environment files before upgrade." "$EXIT_CONFLICT_ERR"
+    existing_addr=$(read_upgrade_listener_env_var "RUSTFS_ADDRESS" "$environment_files") &&
+        existing_caddr=$(read_upgrade_listener_env_var "RUSTFS_CONSOLE_ADDRESS" "$environment_files") &&
+        existing_cen=$(read_upgrade_listener_env_var "RUSTFS_CONSOLE_ENABLE" "$environment_files") &&
+        existing_admin_mode=$(read_upgrade_listener_env_var "RUSTFS_ADMIN_LEGACY_ON_S3" "$environment_files") ||
+        err "Could not resolve the RustFS listener settings in the systemd environment files." "$EXIT_CONFLICT_ERR"
+
+    listener_flags=$(read_upgrade_listener_flags) ||
+        err "Could not read the RustFS systemd listener flags before upgrade." "$EXIT_CONFLICT_ERR"
+    while IFS= read -r flag; do
+        value=${flag#*=}
+        case "$flag" in
+            --address="\$RUSTFS_ADDRESS"|--address="\${RUSTFS_ADDRESS}"|\
+            --console-address="\$RUSTFS_CONSOLE_ADDRESS"|--console-address="\${RUSTFS_CONSOLE_ADDRESS}"|\
+            --admin-legacy-on-s3="\$RUSTFS_ADMIN_LEGACY_ON_S3"|--admin-legacy-on-s3="\${RUSTFS_ADMIN_LEGACY_ON_S3}") continue ;;
+        esac
+        if [[ "$value" == *\$* || "$value" == *\\* || "$value" =~ [[:space:]] ]]; then
+            err "Could not resolve a RustFS systemd listener flag before upgrade." "$EXIT_CONFLICT_ERR"
+        fi
+        case "$flag" in
+            --address=*) existing_addr="$value" ;;
+            --console-address=*) existing_caddr="$value" ;;
+            --console-enable) existing_cen="true" ;;
+            --admin-legacy-on-s3=*) existing_admin_mode="$value" ;;
+        esac
+    done <<< "$listener_flags"
 
     existing_vol="${existing_vol:-/data/rustfs0}"
     existing_log="${existing_log%/}"
     existing_log="${existing_log:-$LOG_DIR}"
     existing_addr="${existing_addr:-:9000}"
-    existing_caddr="${existing_caddr:-:9001}"
     existing_cen=$(to_lower_ascii "${existing_cen:-true}")
     [[ "$existing_cen" == "false" || "$existing_cen" == "0" ]] && existing_cen="false" || existing_cen="true"
 
-    local s3_p console_p
+    local s3_p console_p management_listener="$existing_cen" separate_admin_listener=0
+    if [[ "$SUPPORTS_SEPARATE_ADMIN_LISTENER" == "1" && -n "$existing_admin_mode" ]]; then
+        separate_admin_listener=1
+        management_listener="true"
+        existing_caddr="${existing_caddr:-127.0.0.1:9001}"
+    else
+        existing_caddr="${existing_caddr:-:9001}"
+    fi
     s3_p=$(extract_port_from_addr "$existing_addr" 9000)
     console_p=$(extract_port_from_addr "$existing_caddr" 9001)
-    validate_privileged_port_support "$s3_p" "$console_p" "$existing_cen"
+    validate_privileged_port_support "$s3_p" "$console_p" "$management_listener"
 
     prepare_and_validate_volumes "$existing_vol" 0 0 0
     existing_log=$(validate_safe_storage_path "$existing_log" "Existing RUSTFS_OBS_LOG_DIRECTORY")
@@ -2261,29 +2607,37 @@ upgrade_rustfs() {
         FINAL_SECRET_KEY="$existing_sk"
     fi
 
-    local was_active=0 was_enabled=0 had_service_file=0 had_config_file=0
+    local legacy_enable_state="" main_pid=""
     if service_is_running_or_restarting; then
-        was_active=1
+        UPGRADE_WAS_ACTIVE=1
+        main_pid=$(systemctl show -p MainPID --value rustfs 2>/dev/null || true)
+        check_port_available "$s3_p" "$main_pid"
+        if [[ "$management_listener" == "true" ]]; then
+            check_port_available "$console_p" "$main_pid"
+        fi
     fi
-    if systemctl is-enabled --quiet rustfs 2>/dev/null; then
-        was_enabled=1
+    if [[ -f "$LEGACY_SERVICE_FILE" ]]; then
+        legacy_enable_state=$(systemctl is-enabled rustfs 2>/dev/null || true)
     fi
 
     # Back up binary, service file, and config file for atomic rollback.
-    local backup_bin="${TMP_DIR}/rustfs.bin.bak"
-    local backup_svc="${TMP_DIR}/rustfs.service.bak"
-    local backup_cfg="${TMP_DIR}/rustfs.cfg.bak"
-    cp -pf "$RUSTFS_BIN_PATH" "$backup_bin"
-    if [[ -f "$RUSTFS_SERVICE_FILE" ]]; then
-        had_service_file=1
-        cp -pf "$RUSTFS_SERVICE_FILE" "$backup_svc"
+    cp -a -- "$RUSTFS_BIN_PATH" "$TMP_DIR/rustfs.bin.bak"
+    if [[ -f "$RUSTFS_SERVICE_FILE" || -L "$RUSTFS_SERVICE_FILE" ]]; then
+        cp -a -- "$RUSTFS_SERVICE_FILE" "$TMP_DIR/rustfs.service.bak"
     fi
-    if [[ -f "$RUSTFS_CONFIG_FILE" ]]; then
-        had_config_file=1
-        cp -pf "$RUSTFS_CONFIG_FILE" "$backup_cfg"
+    if [[ -f "$RUSTFS_CONFIG_FILE" || -L "$RUSTFS_CONFIG_FILE" ]]; then
+        cp -a -- "$RUSTFS_CONFIG_FILE" "$TMP_DIR/rustfs.cfg.bak"
     fi
+    if [[ "$rotated_creds" == "0" && -L "$RUSTFS_CONFIG_FILE" ]]; then
+        local config_link_metadata
+        config_link_metadata=$(stat -Lc '%a %u:%g' "$RUSTFS_CONFIG_FILE")
+        read -r UPGRADE_CONFIG_LINK_MODE UPGRADE_CONFIG_LINK_OWNER <<<"$config_link_metadata"
+    fi
+    UPGRADE_ROTATED_CREDENTIALS="$rotated_creds"
+    UPGRADE_ROLLBACK_PENDING=1
+    trap 'exit "$EXIT_SERVICE_ERR"' HUP INT TERM
 
-    if [[ "$was_active" == "1" ]]; then
+    if [[ "$UPGRADE_WAS_ACTIVE" == "1" ]]; then
         info "Stopping RustFS service for upgrade..."
         systemctl stop rustfs || err "Failed to stop running rustfs.service." "$EXIT_SERVICE_ERR"
     else
@@ -2315,73 +2669,30 @@ upgrade_rustfs() {
         chmod 0640 "$RUSTFS_CONFIG_FILE"
     fi
 
-    write_systemd_service_atomic "$rw_paths_for_unit" "$existing_log" "$s3_p" "$console_p" "$existing_cen"
+    write_systemd_service_atomic "$rw_paths_for_unit" "$existing_log" "$s3_p" "$console_p" "$management_listener"
 
     run_systemctl_daemon_reload || err "systemctl daemon-reload failed." "$EXIT_SERVICE_ERR"
-    if [[ "$was_enabled" == "1" || "$had_service_file" == "0" ]]; then
-        systemctl enable rustfs >/dev/null || err "systemctl enable rustfs failed." "$EXIT_SERVICE_ERR"
+    if [[ "$UPGRADE_WAS_ACTIVE" == "1" ]]; then
+        systemctl start rustfs || err "Upgraded service failed to start." "$EXIT_SERVICE_ERR"
+        verify_service_healthy || err "Upgraded service failed post-start health check." "$EXIT_SERVICE_ERR"
+        verify_running_listeners || err "Upgraded RustFS listener verification failed." "$EXIT_SERVICE_ERR"
     fi
-
-    local start_failed=0
-    if [[ "$was_active" == "1" ]]; then
-        if ! systemctl start rustfs || ! verify_service_healthy; then
-            start_failed=1
-        fi
-    fi
-
-    if [[ "$start_failed" == "1" ]]; then
-        log_error "Upgraded service failed to start; rolling back binary, systemd unit, and configuration..."
-        systemctl stop rustfs 2>/dev/null || true
-
-        local rb_bin rb_svc rb_cfg
-        rb_bin=$(mktemp "$(dirname "$RUSTFS_BIN_PATH")/.rustfs-rb.XXXXXXXXXX")
-        if install -m 0755 -o root -g root "$backup_bin" "$rb_bin"; then
-            atomic_replace_file "$rb_bin" "$RUSTFS_BIN_PATH"
-            restore_selinux_context "$RUSTFS_BIN_PATH"
-        fi
-
-        if [[ "$had_service_file" == "1" && -f "$backup_svc" ]]; then
-            rb_svc=$(mktemp "$(dirname "$RUSTFS_SERVICE_FILE")/.rustfs-svc-rb.XXXXXXXXXX")
-            if install -m 0644 -o root -g root "$backup_svc" "$rb_svc"; then
-                atomic_replace_file "$rb_svc" "$RUSTFS_SERVICE_FILE"
-                restore_selinux_context "$RUSTFS_SERVICE_FILE"
-            fi
-        else
-            rm -f "$RUSTFS_SERVICE_FILE"
-        fi
-
-        if [[ "$had_config_file" == "1" && -f "$backup_cfg" ]]; then
-            rb_cfg=$(mktemp "$(dirname "$RUSTFS_CONFIG_FILE")/.rustfs-cfg-rb.XXXXXXXXXX")
-            if install -m 0640 -o root -g "$RUSTFS_GROUP" "$backup_cfg" "$rb_cfg"; then
-                atomic_replace_file "$rb_cfg" "$RUSTFS_CONFIG_FILE"
-                restore_selinux_context "$RUSTFS_CONFIG_FILE"
-            fi
-        else
-            rm -f "$RUSTFS_CONFIG_FILE"
-        fi
-
-        run_systemctl_daemon_reload || true
-        if [[ "$was_active" == "1" && "$rotated_creds" != "1" ]]; then
-            systemctl start rustfs || err "Rollback restart failed. Inspect 'journalctl -u rustfs'." "$EXIT_SERVICE_ERR"
-            err "Upgrade to v${RESOLVED_VERSION} failed; previous installation was restored and restarted." "$EXIT_SERVICE_ERR"
-        elif [[ "$rotated_creds" == "1" ]]; then
-            err "Upgrade to v${RESOLVED_VERSION} failed; previous files were restored and service was left stopped because legacy placeholder credentials cannot be safely restarted." "$EXIT_SERVICE_ERR"
-        else
-            err "Upgrade to v${RESOLVED_VERSION} failed; previous files were restored." "$EXIT_SERVICE_ERR"
-        fi
-    fi
-
-    # Remove separate legacy unit path if it differs from /etc/systemd/system/rustfs.service.
-    if [[ -f "$LEGACY_SERVICE_FILE" ]] && [[ ! "$LEGACY_SERVICE_FILE" -ef "$RUSTFS_SERVICE_FILE" ]]; then
-        rm -f "$LEGACY_SERVICE_FILE"
-        run_systemctl_daemon_reload || true
-    fi
+    UPGRADE_REENABLE_ON_ABORT="$legacy_enable_state"
+    reenable_upgrade_unit "$legacy_enable_state" || err "Failed to preserve the RustFS startup setting." "$EXIT_SERVICE_ERR"
 
     if [[ "$rotated_creds" == "1" ]]; then
         local existing_s3_host existing_c_host
         existing_s3_host=$(extract_host_from_addr "$existing_addr")
         existing_c_host=$(extract_host_from_addr "$existing_caddr")
-        write_credentials_output_file "$existing_s3_host" "$existing_c_host"
+        write_credentials_output_file "$existing_s3_host" "$existing_c_host" "$existing_cen" "$separate_admin_listener"
+    fi
+    UPGRADE_ROLLBACK_PENDING=0
+    trap - HUP INT TERM
+
+    # Remove separate legacy unit path if it differs from /etc/systemd/system/rustfs.service.
+    if [[ -f "$LEGACY_SERVICE_FILE" ]] && [[ ! "$LEGACY_SERVICE_FILE" -ef "$RUSTFS_SERVICE_FILE" ]]; then
+        rm -f "$LEGACY_SERVICE_FILE"
+        run_systemctl_daemon_reload || true
     fi
 
     info "RustFS upgraded to v${RESOLVED_VERSION} and hardened (User=${RUSTFS_USER}, ProtectSystem=full)."
