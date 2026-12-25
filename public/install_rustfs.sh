@@ -986,7 +986,7 @@ validate_port_number() {
 }
 
 port_in_use_procfs() {
-    local port="$1" allowed_pid="${2:-}"
+    local port="$1" allowed_pid="${2:-}" require_owner="${3:-0}"
     local hex_port owned_inodes=""
     hex_port=$(printf '%04X' "$((10#$port))")
     if [[ "$allowed_pid" =~ ^[1-9][0-9]*$ ]]; then
@@ -996,21 +996,21 @@ port_in_use_procfs() {
         )
     fi
 
-    local foreign
+    local listening
     local -a tables=(/proc/net/tcp)
     [[ ! -e /proc/net/tcp6 ]] || tables+=(/proc/net/tcp6)
-    foreign=$(awk -v hp="$hex_port" -v owned="$owned_inodes" '
+    listening=$(awk -v hp="$hex_port" -v owned="$owned_inodes" -v require_owner="$require_owner" '
         BEGIN {
             count = split(owned, inodes)
-            for (i = 1; i <= count; i++) ignored[inodes[i]] = 1
+            for (i = 1; i <= count; i++) owner[inodes[i]] = 1
         }
         $4 == "0A" {
             split($2, addr, ":")
-            if (toupper(addr[2]) == hp && !($10 in ignored)) found = 1
+            if (toupper(addr[2]) == hp && (($10 in owner) == require_owner)) found = 1
         }
         END { if (found) print 1 }
     ' "${tables[@]}") || return 2
-    [[ "$foreign" == "1" ]]
+    [[ "$listening" == "1" ]]
 }
 
 check_port_available() {
@@ -1798,29 +1798,26 @@ write_credentials_output_file() {
     [[ -n "$CREDENTIALS_OUT_FILE" ]] || return 0
     validate_credentials_output_path
 
-    local s3_host="${1:-$BIND_HOST}"
-    local console_host="${2:-$CONSOLE_BIND_HOST}"
-    local console_enabled="${3:-$CONSOLE_ENABLE}"
-    local separate_admin_listener="${4:-0}"
-    local out_dir staged s3_ep console_ep
+    local s3_url="$1" admin_url="$2" console_url="$3"
+    local out_dir staged
     out_dir=$(dirname "$CREDENTIALS_OUT_FILE")
     staged=$(mktemp "${out_dir}/.rustfs-creds.XXXXXXXXXX") || err "Failed to create temporary credentials file in '$out_dir'."
     chmod 0600 "$staged"
 
-    s3_ep=$(format_connectable_endpoint_addr "$s3_host" "$RUSTFS_PORT")
-    console_ep=$(format_connectable_endpoint_addr "$console_host" "$CONSOLE_PORT")
     local fmt_ak fmt_sk
     fmt_ak=$(format_credentials_env_value "$FINAL_ACCESS_KEY")
     fmt_sk=$(format_credentials_env_value "$FINAL_SECRET_KEY")
     {
         printf 'RUSTFS_ACCESS_KEY=%s\n' "$fmt_ak"
         printf 'RUSTFS_SECRET_KEY=%s\n' "$fmt_sk"
-        printf 'RUSTFS_ENDPOINT=http://%s\n' "$s3_ep"
-        if [[ "$separate_admin_listener" == "1" ]]; then
-            printf 'RUSTFS_ADMIN_ENDPOINT=http://%s\n' "$console_ep"
+        if [[ -n "$s3_url" ]]; then
+            printf 'RUSTFS_ENDPOINT=%s\n' "$s3_url"
         fi
-        if [[ "$console_enabled" == "true" ]]; then
-            printf 'RUSTFS_CONSOLE_URL=http://%s\n' "$console_ep"
+        if [[ -n "$admin_url" ]]; then
+            printf 'RUSTFS_ADMIN_ENDPOINT=%s\n' "$admin_url"
+        fi
+        if [[ -n "$console_url" ]]; then
+            printf 'RUSTFS_CONSOLE_URL=%s\n' "$console_url"
         fi
     } >"$staged" || { rm -f "$staged"; err "Failed to write credentials output file."; }
     atomic_replace_file "$staged" "$CREDENTIALS_OUT_FILE"
@@ -2038,30 +2035,32 @@ probe_service_listener() {
     fi
 }
 
-verify_running_listeners() (
-    [[ "$SUPPORTS_SEPARATE_ADMIN_LISTENER" == "1" ]] || return 0
-    [[ "$STABLE_SERVICE_PID" =~ ^[1-9][0-9]*$ ]] || return 1
-    local pid="$STABLE_SERVICE_PID" settings="$TMP_DIR/listener-settings"
-
+read_running_listener_settings() {
+    local pid="$1"
+    [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
     # Read only the live listener settings. Server flags take precedence over environment files.
-    if ! awk '
-        BEGIN { RS = "\0"; ORS = "\0" }
+    awk '
+        BEGIN { RS = "\0" }
+        function emit(value) {
+            if (value ~ /[\r\n]/) exit 1
+            print value
+        }
         FILENAME == ARGV[1] {
-            if ($0 ~ /^RUSTFS_(ADDRESS|CONSOLE_ADDRESS|CONSOLE_ENABLE|ADMIN_LEGACY_ON_S3|HEALTH_ENDPOINT_ENABLE|TLS_PATH|MTLS_CLIENT_CERT|MTLS_CLIENT_KEY)=/) print
+            if ($0 ~ /^RUSTFS_(ADDRESS|CONSOLE_ADDRESS|CONSOLE_ENABLE|ADMIN_LEGACY_ON_S3|HEALTH_ENDPOINT_ENABLE|TLS_PATH|MTLS_CLIENT_CERT|MTLS_CLIENT_KEY)=/) emit($0)
             next
         }
-        pending != "" { print pending "=" $0; pending = ""; next }
+        pending != "" { emit(pending "=" $0); pending = ""; next }
         $0 == "--" { exit }
         $0 ~ /^--(address|console-address|admin-legacy-on-s3|tls-path)$/ { pending = $0; next }
-        $0 ~ /^--(address|console-address|admin-legacy-on-s3|tls-path)=/ || $0 == "--console-enable" { print }
-    ' "/proc/$pid/environ" "/proc/$pid/cmdline" >"$settings"; then
-        log_error "Could not read the running RustFS listener settings."
-        return 1
-    fi
+        $0 ~ /^--(address|console-address|admin-legacy-on-s3|tls-path)=/ || $0 == "--console-enable" { emit($0) }
+        END { if (pending != "") exit 1 }
+    ' "/proc/$pid/environ" "/proc/$pid/cmdline"
+}
 
-    local setting value data_address=":9000" management_address="" console_enabled="true"
-    local management_address_set="false" separate_management="false" health_enabled="true" tls_path="" client_cert="" client_key=""
-    while IFS= read -r -d '' setting; do
+resolve_running_listener_settings() {
+    local pid="$1" settings setting value
+    settings=$(read_running_listener_settings "$pid" 2>/dev/null) || return 1
+    while IFS= read -r setting; do
         value="${setting#*=}"
         case "$setting" in
             RUSTFS_ADDRESS=*|--address=*) data_address="$value" ;;
@@ -2074,8 +2073,26 @@ verify_running_listeners() (
             RUSTFS_MTLS_CLIENT_CERT=*) client_cert="$value" ;;
             RUSTFS_MTLS_CLIENT_KEY=*) client_key="$value" ;;
         esac
-    done < "$settings"
-    rm -f -- "$settings"
+    done <<< "$settings"
+    if [[ "$management_address_set" == "false" ]]; then
+        management_address=":9001"
+        [[ "$separate_management" != "true" ]] || management_address="127.0.0.1:9001"
+    fi
+    case "$(to_lower_ascii "$console_enabled")" in
+        true|1) console_enabled="true" ;;
+        *) console_enabled="false" ;;
+    esac
+}
+
+verify_running_listeners() (
+    [[ "$SUPPORTS_SEPARATE_ADMIN_LISTENER" == "1" ]] || return 0
+    local pid="$STABLE_SERVICE_PID"
+    local data_address=":9000" management_address="" console_enabled="true"
+    local management_address_set="false" separate_management="false" health_enabled="true" tls_path="" client_cert="" client_key=""
+    if ! resolve_running_listener_settings "$pid"; then
+        log_error "Could not read the running RustFS listener settings."
+        return 1
+    fi
 
     local -a probe=(env -u RUSTFS_TLS_PATH -u RUSTFS_MTLS_CLIENT_CERT -u RUSTFS_MTLS_CLIENT_KEY
         "$RUSTFS_BIN_PATH" health --timeout 3)
@@ -2093,16 +2110,108 @@ verify_running_listeners() (
     local failed=0
     probe_service_listener "S3" "$data_address" "$health_enabled" "${probe[@]}" || failed=1
     if [[ "$separate_management" == "true" ]]; then
-        if [[ "$management_address_set" == "false" ]]; then management_address="127.0.0.1:9001"; fi
         probe_service_listener "Management" "$management_address" "$health_enabled" "${probe[@]}" || failed=1
-    elif [[ "$(to_lower_ascii "$console_enabled")" == "true" || "$console_enabled" == "1" ]]; then
-        if [[ "$management_address_set" == "false" ]]; then management_address=":9001"; fi
+    elif [[ "$console_enabled" == "true" ]]; then
         if [[ "$management_address" =~ [^[:space:]] ]]; then
             probe_service_listener "Console" "$management_address" "$health_enabled" "${probe[@]}" || failed=1
         fi
     fi
     [[ "$failed" == "0" && "$(systemctl show -p MainPID rustfs 2>/dev/null)" == "MainPID=$pid" ]]
 )
+
+running_listener_url() (
+    cd -- "/proc/$1/cwd" || return 1
+    local address="$2" cert="$3" key="$4" port host endpoint code result
+    address="${address#"${address%%[![:space:]]*}"}"
+    address="${address%"${address##*[![:space:]]}"}"
+    port=$(extract_port_from_addr "$address" "")
+    host=$(extract_host_from_addr "$address")
+    [[ -n "$port" && ( -z "$host" || "$host" =~ ^[a-zA-Z0-9_.-]+$ || "$host" =~ ^\[[0-9a-fA-F:.]+\]$ ) ]] || return 1
+    port_in_use_procfs "$port" "$1" 1 || return 1
+    endpoint=$(format_connectable_endpoint_addr "$host" "$port")
+
+    # A response identifies the wire protocol even when the health endpoint is disabled.
+    # A certificate verification error also identifies TLS without weakening any client trust settings.
+    if command -v curl >/dev/null 2>&1; then
+        local -a options=(-q --noproxy '*' --silent --max-time 3 --output /dev/null --write-out '%{http_code}')
+        code=$(curl "${options[@]}" --proto '=http' "http://$endpoint/health" 2>/dev/null) || code=""
+        if [[ "$code" =~ ^[1-5][0-9][0-9]$ ]]; then
+            printf 'http://%s\n' "$endpoint"
+            return 0
+        fi
+        [[ -z "$cert" ]] || options+=(--cert "$cert")
+        [[ -z "$key" ]] || options+=(--key "$key")
+        result=0
+        code=$(curl "${options[@]}" --proto '=https' "https://$endpoint/health" 2>/dev/null) || result=$?
+        if [[ "$code" =~ ^[1-5][0-9][0-9]$ || "$result" == "60" || "$result" == "51" ]]; then
+            printf 'https://%s\n' "$endpoint"
+            return 0
+        fi
+    elif command -v wget >/dev/null 2>&1; then
+        local -a options=(--no-proxy --timeout=3 --tries=1 --max-redirect=0 --spider --quiet)
+        result=0
+        wget "${options[@]}" "http://$endpoint/health" >/dev/null 2>&1 || result=$?
+        if [[ "$result" == "0" || "$result" == "8" ]]; then
+            printf 'http://%s\n' "$endpoint"
+            return 0
+        fi
+        [[ -z "$cert" ]] || options+=(--certificate "$cert")
+        [[ -z "$key" ]] || options+=(--private-key "$key")
+        result=0
+        wget "${options[@]}" "https://$endpoint/health" >/dev/null 2>&1 || result=$?
+        if [[ "$result" == "0" || "$result" == "5" || "$result" == "8" ]]; then
+            printf 'https://%s\n' "$endpoint"
+            return 0
+        fi
+    fi
+    return 1
+)
+
+resolve_running_endpoints() {
+    local pid="$1"
+    local data_address=":9000" management_address="" console_enabled="true"
+    local management_address_set="false" separate_management="false" health_enabled="true" tls_path="" client_cert="" client_key=""
+    resolve_running_listener_settings "$pid" || return 1
+    local s3 admin="" console=""
+    s3=$(running_listener_url "$pid" "$data_address" "$client_cert" "$client_key") || true
+    if [[ "$separate_management" == "true" ]]; then
+        admin=$(running_listener_url "$pid" "$management_address" "$client_cert" "$client_key") || true
+    fi
+    if [[ "$console_enabled" == "true" && -n "$management_address" ]]; then
+        if [[ "$separate_management" == "true" ]]; then
+            console="$admin"
+        else
+            console=$(running_listener_url "$pid" "$management_address" "$client_cert" "$client_key") || true
+        fi
+    fi
+    [[ "$(systemctl show -p MainPID --value rustfs 2>/dev/null)" == "$pid" ]] || return 1
+    printf -v "$2" '%s' "$s3"
+    printf -v "$3" '%s' "$admin"
+    printf -v "$4" '%s' "$console"
+    printf -v "$5" '%s' "$console_enabled"
+}
+
+print_running_endpoints() {
+    local s3_url="$1" admin_url="$2" console_url="$3" web_enabled="$4"
+    printf '  S3              : %s\n' "${s3_url:-unavailable}"
+    if [[ -n "$admin_url" ]]; then
+        printf '  Admin API       : %s\n' "$admin_url"
+    fi
+    if [[ "$web_enabled" == "false" ]]; then
+        printf '  Web Console     : disabled\n'
+    elif [[ -n "$console_url" ]]; then
+        printf '  Web Console     : %s\n' "$console_url"
+    fi
+}
+
+show_running_service_endpoints() {
+    local pid="$1" data_url="" management_url="" web_url="" web_enabled=""
+    if resolve_running_endpoints "$pid" data_url management_url web_url web_enabled; then
+        print_running_endpoints "$data_url" "$management_url" "$web_url" "$web_enabled"
+    else
+        info "Could not read active listener settings. Run status as root while rustfs.service is running."
+    fi
+}
 
 # --- Main Lifecycle Actions ---
 install_rustfs() {
@@ -2112,6 +2221,7 @@ install_rustfs() {
     if [[ -f "$RUSTFS_BIN_PATH" || -f "$RUSTFS_SERVICE_FILE" || -f "$LEGACY_SERVICE_FILE" ]]; then
         if [[ "$IDEMPOTENT" == "1" ]] && systemctl is-active --quiet rustfs; then
             info "RustFS is already installed and active (--idempotent set); nothing to do."
+            show_running_service_endpoints "$(systemctl show -p MainPID --value rustfs 2>/dev/null || true)"
             return 0
         fi
         if [[ "$FORCE_ACTION" != "1" ]]; then
@@ -2238,43 +2348,26 @@ install_rustfs() {
     # 5. Enable, start, and verify service health before exporting credentials.
     run_systemctl_daemon_reload || err "systemctl daemon-reload failed." "$EXIT_SERVICE_ERR"
     systemctl enable rustfs >/dev/null || err "systemctl enable rustfs failed." "$EXIT_SERVICE_ERR"
-    systemctl restart rustfs || {
-        journalctl -u rustfs -n 30 --no-pager >&2 || true
-        err "systemctl start rustfs failed." "$EXIT_SERVICE_ERR"
-    }
+    systemctl restart rustfs || err "systemctl start rustfs failed. Check the rustfs.service journal locally." "$EXIT_SERVICE_ERR"
     verify_service_healthy || err "RustFS service failed post-start health check." "$EXIT_SERVICE_ERR"
     verify_running_listeners || err "RustFS listener verification failed." "$EXIT_SERVICE_ERR"
-    write_credentials_output_file "$BIND_HOST" "$CONSOLE_BIND_HOST" "$CONSOLE_ENABLE" "$SUPPORTS_SEPARATE_ADMIN_LISTENER"
-
-    local display_s3 display_console
-    display_s3=$(format_connectable_endpoint_addr "$BIND_HOST" "$RUSTFS_PORT")
-    display_console=$(format_connectable_endpoint_addr "$CONSOLE_BIND_HOST" "$CONSOLE_PORT")
+    local data_url="" management_url="" web_url="" web_enabled=""
+    resolve_running_endpoints "$STABLE_SERVICE_PID" data_url management_url web_url web_enabled ||
+        info "Could not read active listener settings. Connection URLs are unavailable."
+    write_credentials_output_file "$data_url" "$management_url" "$web_url"
 
     echo ""
     printf '%b====================================================================%b\n' "$C_BOLD" "$C_RESET"
     printf '%b  RustFS v%s Installed and Started Successfully!%b\n' "$C_GREEN" "$RESOLVED_VERSION" "$C_RESET"
     printf '%b====================================================================%b\n' "$C_BOLD" "$C_RESET"
     echo "  Run User        : ${RUSTFS_USER}:${RUSTFS_GROUP} (systemd ProtectSystem=full)"
-    if [[ "$SUPPORTS_SEPARATE_ADMIN_LISTENER" == "1" ]]; then
-        echo "  S3              : http://${display_s3}"
-        echo "  Admin API       : http://${display_console}"
-    else
-        echo "  S3 / Admin API  : http://${display_s3}"
-    fi
-    if [[ "$CONSOLE_ENABLE" == "true" ]]; then
-        echo "  Web Console     : http://${display_console}"
-    else
-        echo "  Web Console     : disabled"
-    fi
+    print_running_endpoints "$data_url" "$management_url" "$web_url" "$web_enabled"
     echo "  Data Directory  : ${RUSTFS_VOLUME}"
     echo "  Config File     : ${RUSTFS_CONFIG_FILE} (mode 0640)"
     echo ""
     if [[ "$CREDENTIALS_WERE_GENERATED" == "1" ]]; then
-        if [[ -n "$CREDENTIALS_OUT_FILE" && ( "$NON_INTERACTIVE" == "1" || ! -t 1 ) ]]; then
-            printf '%b  [IMPORTANT] Root credentials were saved to %s (mode 0600).%b\n' "$C_BOLD" "$CREDENTIALS_OUT_FILE" "$C_RESET"
-            echo "    Access Key    : ${FINAL_ACCESS_KEY}"
-            echo "    Secret Key    : [REDACTED - read from ${CREDENTIALS_OUT_FILE}]"
-            echo ""
+        if [[ "$NON_INTERACTIVE" == "1" || ! -t 1 ]]; then
+            info "Root credentials are stored in ${CREDENTIALS_OUT_FILE:-$RUSTFS_CONFIG_FILE}."
         else
             printf '%b  [IMPORTANT] Save these auto-generated root credentials now (shown once):%b\n' "$C_BOLD" "$C_RESET"
             echo "    Access Key    : ${FINAL_ACCESS_KEY}"
@@ -2541,6 +2634,9 @@ upgrade_rustfs() {
         existing_sk_chk=$(read_existing_env_with_fallbacks "$RUSTFS_CONFIG_FILE" "RUSTFS_SECRET_KEY" "RUSTFS_ROOT_PASSWORD" "MINIO_ROOT_PASSWORD")
         if ! has_placeholder_or_default_credentials "$existing_ak_chk" "$existing_sk_chk"; then
             info "RustFS is already at v${RESOLVED_VERSION} with hardened systemd unit; skipping restart (use --force to reinstall)."
+            if systemctl is-active --quiet rustfs; then
+                show_running_service_endpoints "$(systemctl show -p MainPID --value rustfs 2>/dev/null || true)"
+            fi
             return 0
         fi
     fi
@@ -2743,11 +2839,14 @@ upgrade_rustfs() {
     UPGRADE_REENABLE_ON_ABORT="$legacy_enable_state"
     reenable_upgrade_unit "$legacy_enable_state" || err "Failed to preserve the RustFS startup setting." "$EXIT_SERVICE_ERR"
 
+    local data_url="" management_url="" web_url="" web_enabled=""
+    if [[ "$UPGRADE_WAS_ACTIVE" == "1" ]]; then
+        resolve_running_endpoints "$STABLE_SERVICE_PID" data_url management_url web_url web_enabled ||
+            info "Could not read active listener settings. Connection URLs are unavailable."
+        print_running_endpoints "$data_url" "$management_url" "$web_url" "$web_enabled"
+    fi
     if [[ "$rotated_creds" == "1" ]]; then
-        local existing_s3_host existing_c_host
-        existing_s3_host=$(extract_host_from_addr "$existing_addr")
-        existing_c_host=$(extract_host_from_addr "$existing_caddr")
-        write_credentials_output_file "$existing_s3_host" "$existing_c_host" "$existing_cen" "$separate_admin_listener"
+        write_credentials_output_file "$data_url" "$management_url" "$web_url"
     fi
     UPGRADE_ROLLBACK_PENDING=0
     trap - HUP INT TERM
@@ -2761,10 +2860,8 @@ upgrade_rustfs() {
     info "RustFS upgraded to v${RESOLVED_VERSION} and hardened (User=${RUSTFS_USER}, ProtectSystem=full)."
     if [[ "$rotated_creds" == "1" ]]; then
         echo ""
-        if [[ -n "$CREDENTIALS_OUT_FILE" && ( "$NON_INTERACTIVE" == "1" || ! -t 1 ) ]]; then
-            printf '%b[IMPORTANT] Insecure credentials were rotated and saved to %s (mode 0600).%b\n' "$C_BOLD" "$CREDENTIALS_OUT_FILE" "$C_RESET"
-            echo "  Access Key : ${FINAL_ACCESS_KEY}"
-            echo "  Secret Key : [REDACTED - read from ${CREDENTIALS_OUT_FILE}]"
+        if [[ "$NON_INTERACTIVE" == "1" || ! -t 1 ]]; then
+            info "Rotated root credentials are stored in ${CREDENTIALS_OUT_FILE:-$RUSTFS_CONFIG_FILE}."
         else
             printf '%b[IMPORTANT] Insecure credentials were rotated. Save your new root credentials:%b\n' "$C_BOLD" "$C_RESET"
             echo "  Access Key : ${FINAL_ACCESS_KEY}"
@@ -2780,6 +2877,9 @@ upgrade_rustfs() {
 uninstall_rustfs() {
     info "Starting RustFS uninstallation..."
     check_package_manager_conflicts
+    if [[ -d /run/systemd/system ]] && systemctl is-active --quiet rustfs; then
+        show_running_service_endpoints "$(systemctl show -p MainPID --value rustfs 2>/dev/null || true)"
+    fi
 
     if [[ "$NON_INTERACTIVE" == "0" ]]; then
         local confirmation=""
@@ -2923,7 +3023,12 @@ status_rustfs() {
     echo "System User  : $(id "$RUSTFS_USER" 2>/dev/null || echo 'not created')"
     if [[ "$unit_display" != "not found" ]]; then
         if command -v systemctl >/dev/null 2>&1 && [[ -d /run/systemd/system ]]; then
-            systemctl status rustfs --no-pager || true
+            local state
+            state=$(systemctl show -p ActiveState --value rustfs 2>/dev/null || true)
+            printf 'Service State: %s\n' "${state:-unavailable}"
+            if [[ "$state" == "active" ]]; then
+                show_running_service_endpoints "$(systemctl show -p MainPID --value rustfs 2>/dev/null || true)"
+            fi
         fi
     else
         echo "Service State: not installed"
