@@ -132,7 +132,7 @@ export default function PrivacyPolicyPage() {
                 </li>
                 <li>
                   <strong className="text-foreground">Consent-Based Analytics:</strong> If you accept analytics technologies, Google Analytics may process visit, page usage, referring source, device, browser, IP address, and similar technical data to help us understand and improve website usage. Analytics is disabled until you consent, and advertising signals and ad personalization are disabled. Details are provided in our{' '}
-                  <a className="font-medium text-brand underline-offset-4 hover:underline" href="/cookie-policy">
+                  <a className="font-medium text-brand underline-offset-4 hover:underline" href="/cookie-policy/">
                     Cookie Policy
                   </a>
                   .
@@ -221,7 +221,7 @@ export default function PrivacyPolicyPage() {
             <h2 className={headingClassName}>9. Cookies and Similar Technologies</h2>
             <p className={`${paragraphClassName} mt-5`}>
               We use browser storage for requested preferences and privacy choices. Optional analytics technologies are disabled until you consent and can be disabled again at any time. Our{' '}
-              <a className="font-medium text-brand underline-offset-4 hover:underline" href="/cookie-policy">
+              <a className="font-medium text-brand underline-offset-4 hover:underline" href="/cookie-policy/">
                 Cookie Policy
               </a>{' '}
               lists the technologies, providers, purposes, and retention periods and provides access to Cookie Settings.

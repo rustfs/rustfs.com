@@ -51,6 +51,11 @@ jobs:
       - name: Generate sitemap
         run: node scripts/generate-sitemap.js
 
+      - name: Validate SEO and redirects
+        run: |
+          node --test scripts/generate-sitemap.test.mjs scripts/seo-metadata.test.mjs
+          pnpm run test:site-worker
+
       - name: Validate Cloudflare credentials
         shell: bash
         env:

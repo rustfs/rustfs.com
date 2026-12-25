@@ -25,7 +25,7 @@ Here is the big picture first — everything below happens somewhere in this dia
 
 ![RustFS Tenant architecture: the Operator reconciles a Tenant custom resource into pools, StatefulSets, PVCs, and shared S3 and console Services](/images/blog/deploy-and-scale-object-storage-on-kubernetes-with-the-rustfs-operator/architecture.png)
 
-The mental model in one sentence: **one Tenant is one independent [RustFS cluster](/product/high-availability-scale/)**. The Operator watches Tenant CRs and, for each pool, provisions the matching StatefulSet, PVCs, and Services. A Tenant can contain multiple pools; all pools together form that single RustFS cluster, exposed through one S3 endpoint (:9000) and one console (:9001).
+The mental model in one sentence: **one Tenant is one independent [RustFS cluster](/product/cluster-operations/#multi-tenant-management)**. The Operator watches Tenant CRs and, for each pool, provisions the matching StatefulSet, PVCs, and Services. A Tenant can contain multiple pools; all pools together form that single RustFS cluster, exposed through one S3 endpoint (:9000) and one console (:9001).
 
 ## Installing the Operator
 

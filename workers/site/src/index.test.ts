@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { curlForDocument, humanRoute, sitePath } from "../../../lib/agent-path.ts";
+import * as entry from "./entry.ts";
 import worker, {
   DOCKER_COMPOSE_UPSTREAM,
   PERMANENT_REDIRECTS,
@@ -12,6 +13,10 @@ import worker, {
 } from "./index.ts";
 
 const composeBody = "services:\n  rustfs:\n    image: rustfs/rustfs:latest\n";
+
+test("the Cloudflare entrypoint exports only the worker handler", () => {
+  assert.deepEqual(Object.keys(entry), ["default"]);
+});
 
 function assetsEnv(handler: (request: Request) => Promise<Response> | Response): SiteEnv {
   return {
@@ -124,6 +129,26 @@ test("permanently redirects locale, duplicate contact, and legacy replication UR
     const response = await worker.fetch(new Request(requestUrl), env);
     assert.equal(response.status, 301, requestUrl);
     assert.equal(response.headers.get("Location"), location, requestUrl);
+  }
+});
+
+test("redirects retired high availability URLs to their replacement, preserving queries", async () => {
+  const env = assetsEnv(() => {
+    throw new Error("redirects must not fall through to assets");
+  });
+  const cases = [
+    ["/product/high-availability-scale", "/product/data-resilience/"],
+    ["/product/high-availability-scale/", "/product/data-resilience/"],
+    ["/product/high-availability-scale/index.html", "/product/data-resilience/"],
+    ["/product/high-availability-scale.md", "/product/data-resilience/index.md"],
+    ["/product/high-availability-scale/index.md", "/product/data-resilience/index.md"],
+  ] as const;
+
+  for (const [source, target] of cases) {
+    const response = await worker.fetch(new Request(`https://rustfs.com${source}?source=legacy`), env);
+    assert.equal(response.status, 301, source);
+    assert.equal(response.headers.get("Location"), `https://rustfs.com${target}?source=legacy`, source);
+    assert.equal(PERMANENT_REDIRECTS[target], undefined, `${target} should not redirect again`);
   }
 });
 

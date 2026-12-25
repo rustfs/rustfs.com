@@ -1,5 +1,11 @@
 import Security from "@/components/business/product/security";
 import FeaturePage, { ProductBenefits, type FeaturePageSection } from "@/components/business/feature-page";
+import ProductJourney from "@/components/business/product/product-journey";
+import {
+  BadgeCheckIcon, ClipboardListIcon, FileClockIcon, FileKeyIcon, FingerprintIcon,
+  KeyRoundIcon, KeySquareIcon, LockKeyholeIcon, ScrollTextIcon,
+  ShieldCheckIcon, ShieldEllipsisIcon, ShieldUserIcon, UserRoundCogIcon, WebhookIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -28,10 +34,12 @@ const sections: FeaturePageSection[] = [
     items: [
       {
         title: "Granular policy-based access control",
+        icon: ShieldUserIcon,
         description: "Model least-privilege permissions across users, groups, roles, buckets, and operational workflows.",
       },
       {
         title: "Dynamic STS temporary credentials",
+        icon: FileClockIcon,
         description: "Issue token-based temporary credentials to reduce long-term secret exposure and simplify controlled delegation.",
       },
     ],
@@ -43,15 +51,18 @@ const sections: FeaturePageSection[] = [
     items: [
       {
         title: "Retention modes",
+        icon: ShieldEllipsisIcon,
         description: "Configure retention on individual versions or set a bucket default. Governance mode permits an explicitly requested bypass by authorized users; compliance mode cannot be bypassed or shortened before expiry.",
         href: "https://docs.rustfs.com/en/administration/data/object/object-lock",
       },
       {
         title: "Legal hold",
+        icon: LockKeyholeIcon,
         description: "Protect a version without a predefined expiration date. A legal hold blocks deletion until it is removed, and governance bypass does not override it.",
       },
       {
         title: "Version-aware protection",
+        icon: FileKeyIcon,
         description: "Object Lock alone does not protect every object: apply retention or legal hold to the versions that need it. New writes create separate versions; a delete marker can hide a key without removing its protected version.",
       },
     ],
@@ -62,11 +73,13 @@ const sections: FeaturePageSection[] = [
     items: [
       {
         title: "SSE-S3, SSE-KMS, and SSE-C",
+        icon: KeyRoundIcon,
         description: "Server-side encryption modes require explicit configuration—encryption is not enabled by default. SSE-S3 uses your configured KMS to wrap per-object keys.",
         href: "https://docs.rustfs.com/en/security-compliance/encryption",
       },
       {
         title: "Opt-in KMS integration",
+        icon: KeySquareIcon,
         description: "SSE-KMS supports a local key backend, HashiCorp Vault KV2, or Vault Transit. KMS remains disabled until RUSTFS_KMS_ENABLE is set and a backend is configured.",
         href: "https://docs.rustfs.com/en/security-compliance/encryption",
       },
@@ -78,11 +91,13 @@ const sections: FeaturePageSection[] = [
     items: [
       {
         title: "Request-level audit records",
+        icon: ScrollTextIcon,
         description: "Once an audit target is enabled, RustFS streams S3 request activity to external systems for review. Audit delivery is disabled until configured.",
         href: "https://docs.rustfs.com/en/security-compliance/audit-logs",
       },
       {
         title: "Configurable audit targets",
+        icon: WebhookIcon,
         description: "Audit delivery is disabled by default. Supported target types include webhooks, Kafka, and Pulsar.",
         href: "https://docs.rustfs.com/en/security-compliance/audit-logs",
       },
@@ -94,11 +109,13 @@ const sections: FeaturePageSection[] = [
     items: [
       {
         title: "OIDC for Console SSO",
+        icon: FingerprintIcon,
         description: "Console SSO requires an OIDC provider, confidential client, callback URL, and claim-to-policy mapping, and remains inactive until configured.",
         href: "https://docs.rustfs.com/en/security-compliance/oidc",
       },
       {
         title: "Provider setup required",
+        icon: UserRoundCogIcon,
         description: "Follow the provider guide for your identity system. RustFS policies still authorize S3 and admin operations after the provider authenticates the user.",
       },
     ],
@@ -109,11 +126,13 @@ const sections: FeaturePageSection[] = [
     items: [
       {
         title: "Opt-in mutual TLS (mTLS)",
+        icon: ShieldCheckIcon,
         description: "Mutual TLS is disabled until RUSTFS_SERVER_MTLS_ENABLE is set and client certificates are provisioned. On Kubernetes, you can enable mTLS through the Helm chart.",
         href: "https://docs.rustfs.com/en/installation/cloud-native/helm-chart/mtls",
       },
       {
         title: "cert-manager on Kubernetes",
+        icon: BadgeCheckIcon,
         description: "The Helm chart can use cert-manager to issue and renew Ingress and mTLS certificates when you enable that configuration. Install cert-manager first.",
         href: "https://docs.rustfs.com/en/installation/cloud-native/helm-chart/cert-manager",
       },
@@ -126,29 +145,21 @@ export default function SecurityCompliancePage() {
     <FeaturePage
       demo={<Security />}
       title="Security & Compliance"
-      description={
-        <>
-          Follow the <a className="text-(--link) underline underline-offset-4" href="https://docs.rustfs.com/en/installation/requirement/checklists/security-checklists">security checklist</a> before
-          exposing a cluster. Rotate default credentials, define IAM policies, enable TLS, and configure encryption and audit targets as needed.
-        </>
-      }
       sections={sections}
       variant="security"
-      highlightsTitle="Production configuration"
-      highlights={[
-        {
-          title: "Least privilege",
-          description: "IAM can model least privilege. Root credentials bypass identity policies until you create users and attach policies.",
-        },
-        {
-          title: "Separate controls",
-          description: "Access, encryption, audit delivery, and TLS are configured separately. Enabling one does not enable the others.",
-        },
-        {
-          title: "Not a certification",
-          description: "These controls can support internal and external security reviews, but RustFS does not claim SOC 2, ISO, or HIPAA certification.",
-        },
-      ]}
+      overview={
+        <ProductJourney
+          label="Security layers"
+          title="Configure protection around your data"
+          description="Combine access policies and object protection with separately configured encryption, transport, and audit controls."
+          steps={[
+            { title: "Control access", description: "Create users and least-privilege policies for workloads.", icon: ShieldCheckIcon },
+            { title: "Protect versions", description: "Apply retention or legal holds to versions that need protection.", icon: LockKeyholeIcon },
+            { title: "Configure and review", description: "Enable required encryption, TLS, and audit delivery.", icon: ClipboardListIcon },
+          ]}
+          note="Object Lock requires bucket versioning. Encryption, mTLS, and audit delivery require separate configuration; these controls are not a compliance certification."
+        />
+      }
       benefits={
         <ProductBenefits title="Why enterprises choose RustFS security controls" items={[
           {
@@ -165,6 +176,11 @@ export default function SecurityCompliancePage() {
           },
         ]} />
       }
+      resources={[
+        { title: "Security checklist", href: "https://docs.rustfs.com/en/installation/requirement/checklists/security-checklists", description: "Review configuration before exposing a cluster." },
+        { title: "Object Lock guide", href: "https://docs.rustfs.com/en/administration/data/object/object-lock", description: "Learn about retention modes and legal holds." },
+        { title: "Replication", href: "/product/replication/", description: "Plan remote copies and recovery workflows." },
+      ]}
     />
   );
 }

@@ -1,5 +1,9 @@
 import Replication from "@/components/business/product/replication";
 import type { Metadata } from "next";
+import {
+  ArrowLeftRightIcon, ClockIcon, GitForkIcon, NetworkIcon, SlidersHorizontalIcon,
+  TerminalIcon,
+} from "lucide-react";
 
 import { SITE_CONFIG } from "@/app.config";
 import Link from "next/link";
@@ -9,9 +13,6 @@ import FeaturePage, { ProductBenefits, type FeaturePageFaqItem, type FeaturePage
 const title = "S3 Bucket & Site Replication | RustFS";
 const description =
   "Replicate S3 object data across RustFS sites or selected buckets. Plan recovery with versioned copies, prefix and tag filters, and multi-target rules.";
-const heroDescription =
-  "Build remote copies of S3-compatible object data to support disaster recovery and business continuity. Link independent RustFS sites or replicate selected bucket data. Plan DNS, traffic routing, and application failover separately.";
-
 export const metadata: Metadata = {
   alternates: { canonical: "product/replication/" },
   title,
@@ -61,18 +62,21 @@ const sections: FeaturePageSection[] = [
     items: [
       {
         title: "Sync and async modes",
+        icon: ClockIcon,
         description:
           "Synchronous mode waits for a replication attempt before returning; asynchronous mode transfers objects in the background. Monitor replication status and failures: source write success alone does not guarantee a completed remote copy.",
         href: "https://docs.rustfs.com/en/administration/data/bucket/replication",
       },
       {
         title: "Flexible rules",
+        icon: SlidersHorizontalIcon,
         description:
           "Scope replication using prefix and tag filters; unmatched objects stay local. Existing-object replication and delete propagation are configured separately—verify backfill completion before relying on a replica for recovery.",
         href: "https://docs.rustfs.com/en/administration/data/bucket/replication",
       },
       {
         title: "Multi-target",
+        icon: GitForkIcon,
         description:
           "Configure multiple targets with independent filters and replication modes. S3-compatible destinations require versioning, appropriate IAM permissions, and supported replication APIs—validate each target before production use.",
         href: "https://docs.rustfs.com/en/administration/data/bucket/replication",
@@ -85,18 +89,21 @@ const sections: FeaturePageSection[] = [
     items: [
       {
         title: "Bidirectional sync between sites",
+        icon: ArrowLeftRightIcon,
         description:
           "Participating sites synchronize replicated state so applications can write across locations while object versions and supported IAM metadata stay aligned.",
         href: "https://docs.rustfs.com/en/operations/high-availability/site-replication",
       },
       {
         title: "Multi-site configuration",
+        icon: NetworkIcon,
         description:
           "Link multiple remote clusters into a single site-replication group. Each site requires a reachable S3 API endpoint and bucket versioning.",
         href: "https://docs.rustfs.com/en/operations/high-availability/site-replication",
       },
       {
         title: "Console & CLI management",
+        icon: TerminalIcon,
         description: (
           <>
             Set up and manage site replication from the Web Console or the{" "}
@@ -158,28 +165,9 @@ export default function ReplicationPage() {
         ]} />
       }
       title="Replication"
-      description={heroDescription}
       sections={sections}
       faqs={faqs}
       variant="replication"
-      highlightsTitle="Replication use cases"
-      highlights={[
-        {
-          title: "Site resilience",
-          description:
-            "Maintain a replica of object data in an independent location to reduce single-site exposure during infrastructure or facility outages.",
-        },
-        {
-          title: "Disaster recovery",
-          description:
-            "Build a secondary dataset for recovery workflows. Validate replication completeness and rehearse application and traffic cutover against your recovery objectives.",
-        },
-        {
-          title: "Selective replication",
-          description:
-            "Replicate selected prefixes and object tags to prioritize critical data and control cross-site transfer and storage costs.",
-        },
-      ]}
     />
   );
 }

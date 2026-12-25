@@ -39,7 +39,7 @@ export default function CookiePolicyPage() {
             <h2 className={headingClassName}>1. Scope</h2>
             <p className={`${paragraphClassName} mt-5`}>
               This Cookie Policy explains how RustFS (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;) uses cookies and similar storage or access technologies on rustfs.com. It should be read together with our{' '}
-              <a className="font-medium text-brand underline-offset-4 hover:underline" href="/privacy-policy">
+              <a className="font-medium text-brand underline-offset-4 hover:underline" href="/privacy-policy/">
                 Privacy Policy
               </a>
               . Cookies are small text files, while similar technologies include browser local storage, scripts, tags, and pixels.

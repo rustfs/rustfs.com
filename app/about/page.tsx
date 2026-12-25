@@ -288,8 +288,8 @@ export default async function AboutPage() {
                 <p className="mt-3 text-sm leading-7 text-muted-foreground">
                   Deploy distributed clusters with replication, self-healing, pool expansion, identity and access controls, and OpenTelemetry observability.
                 </p>
-                <Link href="/product/high-availability-scale/" className={`${docLinkClassName} mt-4 inline-flex items-center gap-1.5 text-sm font-medium`}>
-                  Explore availability and scale
+                <Link href="/product/data-resilience/" className={`${docLinkClassName} mt-4 inline-flex items-center gap-1.5 text-sm font-medium`}>
+                  Explore data resilience
                   <ArrowUpRightIcon className="size-4" aria-hidden="true" />
                 </Link>
               </article>

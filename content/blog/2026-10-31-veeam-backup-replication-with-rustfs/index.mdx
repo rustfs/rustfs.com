@@ -103,7 +103,7 @@ As of October 31, 2026, [rustfs/rustfs#9007](https://github.com/rustfs/rustfs/pu
 3. **Configure and test immutability separately.** Bucket capabilities alone do not prove backup deletion protection.
 4. **Size and operate for production.** Follow [Veeam's version-specific system requirements](https://helpcenter.veeam.com/docs/vbr/userguide/system_requirements_backup_server.html?ver=13), monitor capacity, and schedule recovery tests.
 
-For a production storage design, review RustFS's [distributed deployment and erasure-coded resilience](/product/high-availability-scale/); this lab did not test cluster fault tolerance. Keep lifecycle expiration and transition rules off the dedicated Veeam backup bucket and let Veeam manage backup retention.
+For a production storage design, review RustFS's [erasure-coded data resilience](/product/data-resilience/); this lab did not test cluster fault tolerance. Keep lifecycle expiration and transition rules off the dedicated Veeam backup bucket and let Veeam manage backup retention.
 
 If you also need remote copies, review [bucket and site replication](/product/replication/) as a separate design decision. This run did not validate replication of a Veeam repository, destination restore, or disaster-recovery failover; replication is not a substitute for backup and recovery testing.
 

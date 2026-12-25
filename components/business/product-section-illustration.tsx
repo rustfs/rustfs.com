@@ -1008,6 +1008,30 @@ function ColdExpansionVisual() {
   );
 }
 
+function RebalanceVisual() {
+  return (
+    <IllustrationFrame label="Data rebalancing">
+      <div className="grid w-full max-w-lg grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+        <Tile icon={HardDriveIcon} label="Active pool" detail="existing objects" />
+        <DataFlowLine direction="horizontal" className="w-8 sm:w-12" />
+        <Tile icon={DatabaseIcon} label="Active pool" detail="redistributed objects" accent />
+      </div>
+    </IllustrationFrame>
+  );
+}
+
+function DecommissionVisual() {
+  return (
+    <IllustrationFrame label="Pool decommission">
+      <div className="grid w-full max-w-lg grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+        <Tile icon={HardDriveIcon} label="Selected pool" detail="drain data" />
+        <DataFlowLine direction="horizontal" className="w-8 sm:w-12" />
+        <Tile icon={DatabaseIcon} label="Remaining pools" detail="receive objects" accent />
+      </div>
+    </IllustrationFrame>
+  );
+}
+
 function RdmaControlVisual() {
   return (
     <IllustrationFrame label="S3 and direct transfer">
@@ -1043,7 +1067,15 @@ function KvBucketVisual() {
 }
 
 const illustrations: Record<ProductIllustrationVariant, ((props: { sectionIndex: number }) => ReactNode)> = {
-  expansion: ({ sectionIndex }) => sectionIndex === 0 ? <HotExpansionVisual /> : <ColdExpansionVisual />,
+  expansion: ({ sectionIndex }) => {
+    const visuals = [
+      <HotExpansionVisual key="hot" />,
+      <ColdExpansionVisual key="cold" />,
+      <RebalanceVisual key="rebalance" />,
+      <DecommissionVisual key="decommission" />,
+    ];
+    return visuals[sectionIndex] ?? visuals[0];
+  },
   data: ({ sectionIndex }) =>
     sectionIndex === 0 ? (
       <OnDemandMigrationVisual />

@@ -3,7 +3,7 @@
   "name": "rustfs-com",
   "compatibility_date": "2026-07-30",
   // Proxies /docker-compose.yml and handles AI-Native Accept: text/markdown negotiation, CORS & RFC 8288/9727 headers.
-  "main": "workers/site/src/index.ts",
+  "main": "workers/site/src/entry.ts",
   "observability": {
     "enabled": true,
     "traces": {
