@@ -224,6 +224,8 @@ Management access:
   For IPv6, use --console-bind ::1 and a URL such as http://[::1]:9001.
   Upgrades preserve explicit management binds. Review existing wildcard binds
   and host port mappings before upgrade. A wildcard bind is not a client address.
+  Before migrating an implicit remote listener, set RUSTFS_CONSOLE_ADDRESS
+  to the private management address and port in the service configuration.
 
 Credential Options (auto-generated via /dev/urandom when omitted):
   --access-key-file <p>   Read custom administrator access key from a file (recommended)
@@ -882,15 +884,19 @@ download_and_verify_rustfs() {
         SMOKE_BIN_PATH=""
         err "Downloaded rustfs binary failed ABI smoke check (--version): $ver_out"
     }
-    local server_help
-    server_help=$("$SMOKE_BIN_PATH" server --help 2>/dev/null) || server_help=""
     SUPPORTS_SEPARATE_ADMIN_LISTENER=0
-    if grep -qE '^[[:space:]]+--admin-legacy-on-s3([[:space:]]|$)' <<<"$server_help"; then
+    if binary_supports_separate_admin "$SMOKE_BIN_PATH"; then
         SUPPORTS_SEPARATE_ADMIN_LISTENER=1
     fi
     rm -f "$SMOKE_BIN_PATH" 2>/dev/null || true
     SMOKE_BIN_PATH=""
     info "Verified binary execution: $(printf '%s' "$ver_out" | head -n1)"
+}
+
+binary_supports_separate_admin() {
+    local server_help
+    server_help=$("$1" server --help 2>/dev/null) || return 2
+    grep -qE '^[[:space:]]+--admin-legacy-on-s3([[:space:]]|$)' <<<"$server_help"
 }
 
 atomic_replace_file() {
@@ -2445,6 +2451,12 @@ read_upgrade_listener_env_var() {
     local key="$1" environment_files="$2" output="$3" origin="${4:-}"
     local row pattern='^EnvironmentFiles=(.*) \(ignore_errors=(yes|no)\)$'
     local path optional matches file candidate resolved_value="" resolved_origin=""
+    while IFS= read -r row; do
+        if [[ "$row" == "$key="* ]]; then
+            resolved_value="${row#*=}"
+            resolved_origin="$key in systemd Environment"
+        fi
+    done <<< "$listener_environment"
     if [[ -z "$environment_files" ]]; then
         if candidate=$(read_existing_env_var "$key" "$RUSTFS_CONFIG_FILE" 1); then
             resolved_value="$candidate"
@@ -2477,10 +2489,72 @@ read_upgrade_listener_env_var() {
             done <<< "$matches"
         done <<< "$environment_files"
     fi
+    while IFS= read -r row; do
+        if [[ "$row" == "$key" || "$row" == "$key=$resolved_value" ]]; then
+            resolved_value=""
+            resolved_origin=""
+            break
+        fi
+    done <<< "$unset_listener_environment"
     printf -v "$output" '%s' "$resolved_value"
     if [[ -n "$origin" ]]; then
         printf -v "$origin" '%s' "$resolved_origin"
     fi
+}
+
+read_upgrade_listener_environment() {
+    local property="$1" setting
+    setting=$(systemctl show -p "$property" rustfs) || return 1
+    [[ "$setting" == "$property="?* ]] || return 0
+    busctl get-property org.freedesktop.systemd1 /org/freedesktop/systemd1/unit/rustfs_2eservice \
+        org.freedesktop.systemd1.Service "$property" |
+        awk '
+            {
+                if (!match($0, /^as [0-9]+/)) exit 1
+                count = substr($0, 4, RLENGTH - 3) + 0
+                $0 = substr($0, RLENGTH + 1)
+                for (i = 1; i <= count; i++) {
+                    if (!match($0, /^ "([^"\\]|\\.)*"/)) exit 1
+                    entry = substr($0, 3, RLENGTH - 3)
+                    $0 = substr($0, RLENGTH + 1)
+                    if (entry ~ /^RUSTFS_(ADDRESS|CONSOLE_ADDRESS|CONSOLE_ENABLE|ADMIN_LEGACY_ON_S3)(=|$)/) print entry
+                }
+            }
+        '
+}
+
+check_upgrade_base_listener_settings() {
+    local fragment result=0
+    fragment=$(systemctl show -p FragmentPath --value rustfs) ||
+        err "Could not locate the loaded rustfs.service unit before upgrade." "$EXIT_CONFLICT_ERR"
+    [[ -n "$fragment" ]] || return 0
+    # The upgrade regenerates the primary unit, while existing drop-ins are retained.
+    awk -v config="$RUSTFS_CONFIG_FILE" '
+        /^[[:space:]]*[#;]/ { next }
+        {
+            line = continuation $0
+            if (sub(/\\$/, " ", line)) { continuation = line; next }
+            continuation = ""
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", line)
+        }
+        line ~ /^\[/ { service = line == "[Service]"; next }
+        !service { next }
+        line ~ /^(Environment|UnsetEnvironment|PassEnvironment)[[:space:]]*=/ &&
+            line ~ /(^|[[:space:]="])RUSTFS_(ADDRESS|CONSOLE_ADDRESS|CONSOLE_ENABLE|ADMIN_LEGACY_ON_S3|TLS_PATH|MTLS_CLIENT_CERT|MTLS_CLIENT_KEY)([[:space:]="]|$)/ { custom = 1 }
+        line ~ /^EnvironmentFile[[:space:]]*=/ {
+            sub(/^EnvironmentFile[[:space:]]*=[[:space:]]*-?/, "", line)
+            gsub(/^"|"$/, "", line)
+            if (line != config) custom = 1
+        }
+        line ~ /^ExecStart[[:space:]]*=/ &&
+            line ~ /(^|[[:space:]"])--(address|console-address|console-enable|admin-legacy-on-s3|tls-path)([[:space:]="]|$)/ { custom = 1 }
+        END { if (custom) exit 3 }
+    ' "$fragment" || result=$?
+    case "$result" in
+        0) return 0 ;;
+        3) err "Move listener overrides and custom environment files from the primary rustfs.service unit to a systemd drop-in before upgrading. The installer regenerates the primary unit." "$EXIT_CONFLICT_ERR" ;;
+        *) err "Could not verify the primary rustfs.service unit before upgrade." "$EXIT_CONFLICT_ERR" ;;
+    esac
 }
 
 read_upgrade_listener_flags() {
@@ -2514,6 +2588,33 @@ read_upgrade_listener_flags() {
             if (pending != "") exit 1
         }
     ' <<< "$start"
+}
+
+previous_management_bind_may_be_remote() {
+    local pid="$1" next_console_enabled="$2"
+    if [[ ! "$pid" =~ ^[1-9][0-9]*$ ]]; then
+        if [[ "$UPGRADE_WAS_ACTIVE" == "0" && "$next_console_enabled" == "false" ]]; then
+            return 1
+        fi
+        return 2
+    fi
+    local data_address=":9000" management_address="" console_enabled="true"
+    local management_address_set="false" separate_management="false" health_enabled="true" tls_path="" client_cert="" client_key=""
+    local binary_status=0
+    resolve_running_listener_settings "$pid" || return 2
+    if [[ "$separate_management" == "true" ]]; then
+        binary_supports_separate_admin "/proc/$pid/exe" || binary_status=$?
+        if [[ "$binary_status" == "1" ]]; then
+            separate_management="false"
+            [[ "$management_address_set" == "true" ]] || management_address=":9001"
+        elif [[ "$binary_status" != "0" ]]; then
+            return 2
+        fi
+    fi
+    [[ -n "$management_address" && ( "$console_enabled" == "true" || "$separate_management" == "true" ) ]] || return 1
+    local host
+    host=$(extract_host_from_addr "$management_address")
+    [[ "$host" != "localhost" && "$host" != "[::1]" && ! "$host" =~ ^127\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
 }
 
 read_existing_env_with_fallbacks() {
@@ -2643,18 +2744,31 @@ upgrade_rustfs() {
 
     # Inspect existing configuration (including legacy env var aliases).
     local existing_vol existing_log existing_ak existing_sk existing_addr existing_caddr existing_cen existing_admin_mode
-    local environment_files listener_flags flag value s3_origin management_origin
+    local environment_files listener_environment unset_listener_environment listener_flags flag value s3_origin management_origin admin_mode_origin
     existing_vol=$(read_existing_env_with_fallbacks "$RUSTFS_CONFIG_FILE" "RUSTFS_VOLUMES" "MINIO_VOLUMES")
     existing_log=$(read_existing_env_var "RUSTFS_OBS_LOG_DIRECTORY" "$RUSTFS_CONFIG_FILE")
     existing_ak=$(read_existing_env_with_fallbacks "$RUSTFS_CONFIG_FILE" "RUSTFS_ACCESS_KEY" "RUSTFS_ROOT_USER" "MINIO_ROOT_USER")
     existing_sk=$(read_existing_env_with_fallbacks "$RUSTFS_CONFIG_FILE" "RUSTFS_SECRET_KEY" "RUSTFS_ROOT_PASSWORD" "MINIO_ROOT_PASSWORD")
     environment_files=$(systemctl show -p EnvironmentFiles rustfs) ||
         err "Could not read the RustFS systemd environment files before upgrade." "$EXIT_CONFLICT_ERR"
-    read_upgrade_listener_env_var "RUSTFS_ADDRESS" "$environment_files" existing_addr s3_origin &&
+    local need_daemon_reload
+    need_daemon_reload=$(systemctl show -p NeedDaemonReload --value rustfs) ||
+        err "Could not check if rustfs.service settings are current before upgrade." "$EXIT_CONFLICT_ERR"
+    if [[ "$need_daemon_reload" == "yes" ]]; then
+        err "Run systemctl daemon-reload to load edited rustfs.service settings before upgrading." "$EXIT_CONFLICT_ERR"
+    fi
+    check_upgrade_base_listener_settings
+    listener_environment=$(read_upgrade_listener_environment Environment) &&
+        unset_listener_environment=$(read_upgrade_listener_environment UnsetEnvironment) ||
+        err "Could not read RustFS listener settings from the loaded systemd environment." "$EXIT_CONFLICT_ERR"
+    if ! {
+        read_upgrade_listener_env_var "RUSTFS_ADDRESS" "$environment_files" existing_addr s3_origin &&
         read_upgrade_listener_env_var "RUSTFS_CONSOLE_ADDRESS" "$environment_files" existing_caddr management_origin &&
         read_upgrade_listener_env_var "RUSTFS_CONSOLE_ENABLE" "$environment_files" existing_cen &&
-        read_upgrade_listener_env_var "RUSTFS_ADMIN_LEGACY_ON_S3" "$environment_files" existing_admin_mode ||
+        read_upgrade_listener_env_var "RUSTFS_ADMIN_LEGACY_ON_S3" "$environment_files" existing_admin_mode admin_mode_origin
+    }; then
         err "Could not resolve the RustFS listener settings in the systemd environment files." "$EXIT_CONFLICT_ERR"
+    fi
 
     listener_flags=$(read_upgrade_listener_flags) ||
         err "Could not read the RustFS systemd listener flags before upgrade." "$EXIT_CONFLICT_ERR"
@@ -2672,7 +2786,7 @@ upgrade_rustfs() {
             --address=*) existing_addr="$value"; s3_origin="ExecStart --address" ;;
             --console-address=*) existing_caddr="$value"; management_origin="ExecStart --console-address" ;;
             --console-enable) existing_cen="true" ;;
-            --admin-legacy-on-s3=*) existing_admin_mode="$value" ;;
+            --admin-legacy-on-s3=*) existing_admin_mode="$value"; admin_mode_origin="ExecStart --admin-legacy-on-s3" ;;
         esac
     done <<< "$listener_flags"
 
@@ -2686,14 +2800,30 @@ upgrade_rustfs() {
     existing_cen=$(to_lower_ascii "${existing_cen:-true}")
     [[ "$existing_cen" == "false" || "$existing_cen" == "0" ]] && existing_cen="false" || existing_cen="true"
 
+    local main_pid=""
+    if service_is_running_or_restarting; then
+        UPGRADE_WAS_ACTIVE=1
+        main_pid=$(systemctl show -p MainPID --value rustfs 2>/dev/null || true)
+    fi
     local s3_p console_p management_listener="$existing_cen" separate_admin_listener=0
-    if [[ "$SUPPORTS_SEPARATE_ADMIN_LISTENER" == "1" && -n "$existing_admin_mode" ]]; then
+    if [[ "$SUPPORTS_SEPARATE_ADMIN_LISTENER" == "1" && -n "$admin_mode_origin" ]]; then
+        if [[ "$existing_admin_mode" != "true" && "$existing_admin_mode" != "false" ]]; then
+            err "Set RUSTFS_ADMIN_LEGACY_ON_S3 to true or false in $admin_mode_origin before upgrading." "$EXIT_INVALID_ARGS"
+        fi
         separate_admin_listener=1
         management_listener="true"
     fi
     if [[ -z "$management_origin" ]]; then
         existing_caddr=":9001"
-        [[ "$separate_admin_listener" == "0" ]] || existing_caddr="127.0.0.1:9001"
+        if [[ "$separate_admin_listener" == "1" ]]; then
+            local previous_bind_status=0
+            previous_management_bind_may_be_remote "$main_pid" "$existing_cen" || previous_bind_status=$?
+            case "$previous_bind_status" in
+                0) err "The prior management listener may serve remote clients. Set RUSTFS_CONSOLE_ADDRESS to a private management address and port, or to 127.0.0.1:9001 for local-only access, before upgrading." "$EXIT_CONFLICT_ERR" ;;
+                2) err "Could not verify the prior management listener. Set RUSTFS_CONSOLE_ADDRESS explicitly before upgrading." "$EXIT_CONFLICT_ERR" ;;
+            esac
+            existing_caddr="127.0.0.1:9001"
+        fi
         management_origin="default management address"
     elif [[ "$separate_admin_listener" == "0" && -z "$existing_caddr" ]]; then
         # An explicit empty Console address disables the old optional listener.
@@ -2766,10 +2896,8 @@ upgrade_rustfs() {
         FINAL_SECRET_KEY="$existing_sk"
     fi
 
-    local legacy_enable_state="" main_pid=""
-    if service_is_running_or_restarting; then
-        UPGRADE_WAS_ACTIVE=1
-        main_pid=$(systemctl show -p MainPID --value rustfs 2>/dev/null || true)
+    local legacy_enable_state=""
+    if [[ "$UPGRADE_WAS_ACTIVE" == "1" ]]; then
         check_port_available "$s3_p" "$main_pid" "S3 listener $existing_addr ($s3_origin)"
         if [[ "$management_listener" == "true" ]]; then
             check_port_available "$console_p" "$main_pid" "management listener $existing_caddr ($management_origin)"
