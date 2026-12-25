@@ -212,6 +212,19 @@ Service & Network Options:
   --data-dir <path>       Data storage path(s), space-separated for multiple drives (default: /data/rustfs0)
   --log-dir <path>        Log directory path (default: /var/log/rustfs)
 
+Management access:
+  A proxy on the same host can forward to http://127.0.0.1:9001 with the default bind.
+  In Docker, set RUSTFS_CONSOLE_ADDRESS=0.0.0.0:9001 in the container and
+  restrict the host port separately. A proxy on the Compose network can use
+  http://rustfs:9001. With a host mapping of 127.0.0.1:19001:9001, clients on the
+  host use http://127.0.0.1:19001.
+  In a distributed deployment, use each node's private management DNS name and
+  configured management port, or use a private management proxy. Use https://
+  when TLS terminates at the endpoint clients connect to.
+  For IPv6, use --console-bind ::1 and a URL such as http://[::1]:9001.
+  Upgrades preserve explicit management binds. Review existing wildcard binds
+  and host port mappings before upgrade. A wildcard bind is not a client address.
+
 Credential Options (auto-generated via /dev/urandom when omitted):
   --access-key-file <p>   Read custom administrator access key from a file (recommended)
   --secret-key-file <p>   Read custom administrator secret key from a file (recommended)
@@ -2604,6 +2617,12 @@ upgrade_rustfs() {
         [[ -n "$console_p" ]] ||
             err "Invalid management listener address from $management_origin. Configure a host and a port from 1 to 65535." "$EXIT_INVALID_ARGS"
         if [[ -n "$management_host" ]]; then validate_bind_host "$management_host" "$management_origin"; fi
+        case "$management_host" in
+            ""|0.0.0.0|'[::]')
+                printf '[WARNING] Upgrade keeps the management wildcard bind %s (%s). Review firewall rules, proxy routes, and host port mappings before remote access.\n' \
+                    "$existing_caddr" "$management_origin" >&2
+                ;;
+        esac
         if [[ "$s3_p" == "$console_p" ]]; then
             case "$s3_host" in ""|0.0.0.0|'[::]') s3_host="" ;; esac
             case "$management_host" in ""|0.0.0.0|'[::]') management_host="" ;; esac
