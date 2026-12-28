@@ -205,6 +205,34 @@ test("returns JSON 502 when the rc runner fetch rejects", async () => {
   }
 });
 
+test("rejects oversized rc console request bodies before forwarding", async () => {
+  const originalFetch = globalThis.fetch;
+  let forwarded = false;
+  globalThis.fetch = (async () => {
+    forwarded = true;
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  }) as typeof fetch;
+
+  try {
+    const env = assetsEnv(() => {
+      throw new Error("rc console must not fall through to assets");
+    });
+    const response = await worker.fetch(
+      new Request("https://rustfs.com/api/rc/exec", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: "abc", command: "x".repeat(20_000) }),
+      }),
+      env,
+    );
+    assert.equal(response.status, 413);
+    assert.deepEqual(await response.json(), { ok: false, error: "Request body is too large." });
+    assert.equal(forwarded, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("forwards rc console session requests to the runner worker", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async (input, init) => {

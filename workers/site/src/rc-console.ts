@@ -5,6 +5,10 @@ export interface RcConsoleEnv {
   RC_RUNNER_URL?: string;
 }
 
+const MAX_RC_BODY_BYTES = 16_384;
+
+class PayloadTooLarge extends Error {}
+
 function json(status: number, payload: unknown): Response {
   return new Response(JSON.stringify(payload), {
     status,
@@ -19,8 +23,47 @@ function isRcApiPath(pathname: string): boolean {
   return pathname === RC_API_PREFIX || pathname.startsWith(`${RC_API_PREFIX}/`);
 }
 
+async function readBoundedBody(request: Request): Promise<Uint8Array> {
+  const declared = request.headers.get("Content-Length");
+  if (declared !== null) {
+    const length = Number(declared);
+    if (!Number.isFinite(length) || length > MAX_RC_BODY_BYTES) {
+      throw new PayloadTooLarge();
+    }
+  }
+
+  if (!request.body) {
+    return new Uint8Array();
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    total += value.byteLength;
+    if (total > MAX_RC_BODY_BYTES) {
+      await reader.cancel();
+      throw new PayloadTooLarge();
+    }
+    chunks.push(value);
+  }
+
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+
 async function readJson(request: Request): Promise<Record<string, unknown>> {
-  const data = await request.json();
+  const body = await readBoundedBody(request);
+  const data = JSON.parse(new TextDecoder().decode(body));
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error("JSON object required");
   }
@@ -79,6 +122,9 @@ export async function handleRcConsoleRequest(
       method: request.method === "HEAD" ? "GET" : request.method,
     });
   } catch (error) {
+    if (error instanceof PayloadTooLarge) {
+      return json(413, { ok: false, error: "Request body is too large." });
+    }
     console.error(JSON.stringify({
       event: "rc_console_runner_failed",
       error: error instanceof Error ? error.message : String(error),
