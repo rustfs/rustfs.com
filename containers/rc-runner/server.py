@@ -89,13 +89,15 @@ _sessions_lock = threading.Lock()
 _update_lock = threading.Lock()
 _session_creates: list[float] = []
 _inflight_commands = threading.BoundedSemaphore(MAX_INFLIGHT_COMMANDS)
+_cached_version = ""
+_version_lock = threading.Lock()
 
 
 class RunnerBusy(Exception):
     """The shared runner cannot accept more work right now."""
 
 
-def rc_version() -> str:
+def _read_rc_version() -> str:
     result = subprocess.run(
         [RC_BIN, "--version"],
         check=False,
@@ -105,6 +107,26 @@ def rc_version() -> str:
     )
     output = (result.stdout or result.stderr).strip()
     return output or "rc"
+
+
+def rc_version() -> str:
+    global _cached_version
+    with _version_lock:
+        if _cached_version:
+            return _cached_version
+    version = _read_rc_version()
+    with _version_lock:
+        if not _cached_version:
+            _cached_version = version
+        return _cached_version
+
+
+def refresh_cached_version() -> str:
+    global _cached_version
+    version = _read_rc_version()
+    with _version_lock:
+        _cached_version = version
+    return version
 
 
 def seed_rc_binary() -> None:
@@ -123,6 +145,7 @@ def update_rc_if_needed() -> None:
     try:
         with _update_lock:
             version = refresh_rc(Path(RC_BIN))
+        refresh_cached_version()
         print(f"rc binary ready: {version}", flush=True)
     except Exception as error:  # noqa: BLE001
         if Path(RC_BIN).exists():
