@@ -1,4 +1,5 @@
 import { sitePath } from "../../../lib/agent-path.ts";
+import { handleRcConsoleRequest } from "./rc-console.ts";
 
 const FETCH_TIMEOUT_MS = 10_000;
 const FETCH_ATTEMPTS = 3;
@@ -28,6 +29,7 @@ export interface SiteEnv {
   ASSETS: {
     fetch(request: Request): Promise<Response>;
   };
+  RC_RUNNER_URL?: string;
 }
 
 type FetchImpl = (
@@ -288,6 +290,11 @@ const worker = {
     const redirect = permanentRedirect(url.pathname, request.url);
     if (redirect) {
       return redirect;
+    }
+
+    const rcConsole = await handleRcConsoleRequest(request, env);
+    if (rcConsole) {
+      return rcConsole;
     }
 
     if (url.pathname === DOCKER_COMPOSE_PATH) {

@@ -232,7 +232,7 @@
   padding-top: 0.1rem;
 }
 .facts :is(h3, h4) {
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   font-weight: 620;
 }
 .facts p {

@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { curlForDocument, humanRoute, sitePath } from "../../../lib/agent-path.ts";
-import * as entry from "./entry.ts";
+import { RunnerRequests } from "./rc-console.ts";
 import worker, {
   DOCKER_COMPOSE_UPSTREAM,
   PERMANENT_REDIRECTS,
@@ -15,7 +15,11 @@ import worker, {
 const composeBody = "services:\n  rustfs:\n    image: rustfs/rustfs:latest\n";
 
 test("the Cloudflare entrypoint exports only the worker handler", () => {
-  assert.deepEqual(Object.keys(entry), ["default"]);
+  const entrySource = fs.readFileSync(
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), "entry.ts"),
+    "utf8",
+  );
+  assert.equal(entrySource.trim(), 'export { default } from "./index.ts";');
 });
 
 function assetsEnv(handler: (request: Request) => Promise<Response> | Response): SiteEnv {
@@ -175,6 +179,119 @@ test("keeps worker redirects aligned with public/_redirects", () => {
     assert.ok(rule, `missing _redirects rule for ${source}`);
     assert.equal(rule.target, target);
     assert.equal(rule.status, "301");
+  }
+});
+
+test("returns JSON 502 when the rc runner fetch rejects", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    throw new Error("runner unavailable");
+  }) as typeof fetch;
+
+  try {
+    const env = assetsEnv(() => {
+      throw new Error("rc console must not fall through to assets");
+    });
+    const response = await worker.fetch(
+      new Request("https://rustfs.com/api/rc/session", { method: "POST" }),
+      env,
+    );
+    assert.equal(response.status, 502);
+    assert.deepEqual(await response.json(), {
+      ok: false,
+      error: "The rc console could not reach the command runner.",
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("runner cancels incomplete bodies and releases admission slots after the deadline", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const runner = new RunnerRequests();
+  const url = "https://runner.example/exec";
+  let cancelled = 0;
+  const pending = Array.from({ length: 16 }, () => {
+    const init = {
+      method: "POST",
+      duplex: "half",
+      body: new ReadableStream<Uint8Array>({
+        start(controller) { controller.enqueue(new TextEncoder().encode("{")); },
+        cancel() { cancelled++; },
+      }),
+    };
+    return runner.handle(new Request(url, init), () => assert.fail("incomplete body forwarded"));
+  });
+  const request = () => new Request(url, { method: "POST", body: "{}" });
+  const busy = await runner.handle(request(), () => assert.fail("over capacity"));
+  assert.equal(busy.status, 503);
+  t.mock.timers.tick(5_000);
+  for (const response of await Promise.all(pending)) assert.equal(response.status, 408);
+  assert.equal(cancelled, pending.length);
+  const result = await runner.handle(request(), async (forwarded) => {
+    assert.equal(await forwarded.text(), "{}");
+    return new Response("ok");
+  });
+  assert.equal(result.status, 200);
+});
+
+test("direct runner requests cannot forward oversized bodies", async () => {
+  const request = new Request("https://runner.example/exec", { method: "POST", body: "x".repeat(16_385) });
+  const result = await new RunnerRequests().handle(request, () => assert.fail("oversized body forwarded"));
+  assert.equal(result.status, 413);
+});
+
+test("rejects oversized rc console request bodies before forwarding", async () => {
+  const originalFetch = globalThis.fetch;
+  let forwarded = false;
+  globalThis.fetch = (async () => {
+    forwarded = true;
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  }) as typeof fetch;
+
+  try {
+    const env = assetsEnv(() => {
+      throw new Error("rc console must not fall through to assets");
+    });
+    const response = await worker.fetch(
+      new Request("https://rustfs.com/api/rc/exec", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: "abc", command: "x".repeat(20_000) }),
+      }),
+      env,
+    );
+    assert.equal(response.status, 413);
+    assert.deepEqual(await response.json(), { ok: false, error: "Request body is too large." });
+    assert.equal(forwarded, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("forwards rc console session requests to the runner worker", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input, init) => {
+    assert.equal(String(input), "https://rustfs-rc-runner.devmaster.workers.dev/session");
+    assert.equal(init?.method, "POST");
+    return new Response(JSON.stringify({ ok: true, sessionId: "abc" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }) as typeof fetch;
+
+  try {
+    const env = assetsEnv(() => {
+      throw new Error("rc console must not fall through to assets");
+    });
+    const response = await worker.fetch(
+      new Request("https://rustfs.com/api/rc/session", { method: "POST" }),
+      env,
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true, sessionId: "abc" });
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });
 

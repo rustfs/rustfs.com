@@ -2,8 +2,11 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "rustfs-com",
   "compatibility_date": "2026-07-30",
-  // Proxies /docker-compose.yml and handles AI-Native Accept: text/markdown negotiation, CORS & RFC 8288/9727 headers.
+  // Proxies /docker-compose.yml, forwards the rc Try Now console, and handles AI-Native Accept: text/markdown negotiation, CORS & RFC 8288/9727 headers.
   "main": "workers/site/src/entry.ts",
+  "vars": {
+    "RC_RUNNER_URL": "https://rustfs-rc-runner.devmaster.workers.dev"
+  },
   "observability": {
     "enabled": true,
     "traces": {
