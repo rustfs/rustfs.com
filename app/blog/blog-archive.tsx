@@ -115,21 +115,11 @@ function ArchiveRow({ post }: { post: BlogPostMeta }) {
         {formatShortDate(post.date)}
       </div>
       {post.image ? (
-        <div
-          className={
-            post.slug === "rustfs-s3-over-rdma"
-              ? "relative hidden aspect-[1200/630] overflow-hidden border border-border bg-background md:block"
-              : "relative hidden aspect-[4/3] overflow-hidden border border-border bg-background md:block"
-          }
-        >
+        <div className="relative hidden aspect-[1200/630] overflow-hidden border border-border bg-background md:block">
           <img
             src={post.image}
             alt={post.title}
-            className={
-              post.slug === "rustfs-s3-over-rdma"
-                ? "absolute inset-0 size-full object-contain"
-                : "absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-[1.03]"
-            }
+            className="absolute inset-0 size-full object-contain"
             loading="lazy"
           />
         </div>

@@ -293,7 +293,7 @@ export default function AppHeader() {
               <span className="inline-flex h-5 items-center border border-background/35 px-2 font-mono text-[9px] font-semibold uppercase leading-none tracking-[0.16em]">
                 {homeAnnouncement.badge}
               </span>
-              <span>{homeAnnouncement.message}</span>
+              <span className="font-bold">{homeAnnouncement.message}</span>
               <span className="font-semibold underline decoration-background/45 underline-offset-4">
                 {homeAnnouncement.linkText} <span className="motion-arrow inline-block">→</span>
               </span>
