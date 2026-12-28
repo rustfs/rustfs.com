@@ -38,6 +38,7 @@ export interface FeaturePageSection {
   title: string;
   beta?: boolean;
   description?: ReactNode;
+  action?: ReactNode;
   items?: {
     title: string;
     description: ReactNode;
@@ -458,6 +459,7 @@ function FeatureSection({
           {section.beta && <sup className="ml-1.5 text-xs font-semibold text-(--link)">Beta</sup>}
         </Heading>
         {section.description && <p>{section.description}</p>}
+        {section.action ? <div className="mt-4">{section.action}</div> : null}
       </header>
       <div className={style.chapterBody}>
         <div className={style.art}>

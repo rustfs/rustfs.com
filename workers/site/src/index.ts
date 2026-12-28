@@ -1,4 +1,5 @@
 import { sitePath } from "../../../lib/agent-path.ts";
+import { handleRcConsoleRequest, type RcRunnerBinding } from "./rc-console.ts";
 
 const FETCH_TIMEOUT_MS = 10_000;
 const FETCH_ATTEMPTS = 3;
@@ -28,6 +29,7 @@ export interface SiteEnv {
   ASSETS: {
     fetch(request: Request): Promise<Response>;
   };
+  RC_RUNNER?: RcRunnerBinding;
 }
 
 type FetchImpl = (
@@ -149,6 +151,7 @@ export const PERMANENT_REDIRECTS: Record<string, string> = {
   "/product/rdma": "/product/rdma/",
   "/product/security-compliance": "/product/security-compliance/",
   "/rustfs-config-generator": "/rustfs-config-generator/",
+  "/rc-console": "/rc-console/",
 };
 
 export function permanentRedirect(pathname: string, requestUrl: string): Response | null {
@@ -288,6 +291,11 @@ const worker = {
     const redirect = permanentRedirect(url.pathname, request.url);
     if (redirect) {
       return redirect;
+    }
+
+    const rcConsole = await handleRcConsoleRequest(request, env);
+    if (rcConsole) {
+      return rcConsole;
     }
 
     if (url.pathname === DOCKER_COMPOSE_PATH) {

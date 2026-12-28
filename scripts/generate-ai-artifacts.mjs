@@ -374,7 +374,7 @@ function classifyRoute(route) {
   if (route.startsWith("/download/")) return "download";
   if (route === "/pricing/") return "pricing";
   if (route.startsWith("/knowledge-center/")) return "knowledge-center";
-  if (route === "/erasure-code-calculator/" || route === "/rustfs-config-generator/" || route === "/demo/") {
+  if (route === "/erasure-code-calculator/" || route === "/rustfs-config-generator/" || route === "/demo/" || route === "/rc-console/") {
     return "tools";
   }
   if (route.startsWith("/integration/")) return "integration";

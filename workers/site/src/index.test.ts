@@ -4,7 +4,6 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { curlForDocument, humanRoute, sitePath } from "../../../lib/agent-path.ts";
-import * as entry from "./entry.ts";
 import worker, {
   DOCKER_COMPOSE_UPSTREAM,
   PERMANENT_REDIRECTS,
@@ -14,8 +13,13 @@ import worker, {
 
 const composeBody = "services:\n  rustfs:\n    image: rustfs/rustfs:latest\n";
 
-test("the Cloudflare entrypoint exports only the worker handler", () => {
-  assert.deepEqual(Object.keys(entry), ["default"]);
+test("the Cloudflare entrypoint exports the worker handler and rc runner container", () => {
+  const entrySource = fs.readFileSync(
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), "entry.ts"),
+    "utf8",
+  );
+  assert.match(entrySource, /export \{ default \} from "\.\/index\.ts";/);
+  assert.match(entrySource, /export \{ RcRunnerContainer \} from "\.\/rc-runner-container\.ts";/);
 });
 
 function assetsEnv(handler: (request: Request) => Promise<Response> | Response): SiteEnv {
@@ -176,6 +180,48 @@ test("keeps worker redirects aligned with public/_redirects", () => {
     assert.equal(rule.target, target);
     assert.equal(rule.status, "301");
   }
+});
+
+test("returns 503 for rc console requests when the runner binding is missing", async () => {
+  const env = assetsEnv(() => {
+    throw new Error("rc console must not fall through to assets");
+  });
+  const response = await worker.fetch(
+    new Request("https://rustfs.com/api/rc/session", { method: "POST" }),
+    env,
+  );
+  assert.equal(response.status, 503);
+  assert.match(await response.text(), /not configured/);
+});
+
+test("forwards rc console session requests to the runner binding", async () => {
+  const env = {
+    ...assetsEnv(() => {
+      throw new Error("rc console must not fall through to assets");
+    }),
+    RC_RUNNER: {
+      getByName(name: string) {
+        assert.equal(name, "rc-console");
+        return {
+          fetch: async (request: Request) => {
+            assert.equal(new URL(request.url).pathname, "/session");
+            assert.equal(request.method, "POST");
+            return new Response(JSON.stringify({ ok: true, sessionId: "abc" }), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            });
+          },
+        };
+      },
+    },
+  };
+
+  const response = await worker.fetch(
+    new Request("https://rustfs.com/api/rc/session", { method: "POST" }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, sessionId: "abc" });
 });
 
 test("routes only /docker-compose.yml through the proxy", async () => {

@@ -68,7 +68,21 @@ export default function ClusterOperationsPage() {
       title="Cluster Operations"
       variant="cluster-operations"
       demo={<ProductSectionIllustration variant="ops" sectionIndex={1} />}
-      sections={[consoleSection, cliSection, multiTenantSection]}
+      sections={[
+        consoleSection,
+        {
+          ...cliSection,
+          action: (
+            <Link
+              href="/rc-console/"
+              className="inline-flex h-10 items-center gap-2 bg-[#0062FF] px-4 text-sm font-medium text-white hover:bg-[#014FDD]"
+            >
+              Try Now
+            </Link>
+          ),
+        },
+        multiTenantSection,
+      ]}
       faqs={faqs}
     />
   );
