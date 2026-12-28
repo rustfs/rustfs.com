@@ -1,6 +1,6 @@
 ---
 title: "RustFS 1.1.0 Officially Supports S3 Over RDMA"
-slug: rustfs-1-1-0-s3-over-rdma
+slug: rustfs-s3-over-rdma
 description: "RustFS 1.1.0 officially supports S3 Over RDMA, fully open source. See how cuObject and NIXL/UCX work, how to enable them, and server CPU results."
 date: '2026-12-28T00:00:00.000Z'
 tags:
@@ -9,7 +9,7 @@ tags:
   - Release
   - RustFS
   - AI Infrastructure
-image: /images/blog/rustfs-1-1-0-s3-over-rdma/cover.png
+image: /images/blog/rustfs-s3-over-rdma/cover.png
 ---
 
 We are pleased to announce that, with the release of 1.1.0, RustFS officially supports S3 Over RDMA. The feature is **fully open source**, and the work was supported by developers around the world.
@@ -22,7 +22,7 @@ RDMA (Remote Direct Memory Access) is a high-performance data transfer technolog
 - **Kernel bypass**: Data does not pass through the operating-system kernel, which removes the cost of system calls, interrupt handling, and context switches.
 - **Low CPU overhead**: Transport reliability, segmentation, checksums, and similar work are offloaded to the network card, reducing CPU consumption.
 
-![TCP vs RDMA data flow comparison: TCP copies data through the kernel socket buffers, while RDMA moves data between registered application memory and the RNIC](/images/blog/rustfs-1-1-0-s3-over-rdma/tcp-vs-rdma-en.png)
+![TCP vs RDMA data flow comparison: TCP copies data through the kernel socket buffers, while RDMA moves data between registered application memory and the RNIC](/images/blog/rustfs-s3-over-rdma/tcp-vs-rdma-en.png)
 
 ## Why S3 Over RDMA?
 
@@ -114,7 +114,7 @@ Four servers, with identical configurations, connected on the internal network. 
 
 The results show that CPU utilization is lower with RDMA than with HTTP. In particular, in NIXL mode, RDMA is better than HTTP under every tested condition. In cuObject mode, PUT CPU utilization is slightly higher than HTTP, especially at high concurrency. This supports one of the RDMA advantages described earlier: **lower CPU utilization**.
 
-![Server CPU utilization for HTTP, NIXL, and cuObject on a 3×4 cluster, for 16MiB and 64MiB PUT and GET at concurrency 32, 64, and 128](/images/blog/rustfs-1-1-0-s3-over-rdma/cpu-bars-en.png)
+![Server CPU utilization for HTTP, NIXL, and cuObject on a 3×4 cluster, for 16MiB and 64MiB PUT and GET at concurrency 32, 64, and 128](/images/blog/rustfs-s3-over-rdma/cpu-bars-en.png)
 
 RustFS S3 Over RDMA is still being improved, and more test results will be published as they become available. Enterprises interested in the RDMA feature can contact us at [hello@rustfs.com](mailto:hello@rustfs.com).
 
