@@ -93,11 +93,11 @@ function ArticleGrid({ articles }: { articles: KnowledgeArticleMeta[] }) {
           className="motion-card group flex flex-col overflow-hidden border border-border bg-card transition-colors hover:bg-muted/30"
         >
           {shouldShowImage(article.image) ? (
-            <div className="relative aspect-[16/10] overflow-hidden border-b border-border bg-background">
+            <div className="relative aspect-[16/7] overflow-hidden border-b border-border bg-background">
               <img
                 src={article.image}
                 alt={article.title}
-                className="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                className="absolute inset-0 size-full object-contain"
                 loading="lazy"
               />
             </div>
