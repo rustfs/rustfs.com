@@ -45,6 +45,8 @@ MAX_INFLIGHT_COMMANDS = 4
 FILE_OPTIONS = {"-o", "--output"}
 MAX_SESSION_BYTES = 32 * 1024 * 1024
 MAX_RUNNER_BYTES = 128 * 1024 * 1024
+MAX_SESSION_ENTRIES = 4_096
+MAX_RUNNER_ENTRIES = 16_384
 BOOLEAN_FLAGS = {
     "--json",
     "--no-color",
@@ -320,6 +322,8 @@ def create_session() -> dict[str, Any]:
             raise RuntimeError(
                 (setup.stderr or setup.stdout or "Failed to configure the rustfs alias").strip()
             )
+        if _quota_exceeded(session):
+            raise RunnerBusy("The rc console is over its disk quota. Try again later.")
         with _sessions_lock:
             _purge_expired_sessions(time.time())
             if len(_sessions) >= MAX_ACTIVE_SESSIONS:
@@ -425,22 +429,39 @@ def _command_words(args: list[str]) -> list[str]:
     return words
 
 
-def _tree_size(path: Path) -> int:
-    total = 0
-    if not path.exists():
-        return 0
-    for item in path.rglob("*"):
-        if item.is_file():
-            try:
-                total += item.stat().st_size
-            except OSError:
-                continue
-    return total
+def _tree_over_quota(path: Path, max_bytes: int, max_entries: int) -> bool:
+    used = entries = 0
+    pending = [path]
+    while pending:
+        try:
+            with os.scandir(pending.pop()) as items:
+                for item in items:
+                    try:
+                        info = item.stat(follow_symlinks=False)
+                    except FileNotFoundError:
+                        continue
+                    entries += 1
+                    # POSIX reports allocated space in 512-byte blocks. Keep the
+                    # logical size limit too, including for sparse files.
+                    used += max(info.st_size, info.st_blocks * 512)
+                    if entries > max_entries or used > max_bytes:
+                        return True
+                    if item.is_dir(follow_symlinks=False):
+                        pending.append(Path(item.path))
+        except FileNotFoundError:
+            # Another command may have finished cleaning its workspace.
+            continue
+        except OSError as error:
+            print(f"rc quota scan failed: {error}", flush=True)
+            return True
+    return False
 
 
 def _quota_exceeded(session: dict[str, Any]) -> bool:
     session_root = Path(session["work"]).resolve().parent
-    return _tree_size(session_root) > MAX_SESSION_BYTES or _tree_size(SESSION_ROOT) > MAX_RUNNER_BYTES
+    return _tree_over_quota(session_root, MAX_SESSION_BYTES, MAX_SESSION_ENTRIES) or _tree_over_quota(
+        SESSION_ROOT, MAX_RUNNER_BYTES, MAX_RUNNER_ENTRIES
+    )
 
 
 def _drop_workspace_files(session: dict[str, Any]) -> None:

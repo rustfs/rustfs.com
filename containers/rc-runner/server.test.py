@@ -14,6 +14,40 @@ from server import _command_words, validate_command
 
 
 class RunnerWorkspaceTest(unittest.TestCase):
+    def test_empty_files_and_directories_count_toward_both_quotas(self) -> None:
+        with (
+            tempfile.TemporaryDirectory() as root,
+            patch.object(server, "SESSION_ROOT", Path(root)),
+            patch.object(server, "MAX_SESSION_ENTRIES", 2),
+            patch.object(server, "MAX_RUNNER_ENTRIES", 5),
+        ):
+            work = Path(root) / "first" / "work"
+            work.mkdir(parents=True)
+            session = {"work": work}
+            (work / "prefix").mkdir()
+            self.assertFalse(server._quota_exceeded(session))
+            (work / "prefix" / "empty").touch()
+            self.assertTrue(server._quota_exceeded(session))
+            server._drop_workspace_files(session)
+            other = Path(root) / "second" / "work"
+            other.mkdir(parents=True)
+            (other / "empty").touch()
+            self.assertFalse(server._quota_exceeded(session))
+            (work / "empty").touch()
+            self.assertTrue(server._quota_exceeded(session))
+
+    def test_counts_allocated_blocks_and_preserves_logical_byte_limit(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "data"
+            path.write_bytes(b"x")
+            allocated = path.stat().st_blocks * 512
+            self.assertGreater(allocated, 1)
+            self.assertTrue(server._tree_over_quota(Path(root), allocated - 1, 1))
+            self.assertFalse(server._tree_over_quota(Path(root), allocated, 1))
+            with path.open("wb") as stream:
+                stream.truncate(1024 * 1024)
+            self.assertTrue(server._tree_over_quota(Path(root), 1024 * 1024 - 1, 1))
+
     def test_concurrent_setup_cannot_claim_the_same_slot(self) -> None:
         ready = threading.Barrier(2, timeout=5)
 
