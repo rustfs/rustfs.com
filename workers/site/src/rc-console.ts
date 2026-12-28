@@ -65,7 +65,7 @@ export async function handleRcConsoleRequest(
   try {
     if (containerPath === "/exec") {
       const payload = await readJson(request);
-      return fetchImpl(`${runnerBase}${containerPath}`, {
+      return await fetchImpl(`${runnerBase}${containerPath}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -75,7 +75,7 @@ export async function handleRcConsoleRequest(
       });
     }
 
-    return fetchImpl(`${runnerBase}${containerPath}`, {
+    return await fetchImpl(`${runnerBase}${containerPath}`, {
       method: request.method === "HEAD" ? "GET" : request.method,
     });
   } catch (error) {

@@ -38,10 +38,21 @@ SESSION_TTL_SEC = 30 * 60
 RATE_LIMIT_WINDOW_SEC = 60
 RATE_LIMIT_MAX = 40
 SESSION_ID_RE = re.compile(r"^[A-Za-z0-9-]{8,80}$")
+MAX_ACTIVE_SESSIONS = 32
+SESSION_CREATE_WINDOW_SEC = 60
+SESSION_CREATE_MAX = 16
+MAX_INFLIGHT_COMMANDS = 4
+FILE_OPTIONS = {"-o", "--output"}
 
 _sessions: dict[str, dict[str, Any]] = {}
 _sessions_lock = threading.Lock()
 _rc_lock = threading.Lock()
+_session_creates: list[float] = []
+_inflight_commands = threading.BoundedSemaphore(MAX_INFLIGHT_COMMANDS)
+
+
+class RunnerBusy(Exception):
+    """The shared runner cannot accept more work right now."""
 
 
 def rc_version() -> str:
@@ -102,24 +113,113 @@ def _purge_expired_sessions(now: float) -> None:
         shutil.rmtree(_session_dir(session_id), ignore_errors=True)
 
 
+def _decode_output(data: bytes) -> str:
+    return data.decode("utf-8", errors="replace")
+
+
+def _read_limited(stream: Any, limit: int, sink: list[bytes], overflow: threading.Event) -> None:
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = stream.read(8192)
+        if not chunk:
+            break
+        remaining = limit - total
+        if remaining <= 0:
+            overflow.set()
+            break
+        if len(chunk) > remaining:
+            chunks.append(chunk[:remaining])
+            overflow.set()
+            break
+        chunks.append(chunk)
+        total += len(chunk)
+    sink.append(b"".join(chunks))
+
+
 def _run_rc(args: list[str], session: dict[str, Any]) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["HOME"] = str(session["home"])
     env["RC_CONFIG_DIR"] = str(session["config"])
     env["PWD"] = str(session["work"])
-    with _rc_lock:
-        return subprocess.run(
-            [RC_BIN, *args],
-            check=False,
-            capture_output=True,
-            text=True,
-            timeout=COMMAND_TIMEOUT_SEC,
-            cwd=session["work"],
-            env=env,
-        )
+    if not _inflight_commands.acquire(blocking=False):
+        raise RunnerBusy("The rc console is busy. Wait a moment and try again.")
+
+    stdout_sink: list[bytes] = []
+    stderr_sink: list[bytes] = []
+    overflow = threading.Event()
+    timed_out = False
+    returncode = 1
+    try:
+        with _rc_lock:
+            process = subprocess.Popen(
+                [RC_BIN, *args],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                cwd=session["work"],
+                env=env,
+            )
+            readers = [
+                threading.Thread(
+                    target=_read_limited,
+                    args=(process.stdout, MAX_OUTPUT_CHARS, stdout_sink, overflow),
+                    daemon=True,
+                ),
+                threading.Thread(
+                    target=_read_limited,
+                    args=(process.stderr, MAX_OUTPUT_CHARS, stderr_sink, overflow),
+                    daemon=True,
+                ),
+            ]
+            for reader in readers:
+                reader.start()
+
+            deadline = time.time() + COMMAND_TIMEOUT_SEC
+            while process.poll() is None:
+                if overflow.is_set():
+                    process.kill()
+                    break
+                if time.time() >= deadline:
+                    process.kill()
+                    timed_out = True
+                    break
+                time.sleep(0.05)
+
+            for reader in readers:
+                reader.join(timeout=2)
+            if process.stdout:
+                process.stdout.close()
+            if process.stderr:
+                process.stderr.close()
+            returncode = process.wait(timeout=5)
+    finally:
+        _inflight_commands.release()
+
+    if timed_out:
+        raise subprocess.TimeoutExpired([RC_BIN, *args], COMMAND_TIMEOUT_SEC)
+
+    stdout = _decode_output(stdout_sink[0] if stdout_sink else b"")
+    stderr = _decode_output(stderr_sink[0] if stderr_sink else b"")
+    if overflow.is_set():
+        stderr = (stderr + "\n[output truncated]\n").strip()
+        if returncode == 0:
+            returncode = 1
+
+    return subprocess.CompletedProcess([RC_BIN, *args], returncode, stdout, stderr)
 
 
 def create_session() -> dict[str, Any]:
+    now = time.time()
+    with _sessions_lock:
+        _purge_expired_sessions(now)
+        recent = [stamp for stamp in _session_creates if now - stamp < SESSION_CREATE_WINDOW_SEC]
+        _session_creates[:] = recent
+        if len(recent) >= SESSION_CREATE_MAX:
+            raise RunnerBusy("Too many console sessions. Wait a moment and try again.")
+        if len(_sessions) >= MAX_ACTIVE_SESSIONS:
+            raise RunnerBusy("The rc console is at capacity. Try again later.")
+        _session_creates.append(now)
+
     session_id = str(uuid.uuid4())
     root = _session_dir(session_id)
     home = root / "home"
@@ -181,6 +281,56 @@ def _host_allowed(value: str) -> bool:
     return parsed.hostname == "play.rustfs.com"
 
 
+def _split_option(arg: str) -> tuple[str, str | None]:
+    if arg.startswith("--") and "=" in arg:
+        name, value = arg.split("=", 1)
+        return name, value
+    if arg.startswith("-o") and arg != "-o" and not arg.startswith("--"):
+        value = arg[2:]
+        if value.startswith("="):
+            value = value[1:]
+        return "-o", value
+    return arg, None
+
+
+def _reject_unsafe_token(token: str) -> None:
+    if not token:
+        return
+    if token == "--exec" or token.startswith("--exec="):
+        raise ValueError("This console does not allow rc --exec")
+    if token.startswith("/") or token.startswith("~") or ".." in Path(token).parts:
+        raise ValueError("Local paths must stay inside the console workspace")
+    if not _host_allowed(token):
+        raise ValueError("This console only connects to https://play.rustfs.com")
+
+
+def _output_paths(args: list[str]) -> list[str]:
+    paths: list[str] = []
+    expect_file = False
+    for arg in args:
+        name, attached = _split_option(arg)
+        if expect_file:
+            paths.append(arg)
+            expect_file = False
+            continue
+        if name in FILE_OPTIONS:
+            if attached is None:
+                expect_file = True
+            else:
+                paths.append(attached)
+    return paths
+
+
+def _confine_output_paths(args: list[str], session: dict[str, Any]) -> None:
+    session_root = Path(session["work"]).resolve().parent
+    work = Path(session["work"]).resolve()
+    for value in _output_paths(args):
+        candidate = Path(value)
+        resolved = candidate.resolve() if candidate.is_absolute() else (work / candidate).resolve()
+        if resolved != session_root and session_root not in resolved.parents:
+            raise ValueError("Local paths must stay inside the console workspace")
+
+
 def validate_command(command: str) -> list[str]:
     if not isinstance(command, str):
         raise ValueError("Command must be a string")
@@ -205,11 +355,20 @@ def validate_command(command: str) -> list[str]:
         raise ValueError("Too many arguments")
 
     args = argv[1:]
+    expect_file = False
     for arg in args:
-        if arg.startswith("/") or arg.startswith("~") or ".." in Path(arg).parts:
-            raise ValueError("Local paths must stay inside the console workspace")
-        if not _host_allowed(arg):
-            raise ValueError("This console only connects to https://play.rustfs.com")
+        name, attached = _split_option(arg)
+        _reject_unsafe_token(arg)
+        if attached is not None:
+            _reject_unsafe_token(attached)
+        if expect_file:
+            _reject_unsafe_token(arg)
+            expect_file = False
+        if name in FILE_OPTIONS and attached is None:
+            expect_file = True
+
+    if len(args) >= 2 and args[0] == "alias" and args[1] == "import":
+        raise ValueError("This console does not allow rc alias import")
 
     if len(args) >= 2 and args[0] == "alias" and args[1] == "set":
         if len(args) < 4:
@@ -232,6 +391,7 @@ def execute_command(session: dict[str, Any], command: str) -> dict[str, Any]:
         }
 
     args = validate_command(command)
+    _confine_output_paths(args, session)
     try:
         result = _run_rc(args, session)
     except subprocess.TimeoutExpired:
@@ -242,13 +402,17 @@ def execute_command(session: dict[str, Any], command: str) -> dict[str, Any]:
             "stderr": f"rc timed out after {COMMAND_TIMEOUT_SEC} seconds",
             "version": rc_version(),
         }
+    except RunnerBusy as error:
+        return {
+            "ok": False,
+            "exitCode": 1,
+            "stdout": "",
+            "stderr": str(error),
+            "version": rc_version(),
+        }
 
     stdout = result.stdout or ""
     stderr = result.stderr or ""
-    if len(stdout) > MAX_OUTPUT_CHARS:
-        stdout = stdout[:MAX_OUTPUT_CHARS] + "\n[output truncated]\n"
-    if len(stderr) > MAX_OUTPUT_CHARS:
-        stderr = stderr[:MAX_OUTPUT_CHARS] + "\n[output truncated]\n"
 
     return {
         "ok": result.returncode == 0,
@@ -302,7 +466,11 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         try:
             if path == "/session":
-                session = create_session()
+                try:
+                    session = create_session()
+                except RunnerBusy as error:
+                    self._send(503, {"ok": False, "error": str(error)})
+                    return
                 self._send(
                     200,
                     {

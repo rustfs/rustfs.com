@@ -181,6 +181,30 @@ test("keeps worker redirects aligned with public/_redirects", () => {
   }
 });
 
+test("returns JSON 502 when the rc runner fetch rejects", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    throw new Error("runner unavailable");
+  }) as typeof fetch;
+
+  try {
+    const env = assetsEnv(() => {
+      throw new Error("rc console must not fall through to assets");
+    });
+    const response = await worker.fetch(
+      new Request("https://rustfs.com/api/rc/session", { method: "POST" }),
+      env,
+    );
+    assert.equal(response.status, 502);
+    assert.deepEqual(await response.json(), {
+      ok: false,
+      error: "The rc console could not reach the command runner.",
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("forwards rc console session requests to the runner worker", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async (input, init) => {

@@ -24,6 +24,28 @@ class ValidateCommandTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_command("rc cp ../secret rustfs/bucket/")
 
+    def test_rejects_exec(self) -> None:
+        with self.assertRaises(ValueError):
+            validate_command("rc find rustfs/demo --exec id")
+        with self.assertRaises(ValueError):
+            validate_command("rc object find rustfs/demo --exec=id")
+
+    def test_rejects_attached_output_paths(self) -> None:
+        with self.assertRaises(ValueError):
+            validate_command("rc alias export --output=/tmp/outside.json")
+        with self.assertRaises(ValueError):
+            validate_command("rc alias export -o/tmp/outside.json")
+
+    def test_rejects_alias_import(self) -> None:
+        with self.assertRaises(ValueError):
+            validate_command("rc alias import aliases.json")
+
+    def test_accepts_workspace_output(self) -> None:
+        self.assertEqual(
+            validate_command("rc alias export --output=aliases.json"),
+            ["alias", "export", "--output=aliases.json"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

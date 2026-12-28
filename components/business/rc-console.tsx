@@ -246,20 +246,22 @@ export default function RcConsole() {
             <span className="ml-3 font-mono text-xs text-[#8B93A7]">{version} · play.rustfs.com</span>
           </div>
           <div ref={scrollRef} className="max-h-[32rem] min-h-[24rem] overflow-auto px-5 py-5 font-mono text-[13px] leading-7">
-            {lines.map((line, index) => (
-              <pre
-                key={`${index}-${line.kind}`}
-                className={
-                  line.kind === "stderr"
-                    ? "whitespace-pre-wrap text-[#FF8A80]"
-                    : line.kind === "meta"
-                      ? "whitespace-pre-wrap text-[#8B93A7]"
-                      : "whitespace-pre-wrap text-[#F4F6FA]"
-                }
-              >
-                {line.text}
-              </pre>
-            ))}
+            <div role="log" aria-live="polite" aria-relevant="additions" aria-label="rc command output">
+              {lines.map((line, index) => (
+                <pre
+                  key={`${index}-${line.kind}`}
+                  className={
+                    line.kind === "stderr"
+                      ? "whitespace-pre-wrap text-[#FF8A80]"
+                      : line.kind === "meta"
+                        ? "whitespace-pre-wrap text-[#8B93A7]"
+                        : "whitespace-pre-wrap text-[#F4F6FA]"
+                  }
+                >
+                  {line.text}
+                </pre>
+              ))}
+            </div>
             <form onSubmit={onSubmit} className="mt-1 flex items-center gap-2">
               <label className="sr-only" htmlFor="rc-console-input">
                 rc command
