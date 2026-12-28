@@ -151,7 +151,6 @@ export const PERMANENT_REDIRECTS: Record<string, string> = {
   "/product/rdma": "/product/rdma/",
   "/product/security-compliance": "/product/security-compliance/",
   "/rustfs-config-generator": "/rustfs-config-generator/",
-  "/rc-console": "/rc-console/",
 };
 
 export function permanentRedirect(pathname: string, requestUrl: string): Response | null {

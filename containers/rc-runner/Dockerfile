@@ -18,7 +18,6 @@ USER rcconsole
 ENV RC_BIN=/tmp/rc-bin/rc \
     RC_IMAGE_BIN=/usr/local/bin/rc \
     RC_UPDATE=1 \
-    RC_UPDATE_INTERVAL_SEC=900 \
     RC_RUNNER_HOST=0.0.0.0 \
     RC_RUNNER_PORT=8080 \
     RC_SESSION_ROOT=/tmp/rc-sessions

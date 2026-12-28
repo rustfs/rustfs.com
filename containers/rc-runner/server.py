@@ -9,6 +9,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
 import uuid
@@ -22,7 +23,6 @@ from update_rc import refresh_rc
 RC_BIN = os.environ.get("RC_BIN", "/usr/local/bin/rc")
 RC_IMAGE_BIN = os.environ.get("RC_IMAGE_BIN", "/usr/local/bin/rc")
 RC_UPDATE = os.environ.get("RC_UPDATE", "0") == "1"
-RC_UPDATE_INTERVAL_SEC = int(os.environ.get("RC_UPDATE_INTERVAL_SEC", "900"))
 HOST = os.environ.get("RC_RUNNER_HOST", "0.0.0.0")
 PORT = int(os.environ.get("RC_RUNNER_PORT", "8080"))
 SESSION_ROOT = Path(os.environ.get("RC_SESSION_ROOT", "/tmp/rc-sessions"))
@@ -86,7 +86,6 @@ VALUE_FLAGS = {
 
 _sessions: dict[str, dict[str, Any]] = {}
 _sessions_lock = threading.Lock()
-_update_lock = threading.Lock()
 _session_creates: list[float] = []
 _inflight_commands = threading.BoundedSemaphore(MAX_INFLIGHT_COMMANDS)
 _cached_version = ""
@@ -143,8 +142,7 @@ def update_rc_if_needed() -> None:
     if not RC_UPDATE:
         return
     try:
-        with _update_lock:
-            version = refresh_rc(Path(RC_BIN))
+        version = refresh_rc(Path(RC_BIN))
         refresh_cached_version()
         print(f"rc binary ready: {version}", flush=True)
     except Exception as error:  # noqa: BLE001
@@ -152,13 +150,6 @@ def update_rc_if_needed() -> None:
             print(f"rc update skipped: {error}", flush=True)
             return
         raise
-
-
-def _update_loop() -> None:
-    update_rc_if_needed()
-    while True:
-        time.sleep(RC_UPDATE_INTERVAL_SEC)
-        update_rc_if_needed()
 
 
 def _session_dir(session_id: str) -> Path:
@@ -201,7 +192,14 @@ def _read_limited(stream: Any, limit: int, sink: list[bytes], overflow: threadin
 
 
 def _run_rc(args: list[str], session: dict[str, Any]) -> subprocess.CompletedProcess[str]:
+    # The runner must clean up staged copies even when rc is killed on timeout.
+    with tempfile.TemporaryDirectory(dir=session["work"], prefix=".rc-") as tmpdir:
+        return _run_rc_process(args, session, tmpdir)
+
+
+def _run_rc_process(args: list[str], session: dict[str, Any], tmpdir: str) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
+    env["TMPDIR"] = tmpdir
     env["HOME"] = str(session["home"])
     env["RC_CONFIG_DIR"] = str(session["config"])
     env["PWD"] = str(session["work"])
@@ -688,7 +686,7 @@ def main() -> None:
     if not Path(RC_BIN).exists():
         raise SystemExit(f"rc binary not found at {RC_BIN}")
     if RC_UPDATE:
-        threading.Thread(target=_update_loop, name="rc-update", daemon=True).start()
+        threading.Thread(target=update_rc_if_needed, name="rc-update", daemon=True).start()
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print(f"rc runner listening on {HOST}:{PORT} ({rc_version()})", flush=True)
     server.serve_forever()

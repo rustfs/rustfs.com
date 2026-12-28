@@ -3,9 +3,8 @@ name: Refresh rc runner
 
 on:
   schedule:
-    # UTC. Rebuilds the runner image, which installs the current rustfs/cli release.
-    - cron: "23 */6 * * *"
-  workflow_dispatch:
+    # Monday at 00:23 UTC.
+    - cron: "23 0 * * 1"
 
 permissions:
   contents: read

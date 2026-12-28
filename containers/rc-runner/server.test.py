@@ -1,11 +1,32 @@
 #!/usr/bin/env python3
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import server
 from server import _command_words, validate_command
+
+
+class RunnerWorkspaceTest(unittest.TestCase):
+    def test_staged_files_are_scoped_to_the_command(self) -> None:
+        with tempfile.TemporaryDirectory() as root, patch.object(server, "RC_BIN", sys.executable):
+            work = Path(root).resolve() / "work"
+            work.mkdir()
+            session = {"home": root, "config": root, "work": work}
+            existing = work / "existing"
+            existing.touch()
+            result = server._run_rc(
+                ["-c", "import tempfile; print(tempfile.mkstemp()[1])"], session
+            )
+            result.check_returncode()
+            staged = Path(result.stdout.strip())
+            self.assertTrue(staged.is_relative_to(work))
+            self.assertFalse(staged.exists())
+            self.assertTrue(existing.exists())
 
 
 class ValidateCommandTest(unittest.TestCase):

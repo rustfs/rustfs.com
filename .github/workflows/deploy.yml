@@ -77,10 +77,7 @@ jobs:
           pnpm exec wrangler whoami
 
       - name: Deploy site Worker
-        run: |
-          docker info
-          pnpm exec wrangler deploy --config workers/rc-runner/wrangler.jsonc
-          pnpm exec wrangler deploy
+        run: pnpm exec wrangler deploy
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

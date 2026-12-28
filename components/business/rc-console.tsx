@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { XIcon } from "lucide-react";
+import { Dialog } from "radix-ui";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 interface SessionResponse {
@@ -135,7 +136,7 @@ export default function RcConsole() {
     if (!sessionId) {
       setLines((current) => [
         ...current,
-        { kind: "stderr", text: "No active rc session. Reload the page to start again." },
+        { kind: "stderr", text: "No active rc session. Close and reopen the console to start again." },
       ]);
       return;
     }
@@ -216,74 +217,67 @@ export default function RcConsole() {
   }
 
   return (
-    <section className="relative z-10 py-10 sm:py-14">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand">RustFS client CLI</p>
-            <h1 className="mt-2 type-headline-md text-foreground">Try rc</h1>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-              This console runs {version} against the public demo at https://play.rustfs.com.
-              The rustfs alias is already configured.
-            </p>
-          </div>
-          <Link
-            href="/product/cluster-operations/#rustfs-client-cli"
-            className="inline-flex h-10 items-center border border-border px-4 text-sm font-medium text-foreground hover:bg-muted"
-          >
-            Back to Cluster Operations
-          </Link>
-        </div>
-
-        <div
-          className="border border-[#1A2030] bg-[#0B0E14] text-[#F4F6FA]"
-          onClick={() => inputRef.current?.focus()}
+    <>
+      <header className="relative p-4 pr-14 sm:p-6 sm:pr-16">
+        <Dialog.Title className="type-headline-sm text-foreground">Try rc</Dialog.Title>
+        <Dialog.Description className="mt-2 text-sm leading-6 text-muted-foreground">
+          Run {version} against the public demo at https://play.rustfs.com using the rustfs alias.
+        </Dialog.Description>
+        <Dialog.Close
+          aria-label="Close rc console"
+          className="absolute top-3 right-3 grid size-10 place-items-center text-foreground hover:bg-muted sm:top-5 sm:right-5"
         >
-          <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
-            <span className="size-3 shrink-0 bg-[#FF5F57] [border-radius:9999px]" aria-hidden="true" />
-            <span className="size-3 shrink-0 bg-[#FEBC2E] [border-radius:9999px]" aria-hidden="true" />
-            <span className="size-3 shrink-0 bg-[#28C840] [border-radius:9999px]" aria-hidden="true" />
-            <span className="ml-3 font-mono text-xs text-[#8B93A7]">{version} · play.rustfs.com</span>
+          <XIcon className="size-5" aria-hidden="true" />
+        </Dialog.Close>
+      </header>
+      <div
+        className="flex min-h-0 flex-1 flex-col border border-[#1A2030] bg-[#0B0E14] text-[#F4F6FA]"
+        onClick={() => inputRef.current?.focus()}
+      >
+        <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
+          <span className="size-3 shrink-0 bg-[#FF5F57] [border-radius:9999px]" aria-hidden="true" />
+          <span className="size-3 shrink-0 bg-[#FEBC2E] [border-radius:9999px]" aria-hidden="true" />
+          <span className="size-3 shrink-0 bg-[#28C840] [border-radius:9999px]" aria-hidden="true" />
+          <span className="ml-3 font-mono text-xs text-[#8B93A7]">{version} · play.rustfs.com</span>
+        </div>
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto px-4 py-5 font-mono text-[13px] leading-7 [overflow-wrap:anywhere] sm:px-5">
+          <div role="log" aria-live="polite" aria-relevant="additions" aria-label="rc command output">
+            {lines.map((line, index) => (
+              <pre
+                key={`${index}-${line.kind}`}
+                className={
+                  line.kind === "stderr"
+                    ? "whitespace-pre-wrap text-[#FF8A80]"
+                    : line.kind === "meta"
+                      ? "whitespace-pre-wrap text-[#8B93A7]"
+                      : "whitespace-pre-wrap text-[#F4F6FA]"
+                }
+              >
+                {line.text}
+              </pre>
+            ))}
           </div>
-          <div ref={scrollRef} className="max-h-[32rem] min-h-[24rem] overflow-auto px-5 py-5 font-mono text-[13px] leading-7">
-            <div role="log" aria-live="polite" aria-relevant="additions" aria-label="rc command output">
-              {lines.map((line, index) => (
-                <pre
-                  key={`${index}-${line.kind}`}
-                  className={
-                    line.kind === "stderr"
-                      ? "whitespace-pre-wrap text-[#FF8A80]"
-                      : line.kind === "meta"
-                        ? "whitespace-pre-wrap text-[#8B93A7]"
-                        : "whitespace-pre-wrap text-[#F4F6FA]"
-                  }
-                >
-                  {line.text}
-                </pre>
-              ))}
-            </div>
-            <form onSubmit={onSubmit} className="mt-1 flex items-center gap-2">
-              <label className="sr-only" htmlFor="rc-console-input">
-                rc command
-              </label>
-              <span className="shrink-0 text-[#7EB6FF]">{PROMPT}</span>
-              <input
-                id="rc-console-input"
-                ref={inputRef}
-                value={command}
-                onChange={(event) => setCommand(event.target.value)}
-                onKeyDown={onKeyDown}
-                readOnly={busy}
-                autoCapitalize="off"
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                className="min-w-0 flex-1 bg-transparent font-mono text-[13px] text-[#F4F6FA] outline-none"
-              />
-            </form>
-          </div>
+          <form onSubmit={onSubmit} className="mt-1 flex items-center gap-2">
+            <label className="sr-only" htmlFor="rc-console-input">
+              rc command
+            </label>
+            <span className="shrink-0 text-[#7EB6FF]">{PROMPT}</span>
+            <input
+              id="rc-console-input"
+              ref={inputRef}
+              value={command}
+              onChange={(event) => setCommand(event.target.value)}
+              onKeyDown={onKeyDown}
+              readOnly={busy}
+              autoCapitalize="off"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              className="min-w-0 flex-1 bg-transparent font-mono text-[13px] text-[#F4F6FA] outline-none"
+            />
+          </form>
         </div>
       </div>
-    </section>
+    </>
   );
 }
