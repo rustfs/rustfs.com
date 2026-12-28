@@ -1,0 +1,32 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "rustfs-rc-runner",
+  "compatibility_date": "2026-07-30",
+  "main": "./src/index.ts",
+  "containers": [
+    {
+      "class_name": "RcRunnerContainer",
+      "image": "../../containers/rc-runner/Dockerfile",
+      "image_build_context": "../../containers/rc-runner",
+      "instance_type": "basic",
+      "max_instances": 2
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "RC_RUNNER",
+        "class_name": "RcRunnerContainer"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1-rc-runner",
+      "new_sqlite_classes": ["RcRunnerContainer"]
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

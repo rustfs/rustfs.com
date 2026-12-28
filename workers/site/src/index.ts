@@ -1,5 +1,5 @@
 import { sitePath } from "../../../lib/agent-path.ts";
-import { handleRcConsoleRequest, type RcRunnerBinding } from "./rc-console.ts";
+import { handleRcConsoleRequest } from "./rc-console.ts";
 
 const FETCH_TIMEOUT_MS = 10_000;
 const FETCH_ATTEMPTS = 3;
@@ -29,7 +29,7 @@ export interface SiteEnv {
   ASSETS: {
     fetch(request: Request): Promise<Response>;
   };
-  RC_RUNNER?: RcRunnerBinding;
+  RC_RUNNER_URL?: string;
 }
 
 type FetchImpl = (

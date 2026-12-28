@@ -1,13 +1,8 @@
 export const RC_API_PREFIX = "/api/rc";
-
-export interface RcRunnerBinding {
-  getByName(name: string): {
-    fetch(request: Request): Promise<Response>;
-  };
-}
+export const DEFAULT_RC_RUNNER_URL = "https://rustfs-rc-runner.devmaster.workers.dev";
 
 export interface RcConsoleEnv {
-  RC_RUNNER?: RcRunnerBinding;
+  RC_RUNNER_URL?: string;
 }
 
 function json(status: number, payload: unknown): Response {
@@ -35,6 +30,7 @@ async function readJson(request: Request): Promise<Record<string, unknown>> {
 export async function handleRcConsoleRequest(
   request: Request,
   env: RcConsoleEnv,
+  fetchImpl: typeof fetch = fetch,
 ): Promise<Response | null> {
   const url = new URL(request.url);
   if (!isRcApiPath(url.pathname)) {
@@ -45,14 +41,7 @@ export async function handleRcConsoleRequest(
     return new Response(null, { status: 204 });
   }
 
-  if (!env.RC_RUNNER) {
-    return json(503, {
-      ok: false,
-      error: "The rc console runner is not configured on this deployment.",
-    });
-  }
-
-  const runner = env.RC_RUNNER.getByName("rc-console");
+  const runnerBase = (env.RC_RUNNER_URL || DEFAULT_RC_RUNNER_URL).replace(/\/+$/, "");
   const containerPath =
     url.pathname === `${RC_API_PREFIX}/session`
       ? "/session"
@@ -76,23 +65,19 @@ export async function handleRcConsoleRequest(
   try {
     if (containerPath === "/exec") {
       const payload = await readJson(request);
-      return runner.fetch(
-        new Request(`https://rc-runner${containerPath}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            sessionId: payload.sessionId,
-            command: payload.command,
-          }),
+      return fetchImpl(`${runnerBase}${containerPath}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: payload.sessionId,
+          command: payload.command,
         }),
-      );
+      });
     }
 
-    return runner.fetch(
-      new Request(`https://rc-runner${containerPath}`, {
-        method: request.method === "HEAD" ? "GET" : request.method,
-      }),
-    );
+    return fetchImpl(`${runnerBase}${containerPath}`, {
+      method: request.method === "HEAD" ? "GET" : request.method,
+    });
   } catch (error) {
     console.error(JSON.stringify({
       event: "rc_console_runner_failed",
