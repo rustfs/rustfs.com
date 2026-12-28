@@ -116,7 +116,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 <img
                   src={post.image}
                   alt={post.title}
-                  className="aspect-[16/7] w-full object-cover"
+                  className={
+                    post.slug === "rustfs-s3-over-rdma"
+                      ? "aspect-[1200/630] w-full object-contain"
+                      : "aspect-[16/7] w-full object-cover"
+                  }
                   loading="lazy"
                 />
               </div>

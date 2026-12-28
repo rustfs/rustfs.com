@@ -37,11 +37,21 @@ export default async function HomeBlog({ className }: HomeBlogProps) {
             className="motion-card group relative flex min-h-96 flex-col overflow-hidden border border-border bg-card text-left transition-colors hover:bg-muted/30"
           >
             {featuredPost.image ? (
-              <div className="relative aspect-[16/7] overflow-hidden border-b border-border bg-background">
+              <div
+                className={
+                  featuredPost.slug === "rustfs-s3-over-rdma"
+                    ? "relative aspect-[1200/630] overflow-hidden border-b border-border bg-background"
+                    : "relative aspect-[16/7] overflow-hidden border-b border-border bg-background"
+                }
+              >
                 <img
                   src={featuredPost.image}
                   alt={featuredPost.title}
-                  className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                  className={
+                    featuredPost.slug === "rustfs-s3-over-rdma"
+                      ? "h-full w-full object-contain"
+                      : "h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                  }
                   loading="lazy"
                 />
               </div>

@@ -1,5 +1,5 @@
 ---
-title: "RustFS 1.1.0 Officially Supports S3 Over RDMA"
+title: "RustFS S3 Over RDMA is available now"
 slug: rustfs-s3-over-rdma
 description: "RustFS 1.1.0 officially supports S3 Over RDMA, fully open source. See how cuObject and NIXL/UCX work, how to enable them, and server CPU results."
 date: '2026-12-28T00:00:00.000Z'
@@ -12,7 +12,7 @@ tags:
 image: /images/blog/rustfs-s3-over-rdma/cover.png
 ---
 
-We are pleased to announce that, with the release of 1.1.0, RustFS officially supports S3 Over RDMA. The feature is **fully open source**, and the work was supported by developers around the world.
+We are pleased to announce that, with the release of 1.1.0, RustFS officially supports [S3 Over RDMA](/product/rdma/). The feature is **fully open source**, and the work was supported by developers around the world.
 
 ## What is RDMA?
 
@@ -26,11 +26,11 @@ RDMA (Remote Direct Memory Access) is a high-performance data transfer technolog
 
 ## Why S3 Over RDMA?
 
-After 20 years of evolution, S3 has become the de facto storage standard for big data, cloud-native systems, and AI/ML. S3 Over RDMA combines the scalability and ecosystem of S3 with the low latency, high throughput, and low CPU overhead of RDMA. It breaks through the performance limits of traditional HTTP/TCP, so S3 can handle high-frequency workloads such as checkpoint reads and writes and tiered KV cache offload, and it extends the role of S3 in AI training and inference. NVIDIA, a leader in AI, has introduced `cuObject` specifically to advance direct acceleration for object storage and the S3 Over RDMA ecosystem. Storage vendors including Dell, IBM, and VAST Data are also working to put it into production.
+After 20 years of evolution, S3 has become the de facto storage standard for big data, cloud-native systems, and AI/ML. [S3 Over RDMA](/knowledge-center/s3-over-rdma-explained/) combines the scalability and ecosystem of S3 with the low latency, high throughput, and low CPU overhead of RDMA. It breaks through the performance limits of traditional HTTP/TCP, so S3 can handle high-frequency workloads such as checkpoint reads and writes and tiered [KV cache](/product/rdma/#kv-bucket) offload, and it extends the role of S3 in AI training and inference. NVIDIA, a leader in AI, has introduced `cuObject` specifically to advance direct acceleration for object storage and the S3 Over RDMA ecosystem. Storage vendors including Dell, IBM, and VAST Data are also working to put it into production.
 
 ## RustFS S3 Over RDMA implementation
 
-RustFS, one of the fastest-growing open-source object storage projects, spent the past several months developing S3 Over RDMA. The work has been merged into the main branch and shipped in `1.1.0`. The work was supported by developers around the world.
+RustFS, one of the fastest-growing open-source object storage projects, spent the past several months developing S3 Over RDMA. The work has been merged into the main branch and shipped in [`1.1.0`](/download/). The work was supported by developers around the world.
 
 RustFS currently has two S3 Over RDMA implementations: **cuObject and NIXL/UCX**.
 
@@ -120,4 +120,4 @@ RustFS S3 Over RDMA is still being improved, and more test results will be publi
 
 ## Next steps
 
-S3 Over RDMA lets RustFS keep signed S3 requests while the RDMA network card moves object data directly. That data path lays the groundwork for KV Bucket. Next, we will continue building KV Bucket and other AI-native capabilities on this RDMA foundation.
+S3 Over RDMA lets RustFS keep signed S3 requests while the RDMA network card moves object data directly. That data path lays the groundwork for [KV Bucket](/product/rdma/#kv-bucket). Next, we will continue building KV Bucket and other AI-native capabilities on this RDMA foundation.

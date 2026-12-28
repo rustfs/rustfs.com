@@ -1,7 +1,7 @@
 export const homeAnnouncement = {
   enabled: true,
   badge: 'New',
-  message: 'RustFS 1.1.0 is now available.',
+  message: 'RustFS S3 Over RDMA is available, upgrade and try it!',
   linkText: 'Upgrade now',
-  href: '/download',
+  href: '/blog/rustfs-s3-over-rdma/',
 } as const
