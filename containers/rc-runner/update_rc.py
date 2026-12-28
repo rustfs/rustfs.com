@@ -16,6 +16,7 @@ from pathlib import Path
 RELEASES_LATEST = "https://github.com/rustfs/cli/releases/latest"
 TAG_RE = re.compile(r"^v\d+\.\d+\.\d+$")
 VERSION_RE = re.compile(r"\b(\d+\.\d+\.\d+)\b")
+DOWNLOAD_TIMEOUT_SEC = 60
 
 
 def resolve_latest_tag(opener: urllib.request.OpenerDirector | None = None) -> str:
@@ -57,7 +58,9 @@ def install_release(rc_bin: Path, tag: str) -> None:
 
     with tempfile.TemporaryDirectory(prefix="rc-update-") as tmp:
         archive = Path(tmp) / asset
-        urllib.request.urlretrieve(url, archive)
+        with urllib.request.urlopen(url, timeout=DOWNLOAD_TIMEOUT_SEC) as response:
+            with archive.open("wb") as handle:
+                shutil.copyfileobj(response, handle)
         with tarfile.open(archive, "r:gz") as tar:
             member = tar.getmember("rc")
             extracted = tar.extractfile(member)
@@ -67,7 +70,15 @@ def install_release(rc_bin: Path, tag: str) -> None:
             with staged.open("wb") as handle:
                 shutil.copyfileobj(extracted, handle)
         staged.chmod(0o755)
-        os.replace(staged, rc_bin)
+        staged_version = installed_version(staged)
+        if not version_matches(staged_version, tag):
+            raise RuntimeError(
+                f"Downloaded rc did not report {tag}: {staged_version or 'empty version'}"
+            )
+        incoming = rc_bin.with_name(f"{rc_bin.name}.new")
+        shutil.copy2(staged, incoming)
+        incoming.chmod(0o755)
+        os.replace(incoming, rc_bin)
 
 
 def refresh_rc(rc_bin: Path) -> str:

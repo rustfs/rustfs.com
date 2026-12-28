@@ -46,7 +46,7 @@ FILE_OPTIONS = {"-o", "--output"}
 
 _sessions: dict[str, dict[str, Any]] = {}
 _sessions_lock = threading.Lock()
-_rc_lock = threading.Lock()
+_update_lock = threading.Lock()
 _session_creates: list[float] = []
 _inflight_commands = threading.BoundedSemaphore(MAX_INFLIGHT_COMMANDS)
 
@@ -56,14 +56,13 @@ class RunnerBusy(Exception):
 
 
 def rc_version() -> str:
-    with _rc_lock:
-        result = subprocess.run(
-            [RC_BIN, "--version"],
-            check=False,
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
+    result = subprocess.run(
+        [RC_BIN, "--version"],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
     output = (result.stdout or result.stderr).strip()
     return output or "rc"
 
@@ -82,7 +81,7 @@ def update_rc_if_needed() -> None:
     if not RC_UPDATE:
         return
     try:
-        with _rc_lock:
+        with _update_lock:
             version = refresh_rc(Path(RC_BIN))
         print(f"rc binary ready: {version}", flush=True)
     except Exception as error:  # noqa: BLE001
@@ -93,6 +92,7 @@ def update_rc_if_needed() -> None:
 
 
 def _update_loop() -> None:
+    update_rc_if_needed()
     while True:
         time.sleep(RC_UPDATE_INTERVAL_SEC)
         update_rc_if_needed()
@@ -150,49 +150,54 @@ def _run_rc(args: list[str], session: dict[str, Any]) -> subprocess.CompletedPro
     overflow = threading.Event()
     timed_out = False
     returncode = 1
+    session_lock = session.setdefault("lock", threading.Lock())
+    if not session_lock.acquire(blocking=False):
+        _inflight_commands.release()
+        raise RunnerBusy("This console session is already running a command.")
+
     try:
-        with _rc_lock:
-            process = subprocess.Popen(
-                [RC_BIN, *args],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                cwd=session["work"],
-                env=env,
-            )
-            readers = [
-                threading.Thread(
-                    target=_read_limited,
-                    args=(process.stdout, MAX_OUTPUT_CHARS, stdout_sink, overflow),
-                    daemon=True,
-                ),
-                threading.Thread(
-                    target=_read_limited,
-                    args=(process.stderr, MAX_OUTPUT_CHARS, stderr_sink, overflow),
-                    daemon=True,
-                ),
-            ]
-            for reader in readers:
-                reader.start()
+        process = subprocess.Popen(
+            [RC_BIN, *args],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            cwd=session["work"],
+            env=env,
+        )
+        readers = [
+            threading.Thread(
+                target=_read_limited,
+                args=(process.stdout, MAX_OUTPUT_CHARS, stdout_sink, overflow),
+                daemon=True,
+            ),
+            threading.Thread(
+                target=_read_limited,
+                args=(process.stderr, MAX_OUTPUT_CHARS, stderr_sink, overflow),
+                daemon=True,
+            ),
+        ]
+        for reader in readers:
+            reader.start()
 
-            deadline = time.time() + COMMAND_TIMEOUT_SEC
-            while process.poll() is None:
-                if overflow.is_set():
-                    process.kill()
-                    break
-                if time.time() >= deadline:
-                    process.kill()
-                    timed_out = True
-                    break
-                time.sleep(0.05)
+        deadline = time.time() + COMMAND_TIMEOUT_SEC
+        while process.poll() is None:
+            if overflow.is_set():
+                process.kill()
+                break
+            if time.time() >= deadline:
+                process.kill()
+                timed_out = True
+                break
+            time.sleep(0.05)
 
-            for reader in readers:
-                reader.join(timeout=2)
-            if process.stdout:
-                process.stdout.close()
-            if process.stderr:
-                process.stderr.close()
-            returncode = process.wait(timeout=5)
+        for reader in readers:
+            reader.join(timeout=2)
+        if process.stdout:
+            process.stdout.close()
+        if process.stderr:
+            process.stderr.close()
+        returncode = process.wait(timeout=5)
     finally:
+        session_lock.release()
         _inflight_commands.release()
 
     if timed_out:
@@ -236,6 +241,7 @@ def create_session() -> dict[str, Any]:
         "work": work,
         "touched": time.time(),
         "hits": [],
+        "lock": threading.Lock(),
     }
     setup = _run_rc(
         ["alias", "set", PLAY_ALIAS, PLAY_ENDPOINT, PLAY_ACCESS_KEY, PLAY_SECRET_KEY],
@@ -517,7 +523,6 @@ class Handler(BaseHTTPRequestHandler):
 def main() -> None:
     SESSION_ROOT.mkdir(parents=True, exist_ok=True)
     seed_rc_binary()
-    update_rc_if_needed()
     if not Path(RC_BIN).exists():
         raise SystemExit(f"rc binary not found at {RC_BIN}")
     if RC_UPDATE:
