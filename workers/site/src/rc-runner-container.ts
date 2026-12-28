@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 
-import type { RcConsoleEnv } from "./rc-console.ts";
+import { RunnerRequests, type RcConsoleEnv } from "./rc-console.ts";
 
 export const RC_CONTAINER_PORT = 8080;
 const CONTAINER_READY_ATTEMPTS = 50;
@@ -41,8 +41,13 @@ async function waitForContainer(container: NonNullable<DurableObjectState["conta
 
 export class RcRunnerContainer extends DurableObject<RcConsoleEnv> {
   private starting: Promise<void> | undefined;
+  private readonly requests = new RunnerRequests();
 
   async fetch(request: Request): Promise<Response> {
+    return this.requests.handle(request, (forwarded) => this.forward(forwarded));
+  }
+
+  private async forward(request: Request): Promise<Response> {
     const container = this.ctx.container;
     if (!container) {
       return json(503, { ok: false, error: "rc runner container is not available" });
@@ -53,12 +58,7 @@ export class RcRunnerContainer extends DurableObject<RcConsoleEnv> {
     });
     await this.starting;
 
-    const url = new URL(request.url);
-    url.protocol = "http:";
-    url.host = "container";
-    const forwarded = new Request(url, request);
-    forwarded.headers.delete("host");
-    return container.getTcpPort(RC_CONTAINER_PORT).fetch(forwarded);
+    return container.getTcpPort(RC_CONTAINER_PORT).fetch(request);
   }
 
   private async startContainer(container: NonNullable<DurableObjectState["container"]>): Promise<void> {

@@ -320,13 +320,15 @@ def create_session() -> dict[str, Any]:
             raise RuntimeError(
                 (setup.stderr or setup.stdout or "Failed to configure the rustfs alias").strip()
             )
+        with _sessions_lock:
+            _purge_expired_sessions(time.time())
+            if len(_sessions) >= MAX_ACTIVE_SESSIONS:
+                raise RunnerBusy("The rc console is at capacity. Try again later.")
+            _sessions[session_id] = session
     except Exception:
         shutil.rmtree(root, ignore_errors=True)
         raise
 
-    with _sessions_lock:
-        _purge_expired_sessions(time.time())
-        _sessions[session_id] = session
     return session
 
 

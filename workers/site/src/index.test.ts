@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { curlForDocument, humanRoute, sitePath } from "../../../lib/agent-path.ts";
+import { RunnerRequests } from "./rc-console.ts";
 import worker, {
   DOCKER_COMPOSE_UPSTREAM,
   PERMANENT_REDIRECTS,
@@ -203,6 +204,41 @@ test("returns JSON 502 when the rc runner fetch rejects", async () => {
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("runner cancels incomplete bodies and releases admission slots after the deadline", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const runner = new RunnerRequests();
+  const url = "https://runner.example/exec";
+  let cancelled = 0;
+  const pending = Array.from({ length: 16 }, () => {
+    const init = {
+      method: "POST",
+      duplex: "half",
+      body: new ReadableStream<Uint8Array>({
+        start(controller) { controller.enqueue(new TextEncoder().encode("{")); },
+        cancel() { cancelled++; },
+      }),
+    };
+    return runner.handle(new Request(url, init), () => assert.fail("incomplete body forwarded"));
+  });
+  const request = () => new Request(url, { method: "POST", body: "{}" });
+  const busy = await runner.handle(request(), () => assert.fail("over capacity"));
+  assert.equal(busy.status, 503);
+  t.mock.timers.tick(5_000);
+  for (const response of await Promise.all(pending)) assert.equal(response.status, 408);
+  assert.equal(cancelled, pending.length);
+  const result = await runner.handle(request(), async (forwarded) => {
+    assert.equal(await forwarded.text(), "{}");
+    return new Response("ok");
+  });
+  assert.equal(result.status, 200);
+});
+
+test("direct runner requests cannot forward oversized bodies", async () => {
+  const request = new Request("https://runner.example/exec", { method: "POST", body: "x".repeat(16_385) });
+  const result = await new RunnerRequests().handle(request, () => assert.fail("oversized body forwarded"));
+  assert.equal(result.status, 413);
 });
 
 test("rejects oversized rc console request bodies before forwarding", async () => {

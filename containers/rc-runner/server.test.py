@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 import sys
 import tempfile
+import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -12,6 +14,29 @@ from server import _command_words, validate_command
 
 
 class RunnerWorkspaceTest(unittest.TestCase):
+    def test_concurrent_setup_cannot_claim_the_same_slot(self) -> None:
+        ready = threading.Barrier(2, timeout=5)
+
+        def setup(args, session):
+            ready.wait()
+            return server.subprocess.CompletedProcess(args, 0)
+
+        with (
+            tempfile.TemporaryDirectory() as root,
+            patch.object(server, "SESSION_ROOT", Path(root)),
+            patch.object(server, "MAX_ACTIVE_SESSIONS", 1),
+            patch.object(server, "_sessions", {}),
+            patch.object(server, "_session_creates", []),
+            patch.object(server, "_run_rc", side_effect=setup),
+            ThreadPoolExecutor(max_workers=2) as pool,
+        ):
+            attempts = [pool.submit(server.create_session) for _ in range(2)]
+            errors = [task.exception() for task in attempts if task.exception()]
+            self.assertEqual(len(errors), 1)
+            self.assertIsInstance(errors[0], server.RunnerBusy)
+            self.assertEqual(len(server._sessions), 1)
+            self.assertEqual({p.name for p in Path(root).iterdir()}, set(server._sessions))
+
     def test_staged_files_are_scoped_to_the_command(self) -> None:
         with tempfile.TemporaryDirectory() as root, patch.object(server, "RC_BIN", sys.executable):
             work = Path(root).resolve() / "work"
