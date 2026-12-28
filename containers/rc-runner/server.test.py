@@ -11,10 +11,10 @@ from server import validate_command
 class ValidateCommandTest(unittest.TestCase):
     def test_requires_rc_prefix(self) -> None:
         with self.assertRaises(ValueError):
-            validate_command("ls play")
+            validate_command("ls rustfs")
 
     def test_accepts_ls(self) -> None:
-        self.assertEqual(validate_command("rc ls play"), ["ls", "play"])
+        self.assertEqual(validate_command("rc ls rustfs"), ["ls", "rustfs"])
 
     def test_rejects_other_hosts(self) -> None:
         with self.assertRaises(ValueError):
@@ -22,7 +22,7 @@ class ValidateCommandTest(unittest.TestCase):
 
     def test_rejects_parent_paths(self) -> None:
         with self.assertRaises(ValueError):
-            validate_command("rc cp ../secret play/bucket/")
+            validate_command("rc cp ../secret rustfs/bucket/")
 
 
 if __name__ == "__main__":

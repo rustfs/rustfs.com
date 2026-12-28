@@ -17,12 +17,17 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+from update_rc import refresh_rc
+
 RC_BIN = os.environ.get("RC_BIN", "/usr/local/bin/rc")
+RC_IMAGE_BIN = os.environ.get("RC_IMAGE_BIN", "/usr/local/bin/rc")
+RC_UPDATE = os.environ.get("RC_UPDATE", "0") == "1"
+RC_UPDATE_INTERVAL_SEC = int(os.environ.get("RC_UPDATE_INTERVAL_SEC", "900"))
 HOST = os.environ.get("RC_RUNNER_HOST", "0.0.0.0")
 PORT = int(os.environ.get("RC_RUNNER_PORT", "8080"))
 SESSION_ROOT = Path(os.environ.get("RC_SESSION_ROOT", "/tmp/rc-sessions"))
 PLAY_ENDPOINT = "https://play.rustfs.com"
-PLAY_ALIAS = "play"
+PLAY_ALIAS = "rustfs"
 PLAY_ACCESS_KEY = "rustfsadmin"
 PLAY_SECRET_KEY = "rustfsadmin"
 COMMAND_TIMEOUT_SEC = 30
@@ -36,18 +41,50 @@ SESSION_ID_RE = re.compile(r"^[A-Za-z0-9-]{8,80}$")
 
 _sessions: dict[str, dict[str, Any]] = {}
 _sessions_lock = threading.Lock()
+_rc_lock = threading.Lock()
 
 
 def rc_version() -> str:
-    result = subprocess.run(
-        [RC_BIN, "--version"],
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
+    with _rc_lock:
+        result = subprocess.run(
+            [RC_BIN, "--version"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
     output = (result.stdout or result.stderr).strip()
     return output or "rc"
+
+
+def seed_rc_binary() -> None:
+    dest = Path(RC_BIN)
+    image_bin = Path(RC_IMAGE_BIN)
+    if dest.exists() or not image_bin.exists() or dest.resolve() == image_bin.resolve():
+        return
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(image_bin, dest)
+    dest.chmod(0o755)
+
+
+def update_rc_if_needed() -> None:
+    if not RC_UPDATE:
+        return
+    try:
+        with _rc_lock:
+            version = refresh_rc(Path(RC_BIN))
+        print(f"rc binary ready: {version}", flush=True)
+    except Exception as error:  # noqa: BLE001
+        if Path(RC_BIN).exists():
+            print(f"rc update skipped: {error}", flush=True)
+            return
+        raise
+
+
+def _update_loop() -> None:
+    while True:
+        time.sleep(RC_UPDATE_INTERVAL_SEC)
+        update_rc_if_needed()
 
 
 def _session_dir(session_id: str) -> Path:
@@ -70,15 +107,16 @@ def _run_rc(args: list[str], session: dict[str, Any]) -> subprocess.CompletedPro
     env["HOME"] = str(session["home"])
     env["RC_CONFIG_DIR"] = str(session["config"])
     env["PWD"] = str(session["work"])
-    return subprocess.run(
-        [RC_BIN, *args],
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=COMMAND_TIMEOUT_SEC,
-        cwd=session["work"],
-        env=env,
-    )
+    with _rc_lock:
+        return subprocess.run(
+            [RC_BIN, *args],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=COMMAND_TIMEOUT_SEC,
+            cwd=session["work"],
+            env=env,
+        )
 
 
 def create_session() -> dict[str, Any]:
@@ -106,7 +144,7 @@ def create_session() -> dict[str, Any]:
     if setup.returncode != 0:
         shutil.rmtree(root, ignore_errors=True)
         raise RuntimeError(
-            (setup.stderr or setup.stdout or "Failed to configure the play alias").strip()
+            (setup.stderr or setup.stdout or "Failed to configure the rustfs alias").strip()
         )
 
     with _sessions_lock:
@@ -310,8 +348,12 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> None:
     SESSION_ROOT.mkdir(parents=True, exist_ok=True)
+    seed_rc_binary()
+    update_rc_if_needed()
     if not Path(RC_BIN).exists():
         raise SystemExit(f"rc binary not found at {RC_BIN}")
+    if RC_UPDATE:
+        threading.Thread(target=_update_loop, name="rc-update", daemon=True).start()
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print(f"rc runner listening on {HOST}:{PORT} ({rc_version()})", flush=True)
     server.serve_forever()

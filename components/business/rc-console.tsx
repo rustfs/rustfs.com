@@ -26,7 +26,7 @@ interface ConsoleLine {
   text: string;
 }
 
-const PROMPT = "play@rc-console:~$";
+const PROMPT = "rustfs@rc-console:~$";
 
 async function readJson<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
@@ -69,9 +69,10 @@ export default function RcConsole() {
         setVersion(nextVersion);
         setLines([
           { kind: "meta", text: `${nextVersion}` },
-          { kind: "meta", text: `Alias ${payload.alias || "play"} -> ${payload.endpoint || "https://play.rustfs.com"}` },
+          { kind: "meta", text: `Alias ${payload.alias || "rustfs"} -> ${payload.endpoint || "https://play.rustfs.com"}` },
           { kind: "meta", text: "Shared public demo. Buckets and objects reset daily at 00:00 UTC. Do not upload confidential data." },
-          { kind: "meta", text: "Type rc --help, rc ls play, or help." },
+          { kind: "meta", text: "Do not delete other people's buckets. Only operate on objects or buckets you created yourself." },
+          { kind: "meta", text: "Type rc --help, rc ls rustfs, or help." },
         ]);
       } catch {
         if (!cancelled) {
@@ -123,9 +124,9 @@ export default function RcConsole() {
         ...current,
         { kind: "stdout", text: "rc --help" },
         { kind: "stdout", text: "rc --version" },
-        { kind: "stdout", text: "rc ls play" },
-        { kind: "stdout", text: "rc ping play" },
-        { kind: "stdout", text: "rc admin info cluster play" },
+        { kind: "stdout", text: "rc ls rustfs" },
+        { kind: "stdout", text: "rc ping rustfs" },
+        { kind: "stdout", text: "rc admin info cluster rustfs" },
         { kind: "stdout", text: "clear" },
       ]);
       return;
@@ -223,7 +224,7 @@ export default function RcConsole() {
             <h1 className="mt-2 type-headline-md text-foreground">Try rc</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
               This console runs {version} against the public demo at https://play.rustfs.com.
-              The play alias is already configured.
+              The rustfs alias is already configured.
             </p>
           </div>
           <Link

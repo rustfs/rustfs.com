@@ -5,6 +5,7 @@ import { SITE_CONFIG } from "@/app.config";
 import FeaturePage, { type FeaturePageFaqItem } from "@/components/business/feature-page";
 import ProductSectionIllustration from "@/components/business/product-section-illustration";
 import { cliSection, consoleSection, multiTenantSection } from "@/components/business/product/operations-sections";
+import RcTryNowButton from "@/components/business/rc-try-now-button";
 
 const path = "/product/cluster-operations/";
 const title = "Cluster Operations | RustFS";
@@ -72,14 +73,7 @@ export default function ClusterOperationsPage() {
         consoleSection,
         {
           ...cliSection,
-          action: (
-            <Link
-              href="/rc-console/"
-              className="inline-flex h-10 items-center gap-2 bg-[#0062FF] px-4 text-sm font-medium text-white hover:bg-[#014FDD]"
-            >
-              Try Now
-            </Link>
-          ),
+          action: <RcTryNowButton />,
         },
         multiTenantSection,
       ]}
