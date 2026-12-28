@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import {
   ActivityIcon,
   CalculatorIcon,
@@ -9,7 +10,7 @@ import {
 } from "lucide-react";
 
 import { SITE_CONFIG } from "@/app.config";
-import FeaturePage, { type FeaturePageSection } from "@/components/business/feature-page";
+import FeaturePage, { type FeaturePageFaqItem, type FeaturePageSection } from "@/components/business/feature-page";
 import Availability from "@/components/business/product/availability";
 
 import LegacyHighAvailabilityRedirect from "./legacy-high-availability-redirect";
@@ -76,6 +77,34 @@ const sections: FeaturePageSection[] = [
   },
 ];
 
+const faqs: FeaturePageFaqItem[] = [
+  {
+    question: "How do I choose an erasure coding (EC) configuration?",
+    answer: (
+      <>
+        Start with how many drive failures each erasure set must tolerate. For a given set size,
+        higher parity (for example, <code className="type-code">EC:4</code> instead of{" "}
+        <code className="type-code">EC:2</code>) protects against more drive failures but leaves less
+        usable capacity. Enter your server count, drives per server, and drive capacity in the{" "}
+        <Link className="text-(--link) underline underline-offset-4" href="/erasure-code-calculator/">
+          RustFS EC calculator
+        </Link>{" "}
+        to compare supported configurations.
+      </>
+    ),
+  },
+  {
+    question: "Can I change the EC configuration after initializing a cluster?",
+    answer:
+      "No. Choose the EC layout before you initialize the cluster. Changing the layout in place can make existing data unreadable. If you need a different layout, create a cluster with the new configuration and migrate your data to it.",
+  },
+  {
+    question: "Can I replace a drive while the cluster is online?",
+    answer:
+      "Yes, as long as the affected erasure set still has enough healthy drives to serve reads and writes with that drive offline. Take the drive offline, replace it, and bring the new drive online. RustFS self-healing reconstructs the missing shards from the remaining data and parity shards and writes them to the replacement drive.",
+  },
+];
+
 export default function DataResiliencePage() {
   return (
     <FeaturePage
@@ -83,6 +112,7 @@ export default function DataResiliencePage() {
       variant="resilience"
       demo={<Availability />}
       sections={sections}
+      faqs={faqs}
       overview={<LegacyHighAvailabilityRedirect />}
       resources={[
         {
