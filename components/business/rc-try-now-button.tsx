@@ -1,9 +1,8 @@
 "use client";
 
 import { Dialog } from "radix-ui";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 
-import RcConsole from "@/components/business/rc-console";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,6 +14,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+
+const RcConsole = lazy(() => import("@/components/business/rc-console"));
 
 export default function RcTryNowButton() {
   const [open, setOpen] = useState(false);
@@ -56,7 +57,15 @@ export default function RcTryNowButton() {
               trigger.current?.focus({ preventScroll: true });
             }}
           >
-            <RcConsole />
+            <Suspense fallback={
+              <div className="p-4 sm:p-6">
+                <Dialog.Title className="type-headline-sm text-foreground">Try rc</Dialog.Title>
+                <Dialog.Description role="status">Loading console…</Dialog.Description>
+                <Dialog.Close className="mt-4 text-sm font-medium">Cancel</Dialog.Close>
+              </div>
+            }>
+              <RcConsole />
+            </Suspense>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
