@@ -1,0 +1,123 @@
+---
+title: "RustFS 1.1.0 Officially Supports S3 Over RDMA"
+slug: rustfs-1-1-0-s3-over-rdma
+description: "RustFS 1.1.0 officially supports S3 Over RDMA, fully open source. See how cuObject and NIXL/UCX work, how to enable them, and server CPU results."
+date: '2026-12-28T00:00:00.000Z'
+tags:
+  - S3 Over RDMA
+  - RDMA
+  - Release
+  - RustFS
+  - AI Infrastructure
+image: /images/blog/rustfs-1-1-0-s3-over-rdma/cover.png
+---
+
+We are pleased to announce that, with the release of 1.1.0, RustFS officially supports S3 Over RDMA. The feature is **fully open source**, and the work was supported by developers around the world.
+
+## What is RDMA?
+
+RDMA (Remote Direct Memory Access) is a high-performance data transfer technology. When memory on both servers has been **registered and authorized in advance**, an RDMA-capable network card (RNIC) uses hardware DMA to **read and write the memory of the remote server directly, bypassing the operating-system kernel data path on both sides**. The result is zero-copy transfer, microsecond-level latency, high throughput, and very little CPU use. These advantages have made RDMA more widely used in the AI era.
+
+- **Zero-copy**: Data moves directly between node **memory** through an RDMA-capable network card, avoiding repeated memory copies on the data path.
+- **Kernel bypass**: Data does not pass through the operating-system kernel, which removes the cost of system calls, interrupt handling, and context switches.
+- **Low CPU overhead**: Transport reliability, segmentation, checksums, and similar work are offloaded to the network card, reducing CPU consumption.
+
+![TCP vs RDMA data flow comparison: TCP copies data through the kernel socket buffers, while RDMA moves data between registered application memory and the RNIC](/images/blog/rustfs-1-1-0-s3-over-rdma/tcp-vs-rdma-en.png)
+
+## Why S3 Over RDMA?
+
+After 20 years of evolution, S3 has become the de facto storage standard for big data, cloud-native systems, and AI/ML. S3 Over RDMA combines the scalability and ecosystem of S3 with the low latency, high throughput, and low CPU overhead of RDMA. It breaks through the performance limits of traditional HTTP/TCP, so S3 can handle high-frequency workloads such as checkpoint reads and writes and tiered KV cache offload, and it extends the role of S3 in AI training and inference. NVIDIA, a leader in AI, has introduced `cuObject` specifically to advance direct acceleration for object storage and the S3 Over RDMA ecosystem. Storage vendors including Dell, IBM, and VAST Data are also working to put it into production.
+
+## RustFS S3 Over RDMA implementation
+
+RustFS, one of the fastest-growing open-source object storage projects, spent the past several months developing S3 Over RDMA. The work has been merged into the main branch and shipped in `1.1.0`. The work was supported by developers around the world.
+
+RustFS currently has two S3 Over RDMA implementations: **cuObject and NIXL/UCX**.
+
+### cuObject
+
+`cuObject` is a library and protocol in the NVIDIA GPUDirect Storage (GDS) ecosystem for **RDMA direct transfer with object storage (S3-compatible)**. Its goal is to flatten large object reads and writes in large-model training and inference, replacing “write to disk or a staging area, then load into the GPU” with a data path that goes directly over the RDMA network.
+
+The core architecture **separates the control plane from the data plane**:
+
+- **Control plane**: Requests still use standard S3 `GET/PUT` for signing, authentication, and related checks. RDMA metadata, such as `x-amz-rdma-token`, is added to the request headers. After the server completes the RDMA transfer, it returns a 200 response and the receipt header `x-amz-rdma-reply`.
+- **Data plane**: The object bytes themselves move directly between the storage node and the client’s registered memory (GPU memory or host memory) with `RDMA_WRITE` / `RDMA_READ`.
+
+`cuObject` has two core libraries written in C++: `cuObject Client` and `cuObject Server`. RustFS uses the server library and implements one-sided RDMA WRITE/READ.
+
+### NIXL/UCX
+
+NIXL (NVIDIA Inference Xfer Library) is a transport abstraction layer from NVIDIA for distributed AI inference and heterogeneous data movement. UCX (Unified Communication X) is its core and default network transport backend plugin. If cuObject is closer to an object-storage protocol for RDMA tokens and direct transfer, NIXL + UCX is closer to a point-to-point transfer engine with routing across multiple backends.
+
+The core mechanisms are **agents and memory registration, control-plane metadata exchange, and backend selection with a plugin ecosystem**:
+
+- **Agents and memory registration**: When a node starts, it creates an agent and registers its local buffers.
+- **Control plane and metadata exchange**: Agent information and memory descriptors are exchanged over a side channel or a centralized channel such as etcd or Redis, and then cached, so each transfer does not have to negotiate again.
+- **Backend selection and plugin ecosystem**: NIXL can choose a path based on the memory type of the source and destination and on the backends available on both sides. The caller can also specify a backend explicitly. Common backends include **UCX, GDS, POSIX, and S3/OBJ**.
+
+RustFS uses the UCX backend. The overall mechanism is:
+
+1. The control plane is still signed S3 HTTP. The client sends `x-rustfs-nixl-agent`, `x-rustfs-nixl-metadata`, and `x-rustfs-nixl-buffer`.
+2. The server creates its own NIXL agent, with the backend fixed to UCX. At startup, it excludes unhealthy RDMA devices.
+3. Both sides register memory. The client registers its own buffer, and the server registers a host staging pool.
+4. The server loads and caches the client metadata, and uses it to access the client buffer.
+5. The server initiates the data movement. GET uses NIXL WRITE to write into the client buffer. PUT and UploadPart use NIXL READ to read from it. Only after the transfer is complete does the server return an empty body, together with `x-amz-rdma-reply` and `x-amz-rdma-bytes-transferred`.
+
+### How to enable
+
+In the current release, RustFS does not compile `cuObject` or NIXL in by default. You need to build them separately.
+
+- Build with `cuObject`
+
+Add `--features cuobject` to build a RustFS version that supports `cuObject`. For example:
+
+```bash
+cargo build --release -p rustfs --features cuobject
+```
+
+Also set the environment variable `RUSTFS_CUOBJECT_ENABLE` to true.
+
+- Build with `nixl`
+
+Add `--features nixl` to build a RustFS version that supports NIXL. For example:
+
+```bash
+NIXL_PREFIX=/opt/nvidia/nvda_nixl NIXL_NO_STUBS_FALLBACK=1 \
+  cargo build --release -p rustfs --features nixl
+```
+
+Parameters:
+
+- **NIXL_PREFIX**: Points to the NIXL installation directory.
+- **NIXL_NO_STUBS_FALLBACK=1**: Prevents a silent fallback to stubs when NIXL headers or libraries are missing.
+
+Also set the environment variable `RUSTFS_NIXL_ENABLE` to true.
+
+## Test results
+
+### Environment
+
+- CPU: 16 vCPU, AMD EPYC 9655
+- RAM: 64GB
+- RDMA network: Mellanox ConnectX mlx5
+- OS: Ubuntu 24.04.5 LTS, kernel 6.8.0-149-generic
+- Disk: 4 × 200GB NVMe SSD per server
+
+### Test topology
+
+Four servers, with identical configurations, connected on the internal network. One server acts as the client, and the other three act as servers. The 2x4 and 3x4 topologies were tested separately and produced similar results.
+
+### Test procedure and results
+
+- Build the RustFS NIXL and cuObject versions separately.
+- Measure CPU utilization for object sizes of 16MiB and 64MiB, concurrency of 32, 64, and 128, and the PUT and GET methods.
+
+The results show that CPU utilization is lower with RDMA than with HTTP. In particular, in NIXL mode, RDMA is better than HTTP under every tested condition. In cuObject mode, PUT CPU utilization is slightly higher than HTTP, especially at high concurrency. This supports one of the RDMA advantages described earlier: **lower CPU utilization**.
+
+![Server CPU utilization for HTTP, NIXL, and cuObject on a 3×4 cluster, for 16MiB and 64MiB PUT and GET at concurrency 32, 64, and 128](/images/blog/rustfs-1-1-0-s3-over-rdma/cpu-bars-en.png)
+
+RustFS S3 Over RDMA is still being improved, and more test results will be published as they become available. Enterprises interested in the RDMA feature can contact us at [hello@rustfs.com](mailto:hello@rustfs.com).
+
+## Next steps
+
+S3 Over RDMA lets RustFS keep signed S3 requests while the RDMA network card moves object data directly. That data path lays the groundwork for KV Bucket. Next, we will continue building KV Bucket and other AI-native capabilities on this RDMA foundation.
