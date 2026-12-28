@@ -152,21 +152,11 @@ function RecentPostGrid({ posts }: { posts: BlogPostMeta[] }) {
           className="motion-card group flex flex-col overflow-hidden border border-border bg-card transition-colors hover:bg-muted/30"
         >
           {shouldShowImage(post.image) ? (
-            <div
-              className={
-                post.slug === "rustfs-s3-over-rdma"
-                  ? "relative aspect-[1200/630] overflow-hidden border-b border-border bg-background"
-                  : "relative aspect-[16/10] overflow-hidden border-b border-border bg-background"
-              }
-            >
+            <div className="relative aspect-[1200/630] overflow-hidden border-b border-border bg-background">
               <img
                 src={post.image}
                 alt={post.title}
-                className={
-                  post.slug === "rustfs-s3-over-rdma"
-                    ? "absolute inset-0 size-full object-contain"
-                    : "absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                }
+                className="absolute inset-0 size-full object-contain"
                 loading="lazy"
               />
             </div>
