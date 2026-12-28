@@ -27,6 +27,26 @@
       "new_sqlite_classes": ["RcRunnerContainer"]
     }
   ],
+  // Previews do not inherit production Durable Object or container settings.
+  "previews": {
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "RC_RUNNER",
+          "class_name": "RcRunnerContainer"
+        }
+      ]
+    },
+    "containers": [
+      {
+        "class_name": "RcRunnerContainer",
+        "image": "./containers/rc-runner/Dockerfile",
+        "image_build_context": "./containers/rc-runner",
+        "instance_type": "basic",
+        "max_instances": 2
+      }
+    ]
+  },
   "observability": {
     "enabled": true,
     "traces": {
