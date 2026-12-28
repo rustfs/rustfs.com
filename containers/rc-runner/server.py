@@ -300,28 +300,31 @@ def create_session() -> dict[str, Any]:
     home = root / "home"
     config = root / "config"
     work = root / "work"
-    home.mkdir(parents=True)
-    config.mkdir(parents=True)
-    work.mkdir(parents=True)
+    try:
+        home.mkdir(parents=True)
+        config.mkdir(parents=True)
+        work.mkdir(parents=True)
 
-    session = {
-        "id": session_id,
-        "home": home,
-        "config": config,
-        "work": work,
-        "touched": time.time(),
-        "hits": [],
-        "lock": threading.Lock(),
-    }
-    setup = _run_rc(
-        ["alias", "set", PLAY_ALIAS, PLAY_ENDPOINT, PLAY_ACCESS_KEY, PLAY_SECRET_KEY],
-        session,
-    )
-    if setup.returncode != 0:
-        shutil.rmtree(root, ignore_errors=True)
-        raise RuntimeError(
-            (setup.stderr or setup.stdout or "Failed to configure the rustfs alias").strip()
+        session = {
+            "id": session_id,
+            "home": home,
+            "config": config,
+            "work": work,
+            "touched": time.time(),
+            "hits": [],
+            "lock": threading.Lock(),
+        }
+        setup = _run_rc(
+            ["alias", "set", PLAY_ALIAS, PLAY_ENDPOINT, PLAY_ACCESS_KEY, PLAY_SECRET_KEY],
+            session,
         )
+        if setup.returncode != 0:
+            raise RuntimeError(
+                (setup.stderr or setup.stdout or "Failed to configure the rustfs alias").strip()
+            )
+    except Exception:
+        shutil.rmtree(root, ignore_errors=True)
+        raise
 
     with _sessions_lock:
         _purge_expired_sessions(time.time())
@@ -367,6 +370,14 @@ def _split_option(arg: str) -> tuple[str, str | None]:
             value = value[1:]
         return "-o", value
     return arg, None
+
+
+def _reject_short_option_cluster(arg: str) -> None:
+    if not arg.startswith("-") or arg.startswith("--") or len(arg) <= 2:
+        return
+    if arg.startswith("-o") or arg.startswith("-H"):
+        return
+    raise ValueError("This console does not allow clustered short options")
 
 
 def _reject_unsafe_token(token: str) -> None:
@@ -482,6 +493,7 @@ def validate_command(command: str) -> list[str]:
     args = argv[1:]
     expect_file = False
     for arg in args:
+        _reject_short_option_cluster(arg)
         name, attached = _split_option(arg)
         _reject_unsafe_token(arg)
         if attached is not None:

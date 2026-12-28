@@ -54,6 +54,12 @@ class ValidateCommandTest(unittest.TestCase):
             ["alias", "import", "aliases.json"],
         )
 
+    def test_rejects_clustered_short_options(self) -> None:
+        with self.assertRaises(ValueError):
+            validate_command("rc alias export -qo/tmp/outside.json --force")
+        with self.assertRaises(ValueError):
+            validate_command("rc -qH x-amz-meta-probe:1 alias import aliases.json")
+
     def test_accepts_workspace_output(self) -> None:
         self.assertEqual(
             validate_command("rc alias export --output=aliases.json"),
