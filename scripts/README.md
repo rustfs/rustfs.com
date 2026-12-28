@@ -1,5 +1,16 @@
 # Scripts Directory Documentation
 
+## Link checks
+
+After `pnpm run build`, run `python3 scripts/check-site-links.py` (Python 3.9+).
+The deploy job checks exported HTML for missing local pages, images and fragment
+targets, alongside the existing sitemap and metadata tests. Failures list the
+source page and broken target. The Worker serves `/docker-compose.yml` separately.
+
+The independent **Check external links** workflow checks HTTP(S) links on
+Tuesdays at 02:41 UTC or on manual dispatch. Review its Actions summary for
+failures; third-party outages do not block deployment.
+
 ## generate-sitemap.js
 
 Automated sitemap generation script for websites, supporting multi-language and static export.

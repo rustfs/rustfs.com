@@ -294,7 +294,9 @@ const worker = {
 
     const rcConsole = await handleRcConsoleRequest(request, env);
     if (rcConsole) {
-      return rcConsole;
+      const response = new Response(rcConsole.body, rcConsole);
+      response.headers.set("X-Robots-Tag", "noindex");
+      return response;
     }
 
     if (url.pathname === DOCKER_COMPOSE_PATH) {
@@ -320,6 +322,15 @@ const worker = {
     // HEAD needs the same byte-based token estimate as GET, even without Content-Length.
     const head = request.method === "HEAD";
     const assetMethod = head ? "GET" : request.method;
+
+    if ((head || request.method === "GET") && /^\/(?:404|_not-found)(?:\.html|\/(?:index\.html)?)?$/.test(url.pathname)) {
+      const page = await env.ASSETS.fetch(new Request(new URL("/404/", url), { method: request.method }));
+      if (!page.ok && page.status !== 404) return page;
+      const headers = new Headers(page.headers);
+      headers.delete("Link");
+      headers.set("X-Robots-Tag", "noindex");
+      return new Response(head ? null : page.body, { status: 404, headers });
+    }
 
     // Direct llms*.txt or .md requests (including shorthand `/pricing.md` -> `/pricing/index.md`)
     if (
@@ -362,6 +373,21 @@ const worker = {
     }
 
     const response = await env.ASSETS.fetch(request);
+    // Only promote redirects confirmed by Workers Assets, never guessed paths.
+    const location = response.headers.get("Location");
+    if (response.status === 307 && location && (head || request.method === "GET")) {
+      const target = new URL(location, url);
+      const canonical = url.pathname.endsWith("/index.html")
+        ? url.pathname.slice(0, -"index.html".length)
+        : `${url.pathname}/`;
+      if (target.origin === url.origin && target.pathname === canonical && !target.hash &&
+          (!target.search || target.search === url.search)) {
+        target.search = url.search;
+        const headers = new Headers(response.headers);
+        headers.set("Location", target.href);
+        return new Response(response.body, { status: 301, headers });
+      }
+    }
     const contentType = (response.headers.get("Content-Type") || "").toLowerCase();
     if (contentType.includes("text/html") || isMachinePath(url.pathname)) {
       const headers = new Headers(response.headers);

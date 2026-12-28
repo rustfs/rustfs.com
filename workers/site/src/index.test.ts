@@ -197,6 +197,7 @@ test("returns JSON 502 when the rc runner fetch rejects", async () => {
       env,
     );
     assert.equal(response.status, 502);
+    assert.equal(response.headers.get("X-Robots-Tag"), "noindex");
     assert.deepEqual(await response.json(), {
       ok: false,
       error: "The rc console could not reach the command runner.",
@@ -289,10 +290,21 @@ test("forwards rc console session requests to the runner worker", async () => {
       env,
     );
     assert.equal(response.status, 200);
+    assert.equal(response.headers.get("X-Robots-Tag"), "noindex");
+    assert.equal(response.headers.get("Content-Type"), "application/json");
     assert.deepEqual(await response.json(), { ok: true, sessionId: "abc" });
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("limits noindex to rc API responses, not the product page", async () => {
+  const env = assetsEnv(() => new Response("Product", { headers: { "Content-Type": "text/html" } }));
+  const api = await worker.fetch(new Request("https://rustfs.com/api/rc/unknown"), env);
+  assert.equal(api.status, 404);
+  assert.equal(api.headers.get("X-Robots-Tag"), "noindex");
+  const page = await worker.fetch(new Request("https://rustfs.com/product/cluster-operations/"), env);
+  assert.equal(page.headers.has("X-Robots-Tag"), false);
 });
 
 test("routes only /docker-compose.yml through the proxy", async () => {
@@ -355,6 +367,35 @@ test("Markdown HEAD returns GET token counts without sending a body", async () =
     assert.equal(response.body, null);
     assert.equal(response.headers.get("x-markdown-tokens"), "3");
   }
+});
+
+test("error page aliases serve the exported error page with 404, including HEAD", async () => {
+  const env = assetsEnv(request => {
+    assert.equal(new URL(request.url).pathname, "/404/");
+    return new Response("Page not found", { headers: { "Content-Type": "text/html", Link: "alternate" } });
+  });
+  for (const path of ["/404", "/404/", "/404.html", "/404/index.html", "/_not-found/", "/_not-found"]) {
+    for (const method of ["GET", "HEAD"]) {
+      const response = await worker.fetch(new Request(`https://rustfs.com${path}?ref=test`, { method }), env);
+      assert.equal(response.status, 404, path);
+      assert.equal(response.headers.get("X-Robots-Tag"), "noindex");
+      assert.equal(response.headers.get("Link"), null);
+      assert.equal(await response.text(), method === "HEAD" ? "" : "Page not found");
+    }
+  }
+});
+
+test("only canonical asset redirects become permanent and keep the original query", async () => {
+  const env = assetsEnv(() => new Response(null, { status: 307, headers: { Location: "/product/" } }));
+  for (const path of ["/product", "/product/index.html"]) {
+    const response = await worker.fetch(new Request(`https://rustfs.com${path}?ref=foo`), env);
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get("Location"), "https://rustfs.com/product/?ref=foo");
+  }
+  const other = await worker.fetch(new Request("https://rustfs.com/other"), env);
+  assert.equal(other.status, 307);
+  const missing = await worker.fetch(new Request("https://rustfs.com/missing"), assetsEnv(() => new Response(null, { status: 404 })));
+  assert.equal(missing.status, 404);
 });
 
 test("HTML 404 pages do not advertise Markdown alternates", async () => {
