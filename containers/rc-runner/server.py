@@ -43,6 +43,46 @@ SESSION_CREATE_WINDOW_SEC = 60
 SESSION_CREATE_MAX = 16
 MAX_INFLIGHT_COMMANDS = 4
 FILE_OPTIONS = {"-o", "--output"}
+MAX_SESSION_BYTES = 32 * 1024 * 1024
+MAX_RUNNER_BYTES = 128 * 1024 * 1024
+BOOLEAN_FLAGS = {
+    "--json",
+    "--no-color",
+    "--count",
+    "--no-progress",
+    "-q",
+    "--quiet",
+    "--debug",
+    "--print",
+    "-h",
+    "--help",
+    "-V",
+    "--version",
+    "--replace",
+    "--include-credentials",
+    "--acknowledge-credentials",
+    "--force",
+}
+VALUE_FLAGS = {
+    "--data-transport",
+    "--name",
+    "--larger",
+    "--rdma-backend",
+    "--max-parts",
+    "--smaller",
+    "--format",
+    "--newer",
+    "--older",
+    "--maxdepth",
+    "--exec",
+    "-H",
+    "--header",
+    "--enc-key",
+    "--rewind",
+    "--version-id",
+    "-o",
+    "--output",
+}
 
 _sessions: dict[str, dict[str, Any]] = {}
 _sessions_lock = threading.Lock()
@@ -149,6 +189,7 @@ def _run_rc(args: list[str], session: dict[str, Any]) -> subprocess.CompletedPro
     stderr_sink: list[bytes] = []
     overflow = threading.Event()
     timed_out = False
+    quota_hit = False
     returncode = 1
     session_lock = session.setdefault("lock", threading.Lock())
     if not session_lock.acquire(blocking=False):
@@ -183,6 +224,10 @@ def _run_rc(args: list[str], session: dict[str, Any]) -> subprocess.CompletedPro
             if overflow.is_set():
                 process.kill()
                 break
+            if _quota_exceeded(session):
+                process.kill()
+                quota_hit = True
+                break
             if time.time() >= deadline:
                 process.kill()
                 timed_out = True
@@ -202,6 +247,8 @@ def _run_rc(args: list[str], session: dict[str, Any]) -> subprocess.CompletedPro
 
     if timed_out:
         raise subprocess.TimeoutExpired([RC_BIN, *args], COMMAND_TIMEOUT_SEC)
+    if quota_hit:
+        raise OSError("disk quota exceeded")
 
     stdout = _decode_output(stdout_sink[0] if stdout_sink else b"")
     stderr = _decode_output(stderr_sink[0] if stderr_sink else b"")
@@ -327,6 +374,55 @@ def _output_paths(args: list[str]) -> list[str]:
     return paths
 
 
+def _command_words(args: list[str]) -> list[str]:
+    words: list[str] = []
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        name, attached = _split_option(arg)
+        if arg.startswith("-"):
+            if attached is None and name in VALUE_FLAGS and name not in BOOLEAN_FLAGS and index + 1 < len(args):
+                index += 2
+                continue
+            index += 1
+            continue
+        words.append(arg)
+        index += 1
+    return words
+
+
+def _tree_size(path: Path) -> int:
+    total = 0
+    if not path.exists():
+        return 0
+    for item in path.rglob("*"):
+        if item.is_file():
+            try:
+                total += item.stat().st_size
+            except OSError:
+                continue
+    return total
+
+
+def _quota_exceeded(session: dict[str, Any]) -> bool:
+    session_root = Path(session["work"]).resolve().parent
+    return _tree_size(session_root) > MAX_SESSION_BYTES or _tree_size(SESSION_ROOT) > MAX_RUNNER_BYTES
+
+
+def _drop_workspace_files(session: dict[str, Any]) -> None:
+    work = Path(session["work"])
+    if not work.exists():
+        return
+    for item in sorted(work.rglob("*"), reverse=True):
+        if item.is_file() or item.is_symlink():
+            item.unlink(missing_ok=True)
+        elif item.is_dir():
+            try:
+                item.rmdir()
+            except OSError:
+                continue
+
+
 def _confine_output_paths(args: list[str], session: dict[str, Any]) -> None:
     session_root = Path(session["work"]).resolve().parent
     work = Path(session["work"]).resolve()
@@ -373,13 +469,14 @@ def validate_command(command: str) -> list[str]:
         if name in FILE_OPTIONS and attached is None:
             expect_file = True
 
-    if len(args) >= 2 and args[0] == "alias" and args[1] == "import":
+    words = _command_words(args)
+    if len(words) >= 2 and words[0] == "alias" and words[1] == "import":
         raise ValueError("This console does not allow rc alias import")
 
-    if len(args) >= 2 and args[0] == "alias" and args[1] == "set":
-        if len(args) < 4:
+    if len(words) >= 2 and words[0] == "alias" and words[1] == "set":
+        if len(words) < 4:
             raise ValueError("Usage: rc alias set <name> <endpoint> <access-key> <secret-key>")
-        endpoint = args[3]
+        endpoint = words[3]
         if urlparse(endpoint).hostname != "play.rustfs.com":
             raise ValueError("Aliases in this console must use https://play.rustfs.com")
 
@@ -398,9 +495,19 @@ def execute_command(session: dict[str, Any], command: str) -> dict[str, Any]:
 
     args = validate_command(command)
     _confine_output_paths(args, session)
+    if _quota_exceeded(session):
+        return {
+            "ok": False,
+            "exitCode": 1,
+            "stdout": "",
+            "stderr": "This console session is over its disk quota.",
+            "version": rc_version(),
+        }
     try:
         result = _run_rc(args, session)
     except subprocess.TimeoutExpired:
+        if _quota_exceeded(session):
+            _drop_workspace_files(session)
         return {
             "ok": False,
             "exitCode": 124,
@@ -416,9 +523,29 @@ def execute_command(session: dict[str, Any], command: str) -> dict[str, Any]:
             "stderr": str(error),
             "version": rc_version(),
         }
+    except OSError as error:
+        if str(error) != "disk quota exceeded":
+            raise
+        _drop_workspace_files(session)
+        return {
+            "ok": False,
+            "exitCode": 1,
+            "stdout": "",
+            "stderr": "This console session exceeded its disk quota. Downloaded files were removed.",
+            "version": rc_version(),
+        }
 
     stdout = result.stdout or ""
     stderr = result.stderr or ""
+    if _quota_exceeded(session):
+        _drop_workspace_files(session)
+        return {
+            "ok": False,
+            "exitCode": 1,
+            "stdout": "",
+            "stderr": "This console session exceeded its disk quota. Downloaded files were removed.",
+            "version": rc_version(),
+        }
 
     return {
         "ok": result.returncode == 0,

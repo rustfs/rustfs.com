@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from server import validate_command
+from server import _command_words, validate_command
 
 
 class ValidateCommandTest(unittest.TestCase):
@@ -39,6 +39,20 @@ class ValidateCommandTest(unittest.TestCase):
     def test_rejects_alias_import(self) -> None:
         with self.assertRaises(ValueError):
             validate_command("rc alias import aliases.json")
+        with self.assertRaises(ValueError):
+            validate_command("rc --json alias import aliases.json")
+        with self.assertRaises(ValueError):
+            validate_command("rc alias --json import aliases.json")
+
+    def test_skips_global_flags_when_reading_the_subcommand(self) -> None:
+        self.assertEqual(
+            _command_words(["--json", "alias", "import", "aliases.json"]),
+            ["alias", "import", "aliases.json"],
+        )
+        self.assertEqual(
+            _command_words(["alias", "--json", "import", "aliases.json"]),
+            ["alias", "import", "aliases.json"],
+        )
 
     def test_accepts_workspace_output(self) -> None:
         self.assertEqual(
