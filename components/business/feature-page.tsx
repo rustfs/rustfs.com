@@ -91,12 +91,12 @@ export function ProductBenefits({ title, items }: {
 }) {
   return (
     <section className="border-t border-border py-8 lg:pb-16">
-      <h2 className="type-headline-sm sm:type-headline-md">{title}</h2>
-      <div className="mt-6 grid gap-px border border-border bg-border md:grid-cols-3">
-        {items.map(item => (
-          <article key={item.title} className="bg-muted p-6">
-            <h3 className="type-title">{item.title}</h3>
-            <p className="type-body-md mt-2 text-muted-foreground">{item.description}</p>
+      <h2 className="font-display text-2xl font-semibold sm:type-headline-md">{title}</h2>
+      <div className="mt-8 grid gap-6 lg:grid-cols-3 xl:gap-8">
+        {items.map(({ title, description }) => (
+          <article key={title} className="bg-card p-6 shadow-[0_8px_40px_rgb(0_0_0/0.06)] sm:p-8 dark:ring-1 dark:ring-border">
+            <h3 className="font-display text-2xl font-semibold text-balance sm:text-3xl">{title}</h3>
+            <p className="type-body-md mt-5 text-foreground [&_strong]:font-semibold">{description}</p>
           </article>
         ))}
       </div>

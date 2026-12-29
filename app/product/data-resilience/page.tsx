@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 import { SITE_CONFIG } from "@/app.config";
-import FeaturePage, { type FeaturePageFaqItem, type FeaturePageSection } from "@/components/business/feature-page";
+import FeaturePage, { ProductBenefits, type FeaturePageFaqItem, type FeaturePageSection } from "@/components/business/feature-page";
 import Availability from "@/components/business/product/availability";
 
 import LegacyHighAvailabilityRedirect from "./legacy-high-availability-redirect";
@@ -105,12 +105,34 @@ const faqs: FeaturePageFaqItem[] = [
   },
 ];
 
+const benefits = [
+  {
+    title: "Distributed deployment",
+    description: "RustFS spreads data and parity shards across multiple servers and drives to help enterprise clusters withstand drive and node failures.",
+  },
+  {
+    title: "Automatic data recovery",
+    description: "When a drive fails, RustFS self-healing uses erasure coding to automatically rebuild missing shards and restore data integrity, provided enough healthy shards remain.",
+  },
+  {
+    title: "Bit Rot Protection",
+    description: (
+      <>
+        RustFS verifies <strong>shard-level checksums</strong> with HighwayHash-256 to detect{" "}
+        <strong>silent data corruption</strong> (SDC) before returning data to applications.
+        Erasure coding automatically rebuilds damaged shards to protect <strong>data integrity</strong>.
+      </>
+    ),
+  },
+];
+
 export default function DataResiliencePage() {
   return (
     <FeaturePage
       title="Data Resilience"
       variant="resilience"
       demo={<Availability />}
+      benefits={<ProductBenefits title="Protect and recover data" items={benefits} />}
       sections={sections}
       faqs={faqs}
       overview={<LegacyHighAvailabilityRedirect />}

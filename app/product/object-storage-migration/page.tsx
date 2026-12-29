@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRightLeftIcon, GlobeIcon, HardDriveIcon, ServerIcon } from "lucide-react";
 
 import { SITE_CONFIG } from "@/app.config";
-import FeaturePage, { type FeaturePageFaqItem, type FeaturePageSection } from "@/components/business/feature-page";
+import FeaturePage, { ProductBenefits, type FeaturePageFaqItem, type FeaturePageSection } from "@/components/business/feature-page";
 import Migration from "@/components/business/product/migration";
 import { onDemandMigrationSection } from "@/components/business/product/on-demand-migration";
 
@@ -99,6 +99,22 @@ export default function ObjectStorageMigrationPage() {
       title="Object Storage Migration"
       variant="migration"
       demo={<Migration />}
+      benefits={
+        <ProductBenefits title="Move data on your schedule" items={[
+          {
+            title: "Migrate one bucket at a time",
+            description: "Choose which buckets to move first and configure each one in the RustFS Console.",
+          },
+          {
+            title: "Keep the source online",
+            description: "With on-demand migration, RustFS fetches objects from the S3-compatible source as applications request them.",
+          },
+          {
+            title: "Reuse existing disks",
+            description: "For eligible MinIO deployments, verify version and layout compatibility before switching to RustFS in place.",
+          },
+        ]} />
+      }
       sections={sections}
       faqs={faqs}
     >

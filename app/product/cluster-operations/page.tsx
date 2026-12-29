@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SITE_CONFIG } from "@/app.config";
-import FeaturePage, { type FeaturePageFaqItem } from "@/components/business/feature-page";
+import FeaturePage, { ProductBenefits, type FeaturePageFaqItem } from "@/components/business/feature-page";
 import ProductSectionIllustration from "@/components/business/product-section-illustration";
 import { cliSection, consoleSection, multiTenantSection } from "@/components/business/product/operations-sections";
 import RcTryNowButton from "@/components/business/rc-try-now-button";
@@ -69,6 +69,22 @@ export default function ClusterOperationsPage() {
       title="Cluster Operations"
       variant="cluster-operations"
       demo={<ProductSectionIllustration variant="ops" sectionIndex={1} />}
+      benefits={
+        <ProductBenefits title="Manage storage across teams" items={[
+          {
+            title: "Manage clusters in one place",
+            description: "Use the RustFS Console to manage buckets, update access policies, and expand storage pools.",
+          },
+          {
+            title: "Automate routine tasks",
+            description: "Turn recurring tasks into scripts with the rc CLI, from creating buckets to managing user permissions.",
+          },
+          {
+            title: "Isolate tenant resources",
+            description: "Use the RustFS Operator on Kubernetes to provision separate tenants with their own credentials and capacity limits.",
+          },
+        ]} />
+      }
       sections={[
         consoleSection,
         {
