@@ -447,17 +447,13 @@ function FeatureSection({
   sectionIndex: number;
   variant: FeaturePageVariant;
 }) {
-  const standalone = !stories[variant].guide;
-  const Heading = standalone ? "h2" : "h3";
-  const ItemHeading = standalone ? "h3" : "h4";
-
   return (
     <section id={sectionId(section.title, section.id)} className={style.chapter}>
       <header>
-        <Heading className={standalone ? "type-headline-md" : "type-headline-sm"}>
+        <h2 className="type-headline-md">
           {section.title}
           {section.beta && <sup className="ml-1.5 text-xs font-semibold text-(--link)">Beta</sup>}
-        </Heading>
+        </h2>
         {section.description && <p>{section.description}</p>}
         {section.action ? <div className="mt-4">{section.action}</div> : null}
       </header>
@@ -472,7 +468,7 @@ function FeatureSection({
               <article key={item.title}>
                 <span className={style.factIcon} aria-hidden="true"><Icon /></span>
                 <div className={style.factContent}>
-                  <ItemHeading>{item.href ? <Link href={item.href}>{item.title}</Link> : item.title}</ItemHeading>
+                  <h3>{item.href ? <Link href={item.href}>{item.title}</Link> : item.title}</h3>
                   <p>{item.description}</p>
                 </div>
               </article>
@@ -488,7 +484,6 @@ export default function FeaturePage({
   title, sections, links, variant, demo, benefits, overview, resources, faqsTitle, faqs, children,
 }: FeaturePageProps) {
   const story = stories[variant];
-  const anchors = sections.map(section => ({ title: section.title, id: sectionId(section.title, section.id) }));
 
   return (
     <main className={cn(style.page, "relative z-10 flex-1")} data-kind={variant}>
@@ -508,22 +503,12 @@ export default function FeaturePage({
         {benefits}
         {overview}
         <div className={style.guide}>
-          {story.guide && (
-            <header className={style.guideHead}>
-              <h2 className="type-headline-md">{story.guide}</h2>
-              <nav aria-label={labels.index} className={style.sectionIndex}>
-                {anchors.map(link => <a key={link.id} href={`#${link.id}`}>{link.title}</a>)}
-              </nav>
-            </header>
-          )}
-          <div className={style.guideContent}>
-            <div className={style.chapters}>
-              {sections.map((section, index) => (
-                <FeatureSection key={section.id ?? section.title} variant={variant} section={section} sectionIndex={index} />
-              ))}
-            </div>
-            {children && <div className={style.referenceTable}>{children}</div>}
+          <div className={style.chapters}>
+            {sections.map((section, index) => (
+              <FeatureSection key={section.id ?? section.title} variant={variant} section={section} sectionIndex={index} />
+            ))}
           </div>
+          {children && <div className={style.referenceTable}>{children}</div>}
         </div>
         {faqs && faqs.length > 0 && (
           <section id="faq" className="border-t border-border py-10 lg:py-14">
