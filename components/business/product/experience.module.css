@@ -143,7 +143,8 @@
   justify-content: space-between;
   padding-bottom: 1.4rem;
 }
-.page[data-kind="expansion"] .guide {
+.page[data-kind="expansion"] .guide,
+.page[data-kind="resilience"] .guide {
   border-top: 0;
   padding-top: 0;
 }

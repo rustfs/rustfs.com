@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 
 import { SITE_CONFIG } from "@/app.config";
-import FeaturePage, { type FeaturePageFaqItem, type FeaturePageSection } from "@/components/business/feature-page";
+import FeaturePage, { ProductBenefits, type FeaturePageFaqItem, type FeaturePageSection } from "@/components/business/feature-page";
 
 const path = "/product/pool-expansion/";
 const title = "Storage Pool Expansion and Management | RustFS";
@@ -190,34 +190,25 @@ function PoolDiagram() {
   );
 }
 
-function ExpansionBenefits() {
-  return (
-    <section className="border-t border-border py-8 lg:pb-16">
-      <h2 className="type-headline-sm sm:type-headline-md">Why enterprises choose pool expansion</h2>
-      <div className="mt-6 grid gap-px border border-border bg-border md:grid-cols-3">
-        <article className="bg-muted p-6">
-          <h3 className="type-title">Grow capacity on demand</h3>
-          <p className="type-body-md mt-2 text-muted-foreground">
-            Add as many pools as you need, one at a time or in batches. Existing objects stay in place until you rebalance.
-          </p>
-        </article>
-        <article className="bg-muted p-6">
-          <h3 className="type-title">Meet uptime requirements</h3>
-          <p className="type-body-md mt-2 text-muted-foreground">
-            Keep critical workloads online with hot expansion, or schedule cold expansion during planned server maintenance.
-          </p>
-        </article>
-        <article className="bg-muted p-6">
-          <h3 className="type-title">Extend your existing cluster</h3>
-          <p className="type-body-md mt-2 text-muted-foreground">
-            Keep one distributed storage architecture as you grow.
-            {" "}<Link className="text-(--link) underline underline-offset-4" href="/contact-us/">Get enterprise support</Link> for planning and rollout.
-          </p>
-        </article>
-      </div>
-    </section>
-  );
-}
+const benefits = [
+  {
+    title: "Grow capacity on demand",
+    description: "Add as many pools as you need, one at a time or in batches. Existing objects stay in place until you rebalance.",
+  },
+  {
+    title: "Meet uptime requirements",
+    description: "Keep critical workloads online with hot expansion, or schedule cold expansion during planned server maintenance.",
+  },
+  {
+    title: "Extend your existing cluster",
+    description: (
+      <>
+        Keep one distributed storage architecture as you grow.
+        {" "}<Link className="text-(--link) underline underline-offset-4" href="/contact-us/">Get enterprise support</Link> for planning and rollout.
+      </>
+    ),
+  },
+];
 
 export default function PoolExpansionPage() {
   return (
@@ -225,7 +216,7 @@ export default function PoolExpansionPage() {
       variant="expansion"
       title="Pool Expansion"
       demo={<PoolDiagram />}
-      benefits={<ExpansionBenefits />}
+      benefits={<ProductBenefits title="Why enterprises choose pool expansion" items={benefits} />}
       sections={sections}
       faqs={faqs}
       links={[

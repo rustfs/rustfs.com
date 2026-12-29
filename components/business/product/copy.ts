@@ -62,7 +62,7 @@ export const stories = {
     headline: ["Data resilience"],
     summary:
       "Protect object data with erasure coding and recover missing or inconsistent shards through healing. Plan redundancy and recovery around your cluster's failure domains.",
-    guide: "Protect and recover data",
+    guide: null,
   },
   security: {
     headline: ["Protect access and object data"],

@@ -277,7 +277,7 @@ function DistributedVisual({
 }
 
 function ErasureCodingVisual() {
-  const blocks = ["D1", "D2", "D3", "P1", "P2"];
+  const blocks = ["D1", "D2", "D3", "D4", "P1", "P2"];
 
   return (
     <IllustrationFrame label="Erasure set">
@@ -287,7 +287,7 @@ function ErasureCodingVisual() {
           <span className="text-sm font-semibold text-foreground">Object data</span>
         </div>
         <DataFlowLine direction="vertical" className="mx-auto h-8" />
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-6 gap-2">
           {blocks.map((block, index) => (
             <ShardCell key={block} label={block} index={index} className="aspect-square" />
           ))}

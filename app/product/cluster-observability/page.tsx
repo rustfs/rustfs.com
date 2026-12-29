@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { SITE_CONFIG } from "@/app.config";
-import FeaturePage from "@/components/business/feature-page";
+import FeaturePage, { ProductBenefits } from "@/components/business/feature-page";
 import Operations from "@/components/business/product/operations";
 import { clusterInsightsSection, telemetrySection } from "@/components/business/product/operations-sections";
 
@@ -23,6 +23,22 @@ export default function ClusterObservabilityPage() {
       title="Cluster Observability"
       variant="cluster-observability"
       demo={<Operations />}
+      benefits={
+        <ProductBenefits title="Track cluster health and capacity" items={[
+          {
+            title: "Spot hardware issues",
+            description: "Check node status, drive health, and uptime in the console to see which parts of the cluster need attention.",
+          },
+          {
+            title: "Plan for growth",
+            description: "Compare storage usage with total capacity and track bucket and object counts to decide when to add space.",
+          },
+          {
+            title: "Investigate incidents",
+            description: "Export metrics, logs, and traces through OpenTelemetry to investigate storage issues alongside application activity.",
+          },
+        ]} />
+      }
       sections={[telemetrySection, clusterInsightsSection]}
     >
       <p className="text-sm leading-6 text-muted-foreground">
