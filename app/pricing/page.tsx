@@ -179,11 +179,13 @@ export default function PricingPage() {
             <div>
               <h2 className="type-headline-sm sm:type-headline-md">How do I install my license?</h2>
               <p className="type-body-md mt-2 max-w-2xl text-muted-foreground">
-                Run <code>rc admin license show prod</code> to get your deployment ID before checkout.
-                After payment, follow the email to My licenses. Download the file and run{" "}
-                <code>rc admin license import prod ./rustfs.license</code> from any node, using your
-                cluster alias and the actual filename. To import a five-minute signed link instead,
-                run <code>rc admin license import prod -</code> and paste the link.
+                Use an <code>rc</code> alias configured for your cluster’s Admin API v5 endpoint.
+                Replace <code>prod</code> with that alias and run <code>rc admin license show prod</code>{" "}
+                to get the deployment ID before checkout. After payment, open My licenses from your
+                email. From any node, run <code>rc admin license import prod ./rustfs.license</code>{" "}
+                with the downloaded filename, or run <code>rc admin license import prod -</code> and
+                paste the five-minute signed link. Run <code>rc admin license show prod</code> again
+                to confirm the status is <code>ACTIVE</code>.
               </p>
             </div>
             <Button asChild size="lg" className="text-sm">
