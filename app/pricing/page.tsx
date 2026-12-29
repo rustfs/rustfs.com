@@ -11,10 +11,10 @@ import type { ReactElement } from "react";
 export const metadata: Metadata = {
   alternates: { canonical: "pricing/" },
   title: "Pricing & Enterprise Support | RustFS",
-  description: "Self-host RustFS for free, buy a server license in RustFS Connect, or contact our team for enterprise support.",
+  description: "Self-host RustFS for free, buy support in RustFS Connect, or talk to our team about an enterprise deployment.",
   openGraph: {
     title: "Pricing & Enterprise Support | RustFS",
-    description: "Self-host RustFS for free, buy a server license in RustFS Connect, or contact our team for enterprise support.",
+    description: "Self-host RustFS for free, buy support in RustFS Connect, or talk to our team about an enterprise deployment.",
     type: "website",
     url: `${SITE_CONFIG.primaryDomain}/pricing/`,
     images: [
@@ -119,12 +119,12 @@ export default function PricingPage() {
             RustFS plans and pricing
           </h1>
           <p className="type-body-lg mt-5 max-w-3xl text-muted-foreground">
-            Self-host RustFS for free under Apache 2.0. If you need a server license, one subscription
-            covers every node in a single cluster.
+            Self-host RustFS for free under Apache 2.0. Optional support covers every node in one
+            cluster. Your subscription leaves storage features and capacity limits unchanged.
           </p>
           <Button asChild size="lg" className="mt-6 text-sm">
             <a href="https://connect.rustfs.com/buy">
-              Buy a server license
+              Buy RustFS support
               <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
             </a>
           </Button>
@@ -177,20 +177,20 @@ export default function PricingPage() {
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="flex flex-col items-start justify-between gap-6 border border-brand/30 bg-brand/5 p-6 sm:p-8 lg:flex-row lg:items-center">
             <div>
-              <h2 className="type-headline-sm sm:type-headline-md">How do I install my license?</h2>
+              <h2 className="type-headline-sm sm:type-headline-md">How do I see my support plan in Console?</h2>
               <p className="type-body-md mt-2 max-w-2xl text-muted-foreground">
                 Use an <code>rc</code> alias configured for your cluster’s Admin API v5 endpoint.
                 Replace <code>prod</code> with that alias and run <code>rc admin license show prod</code>{" "}
-                to get the deployment ID before checkout. After payment, open My licenses from your
+                to get the deployment ID before checkout. After payment, open My services from your
                 email. From any node, run <code>rc admin license import prod ./rustfs.license</code>{" "}
                 with the downloaded filename, or run <code>rc admin license import prod -</code> and
-                paste the five-minute signed link. Run <code>rc admin license show prod</code> again
-                to confirm the status is <code>ACTIVE</code>.
+                paste the signed link within five minutes. Open License in Console to check your plan
+                and service dates. After renewal, import the new file.
               </p>
             </div>
             <Button asChild size="lg" className="text-sm">
               <a href="https://connect.rustfs.com/buy">
-                Open My licenses
+                Open My services
                 <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
               </a>
             </Button>
