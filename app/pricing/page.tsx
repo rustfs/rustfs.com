@@ -11,10 +11,10 @@ import type { ReactElement } from "react";
 export const metadata: Metadata = {
   alternates: { canonical: "pricing/" },
   title: "Pricing & Enterprise Support | RustFS",
-  description: "Self-host RustFS for free, buy support in RustFS Connect, or talk to our team about an enterprise deployment.",
+  description: "RustFS is Apache 2.0 open-source object storage. Contact the RustFS team for enterprise support, migration, and deployment planning.",
   openGraph: {
     title: "Pricing & Enterprise Support | RustFS",
-    description: "Self-host RustFS for free, buy support in RustFS Connect, or talk to our team about an enterprise deployment.",
+    description: "RustFS is Apache 2.0 open-source object storage. Contact the RustFS team for enterprise support, migration, and deployment planning.",
     type: "website",
     url: `${SITE_CONFIG.primaryDomain}/pricing/`,
     images: [
@@ -119,21 +119,8 @@ export default function PricingPage() {
             RustFS plans and pricing
           </h1>
           <p className="type-body-lg mt-5 max-w-3xl text-muted-foreground">
-            Self-host RustFS for free under Apache 2.0. Optional support covers every node in one
-            cluster. Your subscription leaves storage features and capacity limits unchanged.
-          </p>
-          <Button asChild size="lg" className="mt-6 text-sm">
-            <a href="https://connect.rustfs.com/buy">
-              Buy RustFS support
-              <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
-            </a>
-          </Button>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            <a className="font-medium text-brand underline underline-offset-4" href="https://connect.rustfs.com/register">
-              Create a Connect account
-            </a>{" "}
-            with your email, or sign in with your email or linked GitHub account. Review the price
-            and renewal terms in Stripe before you pay.
+            Both plans use the same open-source S3-compatible object storage. Run it yourself for free
+            or work with RustFS engineers to plan, migrate, and operate your clusters.
           </p>
         </div>
 
@@ -177,22 +164,17 @@ export default function PricingPage() {
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="flex flex-col items-start justify-between gap-6 border border-brand/30 bg-brand/5 p-6 sm:p-8 lg:flex-row lg:items-center">
             <div>
-              <h2 className="type-headline-sm sm:type-headline-md">How do I see my support plan in Console?</h2>
+              <h2 className="type-headline-sm sm:type-headline-md">Planning a migration or expansion?</h2>
               <p className="type-body-md mt-2 max-w-2xl text-muted-foreground">
-                Use an <code>rc</code> alias configured for your cluster’s Admin API v5 endpoint.
-                Replace <code>prod</code> with that alias and run <code>rc admin license show prod</code>{" "}
-                to get the deployment ID before checkout. After payment, open My services from your
-                email. From any node, run <code>rc admin license import prod ./rustfs.license</code>{" "}
-                with the downloaded filename, or run <code>rc admin license import prod -</code> and
-                paste the signed link within five minutes. Open License in Console to check your plan
-                and service dates. After renewal, import the new file.
+                Tell us about your workload, storage capacity, and timeline. Our team can recommend a
+                support plan and provide a quote for your deployment.
               </p>
             </div>
             <Button asChild size="lg" className="text-sm">
-              <a href="https://connect.rustfs.com/buy">
-                Open My services
+              <Link href="/contact-us/">
+                Get Enterprise pricing
                 <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
-              </a>
+              </Link>
             </Button>
           </div>
         </div>
