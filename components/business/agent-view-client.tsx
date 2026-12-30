@@ -494,7 +494,7 @@ export default function AgentViewClient() {
               S3 primary · RDMA · CLI <code>rc</code>
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              WebDAV/FTP opt-in; Swift build flag; S3 Tables (Preview); KV Bucket (Alpha).
+              WebDAV/FTP opt-in; Swift build flag; S3 Tables (Preview); KV Cache Buckets (Alpha).
             </p>
           </div>
         </div>

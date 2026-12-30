@@ -108,7 +108,7 @@ export default function ProductOverviewPage() {
             </div>
           </div>
           <p className="mt-6 max-w-4xl text-sm leading-6 text-muted-foreground">
-            S3 Tables is Preview, KV Bucket is Alpha, and hot pool expansion is Beta. Protocols, RDMA, security controls, and other features may require specific builds, hardware, or configuration; review each feature page before deployment.
+            S3 Tables is Preview, KV Cache Buckets is Alpha, and hot pool expansion is Beta. Protocols, RDMA, security controls, and other features may require specific builds, hardware, or configuration; review each feature page before deployment.
           </p>
         </div>
       </section>

@@ -1049,7 +1049,7 @@ function RdmaControlVisual() {
 
 function KvBucketVisual() {
   return (
-    <IllustrationFrame label="KV Bucket">
+    <IllustrationFrame label="KV Cache Buckets">
       <div className="grid w-full max-w-lg items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.15fr)]">
         <Tile icon={BoxIcon} label="KV-cache pages" detail="content hash" />
         <div className="flex flex-col items-center gap-2">
@@ -1058,7 +1058,7 @@ function KvBucketVisual() {
         </div>
         <div className="border border-brand/60 bg-brand/5 p-4">
           <DatabaseIcon className="size-5 text-brand" />
-          <p className="mt-3 text-sm font-semibold text-foreground">KV Bucket (Alpha)</p>
+          <p className="mt-3 text-sm font-semibold text-foreground">KV Cache Buckets (Alpha)</p>
           <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">one owner drive</p>
         </div>
       </div>

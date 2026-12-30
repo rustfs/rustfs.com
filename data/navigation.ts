@@ -86,7 +86,7 @@ export const productNavigation: ProductNavigationGroup[] = [
     links: [
       { title: "S3 Over RDMA", href: "/product/rdma/" },
       { title: "MCP", href: "/product/multiple-protocol-access/#mcp" },
-      { title: "KV Bucket (Alpha)", href: "/product/rdma/#kv-bucket" },
+      { title: "KV Cache Buckets (Alpha)", href: "/product/rdma/#kv-bucket" },
     ],
   },
 ];

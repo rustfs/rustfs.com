@@ -306,7 +306,7 @@ export default async function AboutPage() {
               <article className="bg-card p-6">
                 <h3 className="text-lg font-semibold text-foreground">Current release</h3>
                 <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                  RustFS 1.0.0 GA was released on September 16, 2026. The core object storage engine is generally available; newer capabilities are labeled separately, including S3 Tables (Preview), KV Bucket (Alpha), and hot pool expansion (Beta).
+                  RustFS 1.0.0 GA was released on September 16, 2026. The core object storage engine is generally available; newer capabilities are labeled separately, including S3 Tables (Preview), KV Cache Buckets (Alpha), and hot pool expansion (Beta).
                 </p>
                 <Link href="/blog/announcing-rustfs-1-0-0-ga/" className={`${docLinkClassName} mt-4 inline-flex items-center gap-1.5 text-sm font-medium`}>
                   Read the GA announcement

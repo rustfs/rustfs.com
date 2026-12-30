@@ -425,7 +425,7 @@ function buildLlmsTxt(pages) {
     "",
     '> RustFS is an open-source, Apache 2.0-licensed distributed object storage system written in Rust. Brand principle: "AI infrastructure, accounted for byte by byte."',
     "",
-    "S3 is the primary API (`:9000`), complemented by S3 over RDMA (`cuObject` / `NIXL`), opt-in WebDAV and FTP/FTPS gateways, an optional Swift build feature, a separate MCP server (`rustfs-mcp`), S3 Tables (Preview), KV Bucket (Alpha), and Hot Pool Expansion (Beta).",
+    "S3 is the primary API (`:9000`), complemented by S3 over RDMA (`cuObject` / `NIXL`), opt-in WebDAV and FTP/FTPS gateways, an optional Swift build feature, a separate MCP server (`rustfs-mcp`), S3 Tables (Preview), KV Cache Buckets (Alpha), and Hot Pool Expansion (Beta).",
     "",
     "Every page on `rustfs.com` is available as clean GFM Markdown via HTTP content negotiation (`Accept: text/markdown`) or direct `.md` mirror URLs (`https://rustfs.com/index.md`, `https://rustfs.com/<route>/index.md`).",
     "",
@@ -528,7 +528,7 @@ function buildAgentSkills() {
     "   - **WebDAV & FTP/FTPS**: Built-in opt-in gateways (disabled unless explicitly configured).",
     "   - **OpenStack Swift API**: Optional compile-time build feature.",
     "   - **MCP**: Separate `rustfs-mcp` server process configured with S3 endpoint and credentials (`https://docs.rustfs.com/en/developer/mcp`) — not a port on the storage server.",
-    "   - **Preview / Beta / Alpha**: Always label `S3 Tables (Preview)`, `Hot Pool Expansion (Beta)`, and `KV Bucket (Alpha)` accurately.",
+    "   - **Preview / Beta / Alpha**: Always label `S3 Tables (Preview)`, `Hot Pool Expansion (Beta)`, and `KV Cache Buckets (Alpha)` accurately.",
     "",
   ].join("\n");
 
