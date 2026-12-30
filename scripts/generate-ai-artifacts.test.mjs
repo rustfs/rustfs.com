@@ -79,7 +79,7 @@ test("generated rustfs.com AI-Native artifacts in out/ are valid, lossless GFM, 
   assert.doesNotMatch(deploySkill, /100%/);
   assert.match(deploySkill, /curl -O https:\/\/rustfs\.com\/install_rustfs\.sh/);
   assert.match(deploySkill, /S3 Tables \(Preview\)/);
-  assert.match(deploySkill, /KV Bucket \(Alpha\)/);
+  assert.match(deploySkill, /KV Cache Buckets \(Alpha\)/);
   assert.match(deploySkill, /Hot Pool Expansion \(Beta\)/);
 
   // 5. Verify Agent Skills SHA-256 digests match SKILL.md files byte-for-byte

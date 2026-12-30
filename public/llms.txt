@@ -2,7 +2,7 @@
 
 > RustFS is an open-source, Apache 2.0-licensed distributed object storage system written in Rust. Brand principle: "AI infrastructure, accounted for byte by byte."
 
-S3 is the primary API (`:9000`), complemented by S3 over RDMA (`cuObject` / `NIXL`), opt-in WebDAV and FTP/FTPS gateways, an optional Swift build feature, a separate MCP server (`rustfs-mcp`), S3 Tables (Preview), KV Bucket (Alpha), and Hot Pool Expansion (Beta).
+S3 is the primary API (`:9000`), complemented by S3 over RDMA (`cuObject` / `NIXL`), opt-in WebDAV and FTP/FTPS gateways, an optional Swift build feature, a separate MCP server (`rustfs-mcp`), S3 Tables (Preview), KV Cache Buckets (Alpha), and Hot Pool Expansion (Beta).
 
 Every page on `rustfs.com` supports HTTP content negotiation (`Accept: text/markdown`) and publishes a clean GFM Markdown mirror (`https://rustfs.com/index.md`, `https://rustfs.com/<route>/index.md`). Use `/agent/` for the interactive Human/Agent view.
 

@@ -73,7 +73,7 @@ const sections: FeaturePageSection[] = [
   },
   {
     id: "kv-bucket",
-    title: "KV Bucket (Alpha)",
+    title: "KV Cache Buckets (Alpha)",
     description:
       "A bucket storage engine for KV-cache pages. Entry bytes move on the existing NIXL S3-over-RDMA path.",
     items: [

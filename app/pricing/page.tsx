@@ -32,7 +32,7 @@ const enterpriseServices = [
   "Dedicated RustFS support team",
   "S3-compatible object storage deployment guidance",
   "Specialist support for S3 over RDMA",
-  "Specialist support for KV Bucket",
+  "Specialist support for KV Cache Buckets",
   "Hardware sizing and selection",
   "Software configuration recommendations",
   "Usable capacity estimates",
