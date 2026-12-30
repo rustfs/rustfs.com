@@ -32,14 +32,14 @@ const faqs: FeaturePageFaqItem[] = [
     question: "Do I need to install OpenTelemetry myself?",
     answer: (
       <>
-        An official <code className="type-code">docker-compose.yml</code> is provided (
+        An official{" "}
         <Link
-          className="break-words text-(--link) underline underline-offset-4"
+          className="text-(--link) underline underline-offset-4"
           href="https://github.com/rustfs/rustfs/blob/main/.docker/observability/docker-compose.yml"
         >
-          https://<wbr />github.com/<wbr />rustfs/<wbr />rustfs/<wbr />blob/<wbr />main/<wbr />.docker/<wbr />observability/<wbr />docker-compose.yml
-        </Link>
-        ). Running <code className="type-code">docker compose up -d</code> starts all of the services. Then add the environment variable{" "}
+          <code className="type-code">docker-compose.yml</code>
+        </Link>{" "}
+        is provided. Running <code className="type-code">docker compose up -d</code> starts all of the services. Then add the environment variable{" "}
         <code className="type-code">RUSTFS_OBS_ENDPOINT=http:otel-ip:4318</code> to the{" "}
         <code className="type-code">/etc/default/rustfs</code> configuration file.
       </>
