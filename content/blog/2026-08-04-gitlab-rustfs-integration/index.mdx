@@ -68,13 +68,7 @@ Open the RustFS Console at:
 https://rustfs.example.com
 ```
 
-The OIDC callback URL for the default provider is:
-
-```text
-https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default
-```
-
-Keep this URL available. GitLab requires an exact match when you create the OAuth application.
+In the RustFS Console OIDC settings, turn off dynamic redirects and check the example in **Redirect URI**. Use your public Console hostname, external port and proxy prefix with the callback path for your provider.
 
 ### Create a GitLab OAuth application
 
@@ -86,12 +80,7 @@ To create the application:
 2. Open **Admin Area**.
 3. Select **Applications**, then select **New application** or **Add new application**.
 4. Enter a descriptive name such as `RustFS OIDC`.
-5. Set **Redirect URI** to:
-
-   ```text
-   https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default
-   ```
-
+5. Paste the exact callback URL from the previous step into **Redirect URI**.
 6. Enable the `openid`, `profile`, and `email` scopes.
 7. Save the application.
 8. Copy the generated **Application ID** and **Secret** to a secure location.
@@ -112,13 +101,15 @@ RUSTFS_IDENTITY_OPENID_CONFIG_URL="https://gitlab.example.com"
 RUSTFS_IDENTITY_OPENID_CLIENT_ID="<gitlab-application-id>"
 RUSTFS_IDENTITY_OPENID_CLIENT_SECRET="<gitlab-application-secret>"
 RUSTFS_IDENTITY_OPENID_SCOPES="openid,profile,email"
-RUSTFS_IDENTITY_OPENID_REDIRECT_URI="https://rustfs.example.com/rustfs/admin/v3/oidc/callback/default"
+RUSTFS_IDENTITY_OPENID_REDIRECT_URI="<gitlab-registered-redirect-uri>"
 RUSTFS_IDENTITY_OPENID_REDIRECT_URI_DYNAMIC=off
 RUSTFS_IDENTITY_OPENID_DISPLAY_NAME="GitLab"
 RUSTFS_IDENTITY_OPENID_EMAIL_CLAIM="email"
 RUSTFS_IDENTITY_OPENID_USERNAME_CLAIM="preferred_username"
 RUSTFS_IDENTITY_OPENID_ROLE_POLICY="consoleAdmin"
 ```
+
+Replace `<gitlab-registered-redirect-uri>` with the exact redirect URI registered in GitLab.
 
 Replace `<gitlab-application-id>` and `<gitlab-application-secret>` with the credentials created in GitLab.
 

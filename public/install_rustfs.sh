@@ -1592,6 +1592,23 @@ prepare_and_validate_volumes() {
 }
 
 # --- Atomic Configuration & Systemd Unit Generation ---
+# A wildcard bind address cannot be the browser's destination.
+write_browser_endpoints() {
+    local data="$1" console="$2" host data_port ui_port
+    host=$(extract_host_from_addr "$data")
+    data_port=$(extract_port_from_addr "$data" 9000)
+    ui_port=$(extract_port_from_addr "$console" 9001)
+    case "$host" in
+        ""|0.0.0.0) host=127.0.0.1 ;;
+        "::"|"[::]") host="[::1]" ;;
+        *) [[ "$host" =~ ^[a-zA-Z0-9._-]+$ || "$host" =~ ^\[[0-9a-fA-F:]+\]$ ]] || return 0 ;;
+    esac
+    printf '%s\n' '# For remote or TLS access, use browser-reachable endpoints and the exact Console origin.'
+    printf 'RUSTFS_CONSOLE_S3_ENDPOINT="http://%s:%s"\n' "$host" "$data_port"
+    printf 'RUSTFS_CONSOLE_STS_ENDPOINT="http://%s:%s"\n' "$host" "$data_port"
+    printf 'RUSTFS_CORS_ALLOWED_ORIGINS="http://%s:%s"\n' "$host" "$ui_port"
+}
+
 write_config_file_atomic() {
     local access_key="$1"
     local secret_key="$2"
@@ -1599,6 +1616,10 @@ write_config_file_atomic() {
     local s3_addr="$4"
     local console_addr="$5"
     local console_enabled="$6"
+    # The management listener remains active without the Console UI.
+    if [[ "$console_enabled" == false ]]; then
+        console_addr="127.0.0.1:$(extract_port_from_addr "$console_addr" 9001)"
+    fi
     local log_dir="$7"
 
     local cfg_dir staged_cfg
@@ -1619,8 +1640,12 @@ write_config_file_atomic() {
         printf 'RUSTFS_SECRET_KEY="%s"\n' "$esc_sk"
         printf 'RUSTFS_VOLUMES="%s"\n' "$volume_path"
         printf 'RUSTFS_ADDRESS="%s"\n' "$s3_addr"
+        printf 'RUSTFS_ADMIN_LEGACY_ON_S3=false\n'
         printf 'RUSTFS_CONSOLE_ADDRESS="%s"\n' "$console_addr"
         printf 'RUSTFS_CONSOLE_ENABLE=%s\n' "$console_enabled"
+        if [[ "$console_enabled" == true ]]; then
+            write_browser_endpoints "$s3_addr" "$console_addr"
+        fi
         printf 'RUSTFS_OBS_LOGGER_LEVEL=%s\n' "$OBS_LOG_LEVEL"
         printf 'RUSTFS_OBS_LOG_DIRECTORY="%s/"\n' "$log_dir"
     } >"$staged_cfg" || { rm -f "$staged_cfg"; err "Failed to write config content."; }
@@ -1628,6 +1653,35 @@ write_config_file_atomic() {
     atomic_replace_file "$staged_cfg" "$RUSTFS_CONFIG_FILE"
     restore_selinux_context "$RUSTFS_CONFIG_FILE"
     info "Wrote hardened configuration file $RUSTFS_CONFIG_FILE (0640 root:${RUSTFS_GROUP})."
+}
+
+# Upgrade old environment files once. An explicit management setting belongs to the operator.
+migrate_management_config() {
+    local enabled="$1" port="$2" staged
+    [[ -f "$RUSTFS_CONFIG_FILE" ]] || return 0
+    [[ -z "$(read_existing_env_var RUSTFS_ADMIN_LEGACY_ON_S3 "$RUSTFS_CONFIG_FILE")" ]] || return 0
+    staged=$(mktemp "$(dirname "$RUSTFS_CONFIG_FILE")/.rustfs-cfg.XXXXXXXXXX") || err "Failed to stage management settings."
+    if ! awk -v enabled="$enabled" -v port="$port" '
+        enabled == "false" && /^[ \t]*(export[ \t]+)?RUSTFS_CONSOLE_ADDRESS[ \t]*=/ { next }
+        { print }
+        END {
+            if (enabled == "false") print "RUSTFS_CONSOLE_ADDRESS=\"127.0.0.1:" port "\""
+            print "RUSTFS_ADMIN_LEGACY_ON_S3=false"
+        }
+    ' "$RUSTFS_CONFIG_FILE" >"$staged" || ! chown "root:${RUSTFS_GROUP}" "$staged" || ! chmod 0640 "$staged"; then
+        rm -f "$staged"
+        err "Failed to update management settings."
+    fi
+    if [[ "$enabled" == true ]] && ! grep -Eq '^[[:space:]]*(export[[:space:]]+)?RUSTFS_(CONSOLE_(STS|S3)_ENDPOINT|CORS_ALLOWED_ORIGINS|TLS_PATH|CERTS_DIR)[[:space:]]*=' "$staged"; then
+        local data_addr ui_addr
+        data_addr=$(read_existing_env_var RUSTFS_ADDRESS "$staged")
+        ui_addr=$(read_existing_env_var RUSTFS_CONSOLE_ADDRESS "$staged")
+        if [[ "$(extract_host_from_addr "$data_addr")" == "$(extract_host_from_addr "$ui_addr")" ]]; then
+            write_browser_endpoints "$data_addr" "${ui_addr:-:$port}" >>"$staged" || err "Failed to stage browser endpoints."
+        fi
+    fi
+    atomic_replace_file "$staged" "$RUSTFS_CONFIG_FILE"
+    restore_selinux_context "$RUSTFS_CONFIG_FILE"
 }
 
 rotate_credentials_in_existing_config_atomic() {
@@ -1749,10 +1803,10 @@ write_credentials_output_file() {
 validate_privileged_port_support() {
     local s3_port="$1"
     local console_port="$2"
-    local console_enabled="$3"
+    [[ "$((10#$s3_port))" != "$((10#$console_port))" ]] || err "The S3 and management ports must differ." "$EXIT_INVALID_ARGS"
     local systemd_ver
     systemd_ver=$(detect_systemd_major_version)
-    if (( 10#$s3_port < 1024 )) || { [[ "$console_enabled" == "true" ]] && (( 10#$console_port < 1024 )); }; then
+    if (( 10#$s3_port < 1024 || 10#$console_port < 1024 )); then
         if (( systemd_ver < 229 )); then
             err "Binding privileged ports (< 1024) as unprivileged user '$RUSTFS_USER' requires systemd >= 229 (AmbientCapabilities). Detected systemd $systemd_ver; choose ports >= 1024 or place a reverse proxy in front of RustFS." "$EXIT_INVALID_ARGS"
         fi
@@ -1764,9 +1818,7 @@ write_systemd_service_atomic() {
     local log_dir="$2"
     local s3_port="$3"
     local console_port="$4"
-    local console_enabled="$5"
-
-    validate_privileged_port_support "$s3_port" "$console_port" "$console_enabled"
+    validate_privileged_port_support "$s3_port" "$console_port"
 
     local systemd_ver rw_directive="ReadWritePaths"
     systemd_ver=$(detect_systemd_major_version)
@@ -1775,7 +1827,7 @@ write_systemd_service_atomic() {
     fi
 
     local cap_directives="CapabilityBoundingSet="
-    if (( 10#$s3_port < 1024 )) || { [[ "$console_enabled" == "true" ]] && (( 10#$console_port < 1024 )); }; then
+    if (( 10#$s3_port < 1024 || 10#$console_port < 1024 )); then
         cap_directives=$'CapabilityBoundingSet=CAP_NET_BIND_SERVICE\nAmbientCapabilities=CAP_NET_BIND_SERVICE'
     fi
 
@@ -1953,9 +2005,6 @@ install_rustfs() {
         fi
         validate_port_number "$CONSOLE_PORT"
         [[ "$((10#$CONSOLE_PORT))" != "$((10#$RUSTFS_PORT))" ]] || err "Console port ($CONSOLE_PORT) must differ from S3 service port ($RUSTFS_PORT)." "$EXIT_INVALID_ARGS"
-        if [[ "$existing_running_for_force" != "1" ]]; then
-            check_port_available "$CONSOLE_PORT"
-        fi
     else
         if [[ -z "$CONSOLE_PORT" ]]; then
             if (( 10#$RUSTFS_PORT == 9001 )); then
@@ -1969,9 +2018,12 @@ install_rustfs() {
 
     RUSTFS_PORT="$((10#$RUSTFS_PORT))"
     CONSOLE_PORT="$((10#$CONSOLE_PORT))"
+    if [[ "$existing_running_for_force" != "1" ]]; then
+        check_port_available "$CONSOLE_PORT"
+    fi
 
     # Fail fast before downloading or modifying host state if privileged ports require newer systemd.
-    validate_privileged_port_support "$RUSTFS_PORT" "$CONSOLE_PORT" "$CONSOLE_ENABLE"
+    validate_privileged_port_support "$RUSTFS_PORT" "$CONSOLE_PORT"
 
     if [[ -z "$RUSTFS_VOLUME" ]]; then
         if [[ "$NON_INTERACTIVE" == "0" ]]; then
@@ -1995,9 +2047,7 @@ install_rustfs() {
             RESTORE_SERVICE_ON_ABORT=1
         fi
         check_port_available "$RUSTFS_PORT"
-        if [[ "$CONSOLE_ENABLE" == "true" ]]; then
-            check_port_available "$CONSOLE_PORT"
-        fi
+        check_port_available "$CONSOLE_PORT"
     fi
 
     # 3. Create unprivileged rustfs:rustfs user and initiate directory creation/probes as rustfs (CWE-250).
@@ -2022,7 +2072,7 @@ install_rustfs() {
         "$console_listen" \
         "$CONSOLE_ENABLE" \
         "$LOG_DIR"
-    write_systemd_service_atomic "$VALIDATED_RW_PATHS_STR" "$LOG_DIR" "$RUSTFS_PORT" "$CONSOLE_PORT" "$CONSOLE_ENABLE"
+    write_systemd_service_atomic "$VALIDATED_RW_PATHS_STR" "$LOG_DIR" "$RUSTFS_PORT" "$CONSOLE_PORT"
     if [[ -f "$LEGACY_SERVICE_FILE" ]] && [[ ! "$LEGACY_SERVICE_FILE" -ef "$RUSTFS_SERVICE_FILE" ]]; then
         rm -f "$LEGACY_SERVICE_FILE"
     fi
@@ -2188,6 +2238,7 @@ upgrade_rustfs() {
     fi
     if [[ "$FORCE_ACTION" != "1" && "$current_ver_raw" =~ $ver_regex ]] &&
        [[ "$cfg_perm" == "640 root:${RUSTFS_GROUP}" ]] &&
+       [[ -n "$(read_existing_env_var RUSTFS_ADMIN_LEGACY_ON_S3 "$RUSTFS_CONFIG_FILE")" ]] &&
        [[ ! -f "$LEGACY_SERVICE_FILE" || "$LEGACY_SERVICE_FILE" -ef "$RUSTFS_SERVICE_FILE" ]] &&
        grep -q "^User=${RUSTFS_USER}$" "$RUSTFS_SERVICE_FILE" 2>/dev/null &&
        grep -q "^ProtectSystem=full$" "$RUSTFS_SERVICE_FILE" 2>/dev/null &&
@@ -2222,7 +2273,11 @@ upgrade_rustfs() {
     local s3_p console_p
     s3_p=$(extract_port_from_addr "$existing_addr" 9000)
     console_p=$(extract_port_from_addr "$existing_caddr" 9001)
-    validate_privileged_port_support "$s3_p" "$console_p" "$existing_cen"
+    if [[ "$existing_cen" == false && "$s3_p" == "$console_p" ]] &&
+       [[ -z "$(read_existing_env_var RUSTFS_ADMIN_LEGACY_ON_S3 "$RUSTFS_CONFIG_FILE")" ]]; then
+        if [[ "$s3_p" == 9001 ]]; then console_p=9002; else console_p=9001; fi
+    fi
+    validate_privileged_port_support "$s3_p" "$console_p"
 
     prepare_and_validate_volumes "$existing_vol" 0 0 0
     existing_log=$(validate_safe_storage_path "$existing_log" "Existing RUSTFS_OBS_LOG_DIRECTORY")
@@ -2315,7 +2370,8 @@ upgrade_rustfs() {
         chmod 0640 "$RUSTFS_CONFIG_FILE"
     fi
 
-    write_systemd_service_atomic "$rw_paths_for_unit" "$existing_log" "$s3_p" "$console_p" "$existing_cen"
+    migrate_management_config "$existing_cen" "$console_p"
+    write_systemd_service_atomic "$rw_paths_for_unit" "$existing_log" "$s3_p" "$console_p"
 
     run_systemctl_daemon_reload || err "systemctl daemon-reload failed." "$EXIT_SERVICE_ERR"
     if [[ "$was_enabled" == "1" || "$had_service_file" == "0" ]]; then
