@@ -20,28 +20,28 @@ export const metadata: Metadata = {
 
 const faqs: FeaturePageFaqItem[] = [
   {
-    question: "RustFS 的 Prometheus 同时支持 Pull 和 Push 模式么？",
+    question: "Does RustFS Prometheus support both pull and push modes?",
     answer: (
       <>
-        RustFS 目前只支持 Push 模式，metrics 由 RustFS 直接推送到远端 Prometheus 端点。如果需要 Pull 模式，参考 Prometheus 文档，添加{" "}
-        <code className="type-code">--web.enable-otlp-receiver</code> 参数即可。
+        RustFS currently supports push mode only. Metrics are pushed directly by RustFS to a remote Prometheus endpoint. If you need pull mode, see the Prometheus documentation and add the{" "}
+        <code className="type-code">--web.enable-otlp-receiver</code> flag.
       </>
     ),
   },
   {
-    question: "OpenTelemetry 需要自行安装么？",
+    question: "Do I need to install OpenTelemetry myself?",
     answer: (
       <>
-        官方提供 <code className="type-code">docker-compose.yml</code>（
+        An official <code className="type-code">docker-compose.yml</code> is provided (
         <Link
           className="break-words text-(--link) underline underline-offset-4"
           href="https://github.com/rustfs/rustfs/blob/main/.docker/observability/docker-compose.yml"
         >
           https://<wbr />github.com/<wbr />rustfs/<wbr />rustfs/<wbr />blob/<wbr />main/<wbr />.docker/<wbr />observability/<wbr />docker-compose.yml
         </Link>
-        ），<code className="type-code">docker compose up -d</code> 可以让所有服务运行起来，在{" "}
-        <code className="type-code">/etc/default/rustfs</code> 配置文件中添加环境变量{" "}
-        <code className="type-code">RUSTFS_OBS_ENDPOINT=http:otel-ip:4318</code>即可。
+        ). Running <code className="type-code">docker compose up -d</code> starts all of the services. Then add the environment variable{" "}
+        <code className="type-code">RUSTFS_OBS_ENDPOINT=http:otel-ip:4318</code> to the{" "}
+        <code className="type-code">/etc/default/rustfs</code> configuration file.
       </>
     ),
   },
