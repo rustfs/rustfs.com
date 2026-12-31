@@ -1,0 +1,303 @@
+---
+title: "KV Cache Explained: What Transformer Inference Stores, Why It Grows, and Where It Lives"
+slug: kv-cache-explained
+description: >-
+  A deep dive into the KV cache: what keys and values a transformer stores
+  during inference, why that cache grows with context and concurrency, why
+  prefixes are reused, why the cache is tiered off GPU memory, and how
+  object storage and RustFS KV Cache Buckets fit.
+date: '2026-12-31T00:00:00.000Z'
+tags:
+  - KV Cache
+  - LLM Inference
+  - AI Infrastructure
+  - RustFS
+image: /images/knowledge/kv-cache-explained/cover.png
+---
+
+A large language model does not reread the whole prompt from scratch for every
+new token. After it has processed a token once, it keeps the attention **keys**
+and **values** that later tokens will need. That stored state is the **KV
+cache**. It is what lets generation stay incremental: each new token attends
+to what came before, using tensors that were already computed.
+
+The cache is also the reason inference memory grows in a way model weights do
+not. Weights are loaded once. The KV cache grows with every token in every
+active sequence, and it has to stay close enough to the GPU that the next
+decode step can use it. When GPU memory fills, the serving stack has to drop
+the cache, recompute it, or move it somewhere cheaper.
+
+This article explains the idea from the ground up: what the cache holds, why
+it is large, why prefixes are reused, why it is tiered off GPU memory, and
+how object storage — and RustFS [KV Cache Buckets](/product/rdma/#kv-bucket) —
+fit that last hop.
+
+## What a transformer stores
+
+A transformer layer turns each token into three vectors: a **query**, a
+**key**, and a **value**. Attention uses the query of the current token to
+score the keys of earlier tokens, then mixes the corresponding values. The
+query is needed for the token being computed now. The keys and values of
+earlier tokens are needed again on every later step.
+
+Without a cache, generating token `n + 1` would recompute the keys and values
+of tokens `1` through `n` at every layer. That work is identical to the work
+already done on the previous step. The KV cache stores those keys and values
+so the next step can reuse them.
+
+The stored unit is usually a **page** or **block**: a slice of the cache for a
+range of tokens, at one or more layers, ready to be looked up by the serving
+engine. Inference systems such as vLLM and SGLang manage those pages. The
+storage question is the same either way: the bytes are the attention state of
+a prefix, and they are useful only if they can be found again for that same
+prefix.
+
+![A transformer decode step: the new token produces a query, earlier tokens contribute cached keys and values, and the new token appends its own key and value to the cache](/images/knowledge/kv-cache-explained/attention-kv.svg)
+
+Two properties follow from that design:
+
+- **A key names one prefix.** If the tokens, the model, and the cache layout
+  are the same, the stored keys and values are the same. Writers of one cache
+  entry race only to store identical content.
+- **A missing entry is recoverable.** If the cache is gone, the model can
+  recompute the prefix. A miss costs time. A corrupt entry that is detected
+  and treated as a miss also costs time. An undetected wrong entry would cost
+  a wrong answer, which is why a cache store has to verify what it returns.
+
+## Prefill writes the cache; decode reads it
+
+Autoregressive inference has two phases.
+
+**Prefill** consumes the prompt. The model runs the input tokens together,
+fills the KV cache for that prefix, and produces the first output token.
+Prefill is where most of the cache is written.
+
+**Decode** produces the rest of the answer one token at a time. Each step
+reads the cache, attends over it, appends the new token's keys and values,
+and repeats. Decode is where the cache is read, over and over, for as long as
+the sequence continues.
+
+That split is why the cache exists. Prefill pays to compute the prompt once.
+Decode reuses that work. A later request that shares the same prefix can skip
+the prefill for the shared part, if the cache for that prefix is still
+available.
+
+## Why the KV cache is large
+
+Model weights have a fixed size for a given model and precision. The KV cache
+does not. Its size grows with the tokens that have been processed.
+
+A standard accounting for one sequence is:
+
+```
+KV bytes ≈ 2 × layers × KV heads × head dimension × bytes per element × tokens
+```
+
+The leading `2` is for keys and values. Every extra token adds another slice
+at every layer. Every extra concurrent sequence adds another copy of that
+growth. Longer context, more users, more layers, and wider heads all multiply
+the same cache.
+
+![KV cache size growing with tokens in one sequence and with concurrent sequences, while model weights stay fixed](/images/knowledge/kv-cache-explained/cache-growth.svg)
+
+GPU memory, usually called HBM, has to hold the weights, the working
+activations, and the KV cache of every sequence the GPU is serving. Weights
+already occupy a large share of that memory. The cache is the part that keeps
+growing after the model is loaded. A long context on a large model can make
+one sequence's cache comparable to a noticeable fraction of a GPU's memory,
+and a busy server holds many sequences at once.
+
+Compression changes the constant, not the shape of the problem. Grouped-query
+attention stores fewer KV heads than query heads. Lower-precision cache
+formats store fewer bytes per element. Some architectures cache a compressed
+latent state. All of those reduce bytes per token. The cache still grows with
+tokens and with concurrency, and GPU memory is still the most expensive place
+to keep it.
+
+## Why the cache is reused
+
+The useful property of the KV cache is that a prefix is a prefix. If two
+requests start with the same tokens, the keys and values for that shared
+beginning are the same.
+
+That happens constantly in production serving:
+
+- **System prompts.** Every request to the same assistant starts with the
+  same instructions.
+- **Multi-turn chat.** Turn two begins with turn one's tokens. The cache from
+  the previous turn is the prefix of the next turn.
+- **Shared documents.** Retrieval and coding tools paste the same repository
+  files, manuals, or schemas in front of many questions.
+- **Agent loops.** A paused agent resumes with a long prefix that was already
+  computed before a tool call or a human reply.
+
+Serving engines look up that prefix, often by hashing the tokens, and restore
+the matching cache pages. A hit skips prefill for the shared part. A miss
+falls back to recomputation. Prefix reuse is valuable only when the restored
+bytes are the bytes that prefix produced, which is why cache stores key
+entries by content and treat a missing or failed lookup as a miss.
+
+Reuse also changes where the cache has to live. A prefix computed on one GPU
+is useful to another GPU that later receives a request with the same
+beginning. A cache that exists only in one process's memory cannot be reused
+after that process is replaced, and it cannot be reused by a replica that
+never saw the first request.
+
+## Why the cache is tiered off GPU memory
+
+GPU HBM is the right place for the cache of sequences that are decoding now.
+It is the wrong place for every prefix the cluster might want later.
+
+The usual hierarchy is:
+
+1. **GPU memory** holds the active decode batch. Access is local to the GPU
+   and fast enough for every decode step.
+2. **Host memory** on the same machine holds recently used prefixes that no
+   longer fit in GPU memory.
+3. **Local drives** hold colder prefixes that no longer fit in host memory.
+4. **Shared storage** holds prefixes that other machines, later replicas, or
+   a restarted process may need.
+
+![KV cache tiers from GPU memory to host memory, local drives, and shared storage, with active decode at the top and reusable prefixes moving down](/images/knowledge/kv-cache-explained/cache-tiers.svg)
+
+Local tiers break down for the same reasons prefix reuse is valuable. Host
+memory and local drives belong to one machine. If the next request lands on a
+different replica, that replica cannot see the first replica's cache. If a
+pod is replaced, its local cache disappears with it. Shared prefixes and
+paused sessions outlive a single process, so the cluster needs a cache that
+any serving node can reach.
+
+Moving the cache off the GPU is a trade. Restoring a prefix from a lower tier
+takes longer than reading it from HBM, and it is useful when that restore is
+cheaper than recomputing the prefix. Short prefixes often stay cheaper to
+recompute. Long shared prefixes are the ones worth storing.
+
+The bytes also have to move efficiently. A restore that copies a large cache
+through the HTTP path spends CPU and extra copies on the way into GPU memory.
+[S3 Over RDMA Explained](/knowledge-center/s3-over-rdma-explained/) covers
+that transport: the request stays a signed S3 call, and the object bytes move
+between registered memory and the storage server.
+
+## Where object storage fits
+
+Object storage already holds much of the surrounding AI data: datasets,
+checkpoints, and model weights. It offers a familiar S3 API, bucket
+isolation, and a cluster-wide namespace. That makes it a natural shared tier
+for KV cache pages as well.
+
+The cache workload is different from ordinary objects, and the difference
+matters:
+
+| | Durable objects | KV cache entries |
+| --- | --- | --- |
+| What a key names | Application data that must survive | Attention state of one prefix |
+| If the bytes disappear | Data loss | A miss; the model can recompute |
+| Write pattern | Mixed sizes, often replaced | Many pages, written once, read in prefix order |
+| Protection that fits | Erasure coding and healing | Detect a bad entry and treat it as a miss |
+| Who needs the bytes | Any authorized client, later | Any serving node that sees the same prefix |
+
+Erasure coding is the right layout for model weights and other durable
+objects. [Erasure Coding Explained](/knowledge-center/erasure-coding-explained/)
+walks through that math. A cache page can give up parity: losing the page
+costs a recompute, and the serving engine already knows how to handle a miss.
+What the cache still needs is a correct lookup, a checksum that turns
+corruption into a miss, and a path that can move large pages between storage
+and GPU memory.
+
+KV cache systems decide which pages to keep, which prefixes to reuse, and
+when to restore. Object storage decides how those pages are stored and
+reached. The two combine when the serving stack is the client and the store
+holds the offloaded pages.
+
+## KV Cache Buckets in RustFS
+
+RustFS keeps ordinary buckets, including buckets that hold model weights, on
+the erasure-coded object layer. For the cache workload it has a separate
+bucket storage engine: [KV Cache Buckets](/product/rdma/#kv-bucket), currently
+Alpha. The engine name in the server is `kv-cache`.
+
+The product contract is the one the live RDMA page describes:
+
+- **One drive, one owner.** Each entry is stored whole on one drive of one
+  owner node, with no erasure slicing and no parity.
+- **A miss is a miss.** A missing, stale, or checksum-mismatched entry is a
+  miss. The client recomputes; the store does not reconstruct the page from
+  parity.
+- **The NIXL path moves the bytes.** Entry bytes move on the existing NIXL
+  S3-over-RDMA path. The owner pulls writes from the client with an RDMA read
+  and pushes reads with an RDMA write.
+- **Weights stay on the object layer.** Model weights and other buckets stay
+  on the erasure-coded object layer.
+
+![A KV cache entry stored whole on one owner drive, with the owner RDMA-reading a write from the client and RDMA-writing a read back to the client](/images/knowledge/kv-cache-explained/owner-rdma.svg)
+
+The engine is optional. Register it with the Apache-2.0 `bucket-engines`
+Cargo feature. The owner and client RDMA path also needs the Linux `nixl`
+feature and `RUSTFS_NIXL_ENABLE`. A KV-cache bucket rejects versioning,
+Object Lock, quotas, replication, lifecycle rules, notifications, and table
+catalogs. Those features belong to durable objects. A cache bucket is a
+losable store of prefix pages.
+
+The public [RustFS repository](https://github.com/rustfs/rustfs) implements
+that contract in `crates/kvcache` and `rustfs/src/kvcache_engine`. A few
+details from that source are worth stating plainly, because they affect how
+the cache behaves:
+
+- Any node can accept a request. The owner of the key is chosen by hashing
+  the entry key over the placement view, and the owner is the node that
+  stores the bytes and starts the RDMA transfer.
+- Each stored entry carries a CRC32C checksum. A cache read that fails that
+  checksum drops the entry from the index and reports a miss.
+- Writes of a key that already exists succeed without rewriting the value.
+  Cache entries are treated as immutable: the key names one set of bytes.
+- Capacity is bounded on the drive. A background pass measures filesystem
+  usage. Above the high watermark it drops sealed segments until usage falls
+  toward the low watermark. At the emergency watermark the drive refuses new
+  entries.
+
+Eviction is based on writes and capacity. A read does not refresh an entry's
+age and does not delay eviction. Age-based eviction is off by default:
+`max_age_secs` is unset unless it is provided when the bucket is created.
+When it is set, sealed segments whose latest write is older than that age can
+be discarded, even if the drive still has free space. An idle open segment
+whose latest write has aged out can be sealed and then discarded the same
+way.
+
+That is the storage half of prefix reuse. The serving engine still decides
+which prefixes to look up. KV Cache Buckets keep those pages on one owner
+drive, move them on the NIXL path, and treat every failed lookup as a miss.
+
+## When this layout is the right one
+
+KV Cache Buckets are for offloaded cache pages: entries that can disappear,
+that are written once, and that are useful only when a later request shares
+the prefix. They are a poor home for model weights, checkpoints, datasets, or
+any object that must survive a drive loss. Those objects stay on the
+erasure-coded object layer, where a missing shard is rebuilt.
+
+The RDMA path is likewise optional in the same way S3 over RDMA is optional.
+It needs RDMA-capable network cards, registered client memory, and a build
+that includes the Linux `nixl` feature. Ordinary S3 clients can still use
+the cluster for durable buckets. Cache restores that have to land in GPU
+memory are the case where the direct path matters.
+
+If you want the transport story on its own, read
+[S3 Over RDMA Explained](/knowledge-center/s3-over-rdma-explained/). If you
+want the durability story for ordinary objects, read
+[Erasure Coding Explained](/knowledge-center/erasure-coding-explained/). The
+product view of the cache engine is
+[KV Cache Buckets](/product/rdma/#kv-bucket).
+
+## The one-paragraph answer
+
+The KV cache is the keys and values a transformer stores so later tokens can
+attend to earlier ones without recomputing them. Prefill writes that cache
+for a prompt; decode reads it and appends to it. The cache grows with tokens
+and concurrent sequences, which is why it outgrows GPU memory, and it is
+reused whenever a later request shares a prefix. Serving stacks therefore
+tier the cache off the GPU: host memory, local drives, and shared storage.
+Object storage can hold the shared tier because a cache miss is recoverable,
+while model weights still need erasure-coded durability. RustFS
+[KV Cache Buckets](/product/rdma/#kv-bucket) store each cache entry whole on
+one owner drive, move the bytes on the NIXL S3-over-RDMA path, and treat a
+missing, stale, or checksum-mismatched entry as a miss.

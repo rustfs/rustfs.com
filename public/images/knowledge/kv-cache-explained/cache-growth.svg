@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620">
+  <style>
+    text { font-family: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; fill: #0B0E14; }
+    .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .h { font-size: 22px; font-weight: 600; }
+    .box { font-size: 15px; font-weight: 600; }
+    .sm { font-size: 13px; fill: #424853; }
+    .lbl { font-size: 12px; letter-spacing: 1px; fill: #5A616D; }
+    .w { fill: #FFFFFF; }
+    .blue { fill: #0062FF; }
+  </style>
+  <rect width="1200" height="620" fill="#FFFFFF"/>
+  <text x="40" y="48" class="h">Weights stay fixed. The KV cache grows with tokens and sequences.</text>
+  <text x="40" y="74" class="lbl mono">BYTES SCALE WITH LAYERS, KV HEADS, HEAD DIMENSION, PRECISION, TOKENS, AND CONCURRENCY</text>
+
+  <rect x="40" y="110" width="540" height="430" fill="#F4F6F9" stroke="#C4C9D2"/>
+  <text x="60" y="144" class="lbl mono">ONE SEQUENCE</text>
+  <rect x="80" y="180" width="120" height="280" fill="#FFFFFF" stroke="#C4C9D2"/>
+  <rect x="80" y="400" width="120" height="60" fill="#0062FF"/>
+  <text x="140" y="436" class="box w" text-anchor="middle">short</text>
+  <rect x="230" y="180" width="120" height="280" fill="#FFFFFF" stroke="#C4C9D2"/>
+  <rect x="230" y="320" width="120" height="140" fill="#0062FF"/>
+  <text x="290" y="396" class="box w" text-anchor="middle">longer</text>
+  <rect x="380" y="180" width="120" height="280" fill="#FFFFFF" stroke="#C4C9D2"/>
+  <rect x="380" y="220" width="120" height="240" fill="#0062FF"/>
+  <text x="440" y="346" class="box w" text-anchor="middle">long context</text>
+  <text x="310" y="500" class="sm" text-anchor="middle">each extra token appends K and V at every layer</text>
+
+  <rect x="620" y="110" width="540" height="430" fill="#F4F6F9" stroke="#C4C9D2"/>
+  <text x="640" y="144" class="lbl mono">MANY SEQUENCES ON ONE GPU</text>
+  <rect x="660" y="180" width="460" height="56" fill="#0B0E14"/>
+  <text x="890" y="214" class="box w" text-anchor="middle">model weights · loaded once</text>
+  <rect x="660" y="252" width="460" height="48" fill="#0062FF"/>
+  <text x="890" y="282" class="box w" text-anchor="middle">sequence A cache</text>
+  <rect x="660" y="312" width="460" height="48" fill="#3D84FF"/>
+  <text x="890" y="342" class="box w" text-anchor="middle">sequence B cache</text>
+  <rect x="660" y="372" width="460" height="48" fill="#7AABFF"/>
+  <text x="890" y="402" class="box w" text-anchor="middle">sequence C cache</text>
+  <rect x="660" y="432" width="460" height="48" fill="#E8F0FF" stroke="#0062FF"/>
+  <text x="890" y="462" class="box" text-anchor="middle">more concurrent sequences</text>
+  <text x="890" y="520" class="sm" text-anchor="middle">HBM also holds activations and the active decode batch</text>
+</svg>
