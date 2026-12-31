@@ -8,10 +8,56 @@ import { HOMEPAGE_METRICS_API_PATH, isHomepageMetrics } from "@/lib/homepage-met
 import { cn } from "@/lib/utils";
 
 const REPO = "rustfs/rustfs";
+const GITHUB_REPO_API = `https://api.github.com/repos/${REPO}`;
 const STAR_COUNT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 function formatStarCount(stars: number) {
   return stars.toLocaleString("en-US");
+}
+
+function readStarCount(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null;
+}
+
+async function loadStarsFromHomepageMetrics(signal: AbortSignal): Promise<number | null> {
+  const response = await fetch(HOMEPAGE_METRICS_API_PATH, {
+    cache: "no-cache",
+    headers: { Accept: "application/json" },
+    signal,
+  });
+  if (!response.ok) {
+    return null;
+  }
+
+  const payload: unknown = await response.json();
+  if (!isHomepageMetrics(payload)) {
+    return null;
+  }
+
+  const updatedAt = Date.parse(payload.github.updatedAt);
+  if (Number.isNaN(updatedAt) || Date.now() - updatedAt > STAR_COUNT_MAX_AGE_MS) {
+    return null;
+  }
+
+  return payload.github.stars;
+}
+
+async function loadStarsFromGitHub(signal: AbortSignal): Promise<number | null> {
+  const response = await fetch(GITHUB_REPO_API, {
+    cache: "no-cache",
+    headers: { Accept: "application/vnd.github+json" },
+    signal,
+  });
+  if (!response.ok) {
+    return null;
+  }
+
+  const payload: unknown = await response.json();
+  if (typeof payload !== "object" || payload === null) {
+    return null;
+  }
+
+  return readStarCount((payload as Record<string, unknown>).stargazers_count);
 }
 
 export default function LinkGitHub({
@@ -31,29 +77,24 @@ export default function LinkGitHub({
     const controller = new AbortController();
 
     async function loadStars() {
+      let liveStars: number | null = null;
+
       try {
-        const response = await fetch(HOMEPAGE_METRICS_API_PATH, {
-          cache: "no-cache",
-          headers: { Accept: "application/json" },
-          signal: controller.signal,
-        });
-        if (!response.ok) {
-          return;
-        }
-
-        const payload: unknown = await response.json();
-        if (!isHomepageMetrics(payload)) {
-          return;
-        }
-
-        const updatedAt = Date.parse(payload.github.updatedAt);
-        if (Number.isNaN(updatedAt) || Date.now() - updatedAt > STAR_COUNT_MAX_AGE_MS) {
-          return;
-        }
-
-        setStars(payload.github.stars);
+        liveStars = await loadStarsFromHomepageMetrics(controller.signal);
       } catch {
-        // Keep the GitHub label when live metrics are unavailable.
+        liveStars = null;
+      }
+
+      if (liveStars === null) {
+        try {
+          liveStars = await loadStarsFromGitHub(controller.signal);
+        } catch {
+          liveStars = null;
+        }
+      }
+
+      if (liveStars !== null) {
+        setStars(liveStars);
       }
     }
 
