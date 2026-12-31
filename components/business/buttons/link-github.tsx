@@ -12,11 +12,29 @@ const GITHUB_REPO_API = `https://api.github.com/repos/${REPO}`;
 const STAR_COUNT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 function formatStarCount(stars: number) {
-  return stars.toLocaleString("en-US");
+  return String(stars).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
 function readStarCount(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null;
+}
+
+async function loadStarsFromGitHub(signal: AbortSignal): Promise<number | null> {
+  const response = await fetch(GITHUB_REPO_API, {
+    cache: "no-cache",
+    headers: { Accept: "application/vnd.github+json" },
+    signal,
+  });
+  if (!response.ok) {
+    return null;
+  }
+
+  const payload: unknown = await response.json();
+  if (typeof payload !== "object" || payload === null) {
+    return null;
+  }
+
+  return readStarCount((payload as Record<string, unknown>).stargazers_count);
 }
 
 async function loadStarsFromHomepageMetrics(signal: AbortSignal): Promise<number | null> {
@@ -42,24 +60,6 @@ async function loadStarsFromHomepageMetrics(signal: AbortSignal): Promise<number
   return payload.github.stars;
 }
 
-async function loadStarsFromGitHub(signal: AbortSignal): Promise<number | null> {
-  const response = await fetch(GITHUB_REPO_API, {
-    cache: "no-cache",
-    headers: { Accept: "application/vnd.github+json" },
-    signal,
-  });
-  if (!response.ok) {
-    return null;
-  }
-
-  const payload: unknown = await response.json();
-  if (typeof payload !== "object" || payload === null) {
-    return null;
-  }
-
-  return readStarCount((payload as Record<string, unknown>).stargazers_count);
-}
-
 export default function LinkGitHub({
   className,
   showStars = false,
@@ -80,14 +80,14 @@ export default function LinkGitHub({
       let liveStars: number | null = null;
 
       try {
-        liveStars = await loadStarsFromHomepageMetrics(controller.signal);
+        liveStars = await loadStarsFromGitHub(controller.signal);
       } catch {
         liveStars = null;
       }
 
       if (liveStars === null) {
         try {
-          liveStars = await loadStarsFromGitHub(controller.signal);
+          liveStars = await loadStarsFromHomepageMetrics(controller.signal);
         } catch {
           liveStars = null;
         }
