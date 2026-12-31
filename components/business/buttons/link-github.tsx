@@ -1,17 +1,74 @@
 'use client'
 
-import { cn } from "@/lib/utils";
+import { useEffect, useState } from "react";
+
 import Link from "next/link";
 
-const REPO = "rustfs/rustfs";
+import { HOMEPAGE_METRICS_API_PATH, isHomepageMetrics } from "@/lib/homepage-metrics";
+import { cn } from "@/lib/utils";
 
-export default function LinkGitHub({ className }: { className?: string }) {
+const REPO = "rustfs/rustfs";
+const STAR_COUNT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function formatStarCount(stars: number) {
+  return stars.toLocaleString("en-US");
+}
+
+export default function LinkGitHub({
+  className,
+  showStars = false,
+}: {
+  className?: string;
+  showStars?: boolean;
+}) {
+  const [stars, setStars] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!showStars) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function loadStars() {
+      try {
+        const response = await fetch(HOMEPAGE_METRICS_API_PATH, {
+          cache: "no-cache",
+          headers: { Accept: "application/json" },
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          return;
+        }
+
+        const payload: unknown = await response.json();
+        if (!isHomepageMetrics(payload)) {
+          return;
+        }
+
+        const updatedAt = Date.parse(payload.github.updatedAt);
+        if (Number.isNaN(updatedAt) || Date.now() - updatedAt > STAR_COUNT_MAX_AGE_MS) {
+          return;
+        }
+
+        setStars(payload.github.stars);
+      } catch {
+        // Keep the GitHub label when live metrics are unavailable.
+      }
+    }
+
+    void loadStars();
+    return () => controller.abort();
+  }, [showStars]);
+
+  const starLabel = stars !== null ? formatStarCount(stars) : null;
+
   return (
     <Link
       href={`https://github.com/${REPO}`}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="GitHub repository"
+      aria-label={starLabel ? `GitHub repository, ${starLabel} stars` : "GitHub repository"}
       className={cn(
         "motion-button inline-flex h-8 items-center gap-2 px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground shadow-none",
         className
@@ -19,7 +76,7 @@ export default function LinkGitHub({ className }: { className?: string }) {
     >
       <GitHubIcon className="h-4 w-4" />
       <span className="text-xs text-muted-foreground">
-        GitHub
+        {starLabel ?? "GitHub"}
       </span>
     </Link>
   );

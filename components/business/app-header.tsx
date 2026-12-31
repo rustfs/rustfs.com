@@ -335,7 +335,7 @@ export default function AppHeader() {
           </div>
           <div className="flex items-center gap-x-1 xl:gap-x-3">
             <div className="hidden items-center gap-x-1.5 lg:flex">
-              <LinkGitHub className="group inline-flex" />
+              <LinkGitHub className="group inline-flex" showStars />
             </div>
             <ThemeToggle />
             <a
