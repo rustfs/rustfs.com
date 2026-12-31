@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640">
+  <style>
+    text { font-family: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; fill: #0B0E14; }
+    .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .h { font-size: 22px; font-weight: 600; }
+    .box { font-size: 15px; font-weight: 600; }
+    .sm { font-size: 13px; fill: #424853; }
+    .lbl { font-size: 12px; letter-spacing: 1px; fill: #5A616D; }
+    .w { fill: #FFFFFF; }
+    .blue { fill: #0062FF; }
+  </style>
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5A616D"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0062FF"/></marker>
+  </defs>
+  <rect width="1200" height="640" fill="#FFFFFF"/>
+  <text x="40" y="48" class="h">One decode step reuses cached keys and values</text>
+  <text x="40" y="74" class="lbl mono">THE NEW TOKEN WRITES ITS OWN K AND V; EARLIER TOKENS ARE READ FROM THE CACHE</text>
+
+  <rect x="40" y="110" width="250" height="430" fill="#F4F6F9" stroke="#C4C9D2"/>
+  <text x="56" y="140" class="lbl mono">EARLIER TOKENS</text>
+  <rect x="64" y="164" width="202" height="70" fill="#FFFFFF" stroke="#C4C9D2"/>
+  <text x="165" y="194" class="box" text-anchor="middle">token 1</text>
+  <text x="165" y="216" class="sm" text-anchor="middle">K1, V1 already stored</text>
+  <rect x="64" y="250" width="202" height="70" fill="#FFFFFF" stroke="#C4C9D2"/>
+  <text x="165" y="280" class="box" text-anchor="middle">token 2</text>
+  <text x="165" y="302" class="sm" text-anchor="middle">K2, V2 already stored</text>
+  <rect x="64" y="336" width="202" height="70" fill="#FFFFFF" stroke="#C4C9D2"/>
+  <text x="165" y="366" class="box" text-anchor="middle">token 3</text>
+  <text x="165" y="388" class="sm" text-anchor="middle">K3, V3 already stored</text>
+  <text x="165" y="450" class="sm" text-anchor="middle">prefix already computed</text>
+  <text x="165" y="472" class="sm" text-anchor="middle">in prefill or earlier decode</text>
+
+  <rect x="360" y="110" width="480" height="430" fill="#F4F6F9" stroke="#0062FF" stroke-width="1.5"/>
+  <text x="376" y="140" class="lbl mono blue">KV CACHE</text>
+  <rect x="392" y="168" width="416" height="88" fill="#0062FF"/>
+  <text x="600" y="206" class="box w" text-anchor="middle">keys K1 … K3</text>
+  <text x="600" y="230" class="sm w" text-anchor="middle">scored against the new query</text>
+  <rect x="392" y="272" width="416" height="88" fill="#FFFFFF" stroke="#0062FF"/>
+  <text x="600" y="310" class="box" text-anchor="middle">values V1 … V3</text>
+  <text x="600" y="334" class="sm" text-anchor="middle">mixed by those attention scores</text>
+  <rect x="392" y="376" width="416" height="88" fill="#E8F0FF" stroke="#0062FF"/>
+  <text x="600" y="414" class="box" text-anchor="middle">append K4, V4</text>
+  <text x="600" y="438" class="sm" text-anchor="middle">the new token joins the cache</text>
+  <text x="600" y="500" class="sm" text-anchor="middle">later steps read K1…K4 and V1…V4</text>
+
+  <rect x="910" y="110" width="250" height="430" fill="#F4F6F9" stroke="#C4C9D2"/>
+  <text x="926" y="140" class="lbl mono">NEW TOKEN</text>
+  <rect x="934" y="180" width="202" height="88" fill="#FFFFFF" stroke="#C4C9D2"/>
+  <text x="1035" y="218" class="box" text-anchor="middle">token 4</text>
+  <text x="1035" y="242" class="sm" text-anchor="middle">query Q4</text>
+  <rect x="934" y="300" width="202" height="88" fill="#FFFFFF" stroke="#C4C9D2"/>
+  <text x="1035" y="338" class="box" text-anchor="middle">attention</text>
+  <text x="1035" y="362" class="sm" text-anchor="middle">Q4 over cached K and V</text>
+  <rect x="934" y="420" width="202" height="70" fill="#FFFFFF" stroke="#C4C9D2"/>
+  <text x="1035" y="450" class="box" text-anchor="middle">next token</text>
+  <text x="1035" y="472" class="sm" text-anchor="middle">then decode continues</text>
+
+  <path d="M290 250 L360 250" stroke="#5A616D" stroke-width="1.5" marker-end="url(#ag)"/>
+  <path d="M840 250 L910 250" stroke="#0062FF" stroke-width="1.5" marker-end="url(#ab)"/>
+  <text x="600" y="590" class="sm" text-anchor="middle">Without the cache, token 4 would recompute K1…K3 and V1…V3 at every layer.</text>
+</svg>

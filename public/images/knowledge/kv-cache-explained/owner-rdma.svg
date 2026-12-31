@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680">
+  <style>
+    text { font-family: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; fill: #0B0E14; }
+    .mono { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .h { font-size: 22px; font-weight: 600; }
+    .box { font-size: 15px; font-weight: 600; }
+    .sm { font-size: 13px; fill: #424853; }
+    .lbl { font-size: 12px; letter-spacing: 1px; fill: #5A616D; }
+    .w { fill: #FFFFFF; }
+    .blue { fill: #0062FF; }
+  </style>
+  <defs>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#0062FF"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#FF5E14"/></marker>
+  </defs>
+  <rect width="1200" height="680" fill="#FFFFFF"/>
+  <text x="40" y="48" class="h">KV Cache Buckets: one owner drive, RDMA in both directions</text>
+  <text x="40" y="74" class="lbl mono">THE OWNER PULLS WRITES WITH AN RDMA READ AND PUSHES READS WITH AN RDMA WRITE</text>
+
+  <rect x="40" y="120" width="280" height="360" fill="#F4F6F9" stroke="#C4C9D2"/>
+  <text x="56" y="150" class="lbl mono">CLIENT</text>
+  <rect x="64" y="180" width="232" height="80" fill="#FFFFFF" stroke="#C4C9D2"/>
+  <text x="180" y="214" class="box" text-anchor="middle">registered buffer</text>
+  <text x="180" y="238" class="sm" text-anchor="middle">host or GPU memory</text>
+  <rect x="64" y="284" width="232" height="80" fill="#FFFFFF" stroke="#C4C9D2"/>
+  <text x="180" y="318" class="box" text-anchor="middle">cache page</text>
+  <text x="180" y="342" class="sm" text-anchor="middle">keyed by prefix hash</text>
+  <text x="180" y="410" class="sm" text-anchor="middle">a miss means recompute</text>
+  <text x="180" y="434" class="sm" text-anchor="middle">the prefix on the GPU</text>
+
+  <rect x="460" y="120" width="280" height="360" fill="#F4F6F9" stroke="#0062FF" stroke-width="1.5"/>
+  <text x="476" y="150" class="lbl mono blue">OWNER NODE</text>
+  <rect x="484" y="180" width="232" height="80" fill="#0062FF"/>
+  <text x="600" y="214" class="box w" text-anchor="middle">starts RDMA</text>
+  <text x="600" y="238" class="sm w" text-anchor="middle">NIXL S3-over-RDMA path</text>
+  <rect x="484" y="284" width="232" height="80" fill="#FFFFFF" stroke="#0062FF"/>
+  <text x="600" y="318" class="box" text-anchor="middle">one drive</text>
+  <text x="600" y="342" class="sm" text-anchor="middle">entry stored whole</text>
+  <text x="600" y="410" class="sm" text-anchor="middle">no slicing, no parity</text>
+  <text x="600" y="434" class="sm" text-anchor="middle">checksum miss on mismatch</text>
+
+  <rect x="880" y="120" width="280" height="360" fill="#F4F6F9" stroke="#C4C9D2"/>
+  <text x="896" y="150" class="lbl mono">OTHER BUCKETS</text>
+  <rect x="904" y="180" width="232" height="80" fill="#FFFFFF" stroke="#C4C9D2"/>
+  <text x="1020" y="214" class="box" text-anchor="middle">model weights</text>
+  <text x="1020" y="238" class="sm" text-anchor="middle">erasure-coded objects</text>
+  <rect x="904" y="284" width="232" height="80" fill="#FFFFFF" stroke="#C4C9D2"/>
+  <text x="1020" y="318" class="box" text-anchor="middle">durable data</text>
+  <text x="1020" y="342" class="sm" text-anchor="middle">parity and healing</text>
+  <text x="1020" y="410" class="sm" text-anchor="middle">ordinary buckets keep</text>
+  <text x="1020" y="434" class="sm" text-anchor="middle">the object layer</text>
+
+  <path d="M320 250 C 380 250, 400 210, 460 210" stroke="#FF5E14" stroke-width="1.8" fill="none" marker-end="url(#ao)"/>
+  <text x="390" y="198" class="sm" text-anchor="middle">write: RDMA read</text>
+  <path d="M460 330 C 400 330, 380 370, 320 370" stroke="#0062FF" stroke-width="1.8" fill="none" marker-end="url(#ab)"/>
+  <text x="390" y="400" class="sm" text-anchor="middle">read: RDMA write</text>
+
+  <text x="600" y="540" class="sm" text-anchor="middle">A missing, stale, or checksum-mismatched entry is a miss.</text>
+  <text x="600" y="566" class="sm" text-anchor="middle">Reads do not delay eviction. Age-based eviction is off unless max_age_secs is set.</text>
+  <text x="600" y="620" class="lbl mono" text-anchor="middle">RUSTFS KV CACHE BUCKETS · ALPHA</text>
+</svg>
