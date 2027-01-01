@@ -53,7 +53,7 @@ jobs:
 
       - name: Validate SEO and redirects
         run: |
-          node --test scripts/generate-sitemap.test.mjs scripts/seo-metadata.test.mjs scripts/discovery.test.mjs scripts/generate-ai-artifacts.test.mjs lib/analytics.test.ts
+          node --test scripts/submit-indexnow.test.mjs scripts/generate-sitemap.test.mjs scripts/seo-metadata.test.mjs scripts/discovery.test.mjs scripts/generate-ai-artifacts.test.mjs lib/analytics.test.ts
           python3 scripts/check-site-links.py
           pnpm run test:site-worker
 
@@ -86,16 +86,4 @@ jobs:
       - name: Push to IndexNow
         env:
           INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
-          HOST: rustfs.com
-        run: |
-          URLS=$(grep -oP '(?<=<loc>)[^<]+' out/sitemap.xml)
-          JSON=$(jq -n \
-            --arg host "$HOST" \
-            --arg key "$INDEXNOW_KEY" \
-            --arg keyLoc "https://$HOST/$INDEXNOW_KEY.txt" \
-            --argjson urls "$(echo "$URLS" | jq -R . | jq -s .)" \
-            '{host:$host, key:$key, keyLocation:$keyLoc, urlList:$urls}')
-          curl -X POST "https://api.indexnow.org/indexnow" \
-            -H "Content-Type: application/json" \
-            -d "$JSON" \
-            -w "\nIndexNow HTTP %{http_code}\n"
+        run: node scripts/submit-indexnow.mjs

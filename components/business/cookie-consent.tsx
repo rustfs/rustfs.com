@@ -5,6 +5,7 @@ import {
   CONSENT_VERSION,
   getConsentSnapshot,
   parseConsent,
+  withPageTitle,
   type ConsentRecord,
 } from '@/lib/analytics'
 import { Button } from '@/components/ui/button'
@@ -130,13 +131,14 @@ function GoogleAnalytics({ measurementId }: { measurementId: string }) {
   const pathname = usePathname()
   const previousPathname = useRef<string | null>(null)
 
-  useEffect(() => {
+  useEffect(() => withPageTitle((title) => {
+    if (window.location.pathname !== pathname) return
     if (previousPathname.current === pathname || !parseConsent(getConsentSnapshot())?.analytics) return
 
     const page = {
       page_location: `${window.location.origin}${pathname}`,
       page_path: pathname,
-      page_title: document.title,
+      page_title: title,
       page_referrer: previousPathname.current
         ? `${window.location.origin}${previousPathname.current}`
         : document.referrer.split(/[?#]/, 1)[0],
@@ -174,7 +176,7 @@ function GoogleAnalytics({ measurementId }: { measurementId: string }) {
     }
 
     previousPathname.current = pathname
-  }, [measurementId, pathname])
+  }), [measurementId, pathname])
 
   return (
     <Script
