@@ -165,13 +165,15 @@ function GoogleAnalytics({ measurementId }: { measurementId: string }) {
         anonymize_ip: true,
         send_page_view: false,
       })
+      // The shared web stream measures history changes. Supply just the
+      // initial view on consent, since config suppresses its page-load hit.
+      window.gtag('event', 'page_view', page)
     } else {
+      // Keep custom event context current without duplicating automatic views.
       window.gtag?.('set', page)
     }
 
-    // Manual SPA tracking also requires history-based page views off in GA4.
     previousPathname.current = pathname
-    window.gtag?.('event', 'page_view', page)
   }, [measurementId, pathname])
 
   return (
