@@ -47,3 +47,15 @@
 /product/rdma /product/rdma/ 301
 /product/security-compliance /product/security-compliance/ 301
 /rustfs-config-generator /rustfs-config-generator/ 301
+
+# Retired download, release and blog taxonomy paths.
+/downloads /download/ 301
+/downloads/ /download/ 301
+/blog/announcing-rustfs-1.0.0-ga /blog/announcing-rustfs-1-0-0-ga/ 301
+/blog/announcing-rustfs-1.0.0-ga/ /blog/announcing-rustfs-1-0-0-ga/ 301
+/tags/helm /blog/tag/helm/ 301
+/tags/helm/ /blog/tag/helm/ 301
+/tags/integrations /blog/integration/ 301
+/tags/integrations/ /blog/integration/ 301
+/topics/integrations /blog/integration/ 301
+/topics/integrations/ /blog/integration/ 301

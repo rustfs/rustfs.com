@@ -1,5 +1,7 @@
 'use client'
 
+import { findLinuxReleaseAsset, verifiedLinuxVersion } from '@/lib/linux-download'
+import { dockerTrial, helmTrial } from '@/lib/install-commands'
 import { Button } from '@/components/ui/button'
 import { trackDownloadClick } from '@/lib/analytics'
 import { cn, docs_url } from '@/lib/utils'
@@ -28,27 +30,6 @@ import InstallationTopology from './installation-topology'
 
 interface ServerDownloadPageProps {
   release: GitHubRelease | null;
-}
-
-const linuxZipDownloadBase = 'https://dl.rustfs.com/artifacts/rustfs/release';
-const linuxPackageDownloadBase = 'https://dl.rustfs.com/artifacts/rustfs/packages/release';
-
-function findReleaseAsset(
-  release: GitHubRelease | null,
-  patterns: RegExp[],
-  fallbackName: string,
-  downloadBase: string,
-) {
-  const asset = release?.assets.find((candidate) =>
-    patterns.some((pattern) => pattern.test(candidate.name))
-  );
-  const filename = asset?.name ?? fallbackName;
-
-  return {
-    url: `${downloadBase}/${filename}`,
-    filename,
-    isDirect: true,
-  };
 }
 
 function SectionHeader({
@@ -196,7 +177,7 @@ function ArtifactButton({
 }
 
 type ServerInstallPath = {
-  id: string;
+  id: 'linux' | 'docker' | 'compose' | 'kubernetes' | 'workstation' | 'windows';
   label: string;
   title: string;
   summary: string;
@@ -317,7 +298,7 @@ function WindowsLauncherInstall() {
   );
 }
 
-type ReleaseDownloadAsset = ReturnType<typeof findReleaseAsset>;
+type ReleaseDownloadAsset = NonNullable<ReturnType<typeof findLinuxReleaseAsset>>;
 
 const linuxInstallScript = [
   'curl -O https://rustfs.com/install_rustfs.sh && bash install_rustfs.sh',
@@ -347,20 +328,18 @@ function ServerPackageCard({
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{arch}</p>
         <h3 className="mt-2 truncate text-base font-semibold text-foreground">{title}</h3>
       </div>
-      {asset.isDirect ? (
-        <DownloadIcon className="motion-arrow size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
-      ) : (
-        <ArrowUpRightIcon className="motion-arrow size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
-      )}
+      <DownloadIcon className="motion-arrow size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
     </a>
   );
 }
 
 function ServerInstallCommandCard({
+  method,
   title,
   summary,
   code,
 }: {
+  method: 'script' | 'rpm' | 'deb';
   title: string;
   summary: string;
   code: string[];
@@ -369,7 +348,7 @@ function ServerInstallCommandCard({
     <div className="border border-border bg-background/50 p-5 sm:p-6">
       <h3 className="text-base font-semibold text-foreground">{title}</h3>
       <p className="mt-2 text-sm leading-7 text-muted-foreground">{summary}</p>
-      <CodeBlock code={code} title={title} className="mt-5" />
+      <CodeBlock install={{ product: 'server', method }} code={code} title={title} className="mt-5" />
     </div>
   );
 }
@@ -379,61 +358,15 @@ type LinuxServerMethod = {
   label: string;
 };
 
-function gnuPackageFallback(arch: 'x86_64' | 'aarch64', extension: 'deb' | 'rpm', release: GitHubRelease | null) {
-  const tag = release?.tag_name.replace(/^v/, '');
-  const versionLabel = tag ? `v${tag}` : 'latest';
-  return `rustfs-linux-${arch}-gnu-${versionLabel}.${extension}`;
-}
-
 function LinuxServerInstall({ release }: { release: GitHubRelease | null }) {
-  const x86Musl = findReleaseAsset(
-    release,
-    [/rustfs-linux-x86_64-musl.*\.zip/i],
-    'rustfs-linux-x86_64-musl-latest.zip',
-    linuxZipDownloadBase,
-  );
-  const x86Gnu = findReleaseAsset(
-    release,
-    [/rustfs-linux-x86_64-gnu.*\.zip/i],
-    'rustfs-linux-x86_64-gnu-latest.zip',
-    linuxZipDownloadBase,
-  );
-  const armMusl = findReleaseAsset(
-    release,
-    [/rustfs-linux-aarch64-musl.*\.zip/i],
-    'rustfs-linux-aarch64-musl-latest.zip',
-    linuxZipDownloadBase,
-  );
-  const armGnu = findReleaseAsset(
-    release,
-    [/rustfs-linux-aarch64-gnu.*\.zip/i],
-    'rustfs-linux-aarch64-gnu-latest.zip',
-    linuxZipDownloadBase,
-  );
-  const debAmd64 = findReleaseAsset(
-    release,
-    [/rustfs-linux-x86_64-gnu.*\.deb$/i],
-    gnuPackageFallback('x86_64', 'deb', release),
-    linuxPackageDownloadBase,
-  );
-  const debArm64 = findReleaseAsset(
-    release,
-    [/rustfs-linux-aarch64-gnu.*\.deb$/i],
-    gnuPackageFallback('aarch64', 'deb', release),
-    linuxPackageDownloadBase,
-  );
-  const rpmX86 = findReleaseAsset(
-    release,
-    [/rustfs-linux-x86_64-gnu.*\.rpm$/i],
-    gnuPackageFallback('x86_64', 'rpm', release),
-    linuxPackageDownloadBase,
-  );
-  const rpmArm64 = findReleaseAsset(
-    release,
-    [/rustfs-linux-aarch64-gnu.*\.rpm$/i],
-    gnuPackageFallback('aarch64', 'rpm', release),
-    linuxPackageDownloadBase,
-  );
+  const x86Musl = findLinuxReleaseAsset(release, 'x86_64', 'musl', 'zip');
+  const x86Gnu = findLinuxReleaseAsset(release, 'x86_64', 'gnu', 'zip');
+  const armMusl = findLinuxReleaseAsset(release, 'aarch64', 'musl', 'zip');
+  const armGnu = findLinuxReleaseAsset(release, 'aarch64', 'gnu', 'zip');
+  const debAmd64 = findLinuxReleaseAsset(release, 'x86_64', 'gnu', 'deb');
+  const debArm64 = findLinuxReleaseAsset(release, 'aarch64', 'gnu', 'deb');
+  const rpmX86 = findLinuxReleaseAsset(release, 'x86_64', 'gnu', 'rpm');
+  const rpmArm64 = findLinuxReleaseAsset(release, 'aarch64', 'gnu', 'rpm');
   const methods: LinuxServerMethod[] = [
     { id: 'binary', label: 'Binary' },
     { id: 'rpm', label: 'RPM' },
@@ -441,6 +374,12 @@ function LinuxServerInstall({ release }: { release: GitHubRelease | null }) {
   ];
   const [activeMethodId, setActiveMethodId] = useState<LinuxServerMethod['id']>(methods[0].id);
   const activeMethod = methods.find((method) => method.id === activeMethodId) ?? methods[0];
+
+  const packages = {
+    binary: [x86Musl, x86Gnu, armMusl, armGnu],
+    rpm: [rpmX86, rpmArm64],
+    deb: [debAmd64, debArm64],
+  }[activeMethod.id];
 
   const handleMethodKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex = index;
@@ -503,15 +442,16 @@ function LinuxServerInstall({ release }: { release: GitHubRelease | null }) {
         {activeMethod.id === 'binary' ? (
           <div>
             <ServerInstallCommandCard
+              method="script"
               title="Install script"
               summary="Automated install script for Linux hosts. Selects the matching build and sets up the RustFS service."
               code={linuxInstallScript}
             />
             <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <ArtifactButton href={x86Musl.url} label="x86_64 MUSL" icon={<LinuxIcon className="size-4" />} />
-              <ArtifactButton href={x86Gnu.url} label="x86_64 GNU" icon={<LinuxIcon className="size-4" />} />
-              <ArtifactButton href={armMusl.url} label="ARM64 MUSL" icon={<LinuxIcon className="size-4" />} />
-              <ArtifactButton href={armGnu.url} label="ARM64 GNU" icon={<LinuxIcon className="size-4" />} />
+              {x86Musl && <ArtifactButton href={x86Musl.url} label="x86_64 MUSL" icon={<LinuxIcon className="size-4" />} />}
+              {x86Gnu && <ArtifactButton href={x86Gnu.url} label="x86_64 GNU" icon={<LinuxIcon className="size-4" />} />}
+              {armMusl && <ArtifactButton href={armMusl.url} label="ARM64 MUSL" icon={<LinuxIcon className="size-4" />} />}
+              {armGnu && <ArtifactButton href={armGnu.url} label="ARM64 GNU" icon={<LinuxIcon className="size-4" />} />}
             </div>
           </div>
         ) : null}
@@ -519,28 +459,34 @@ function LinuxServerInstall({ release }: { release: GitHubRelease | null }) {
         {activeMethod.id === 'rpm' ? (
           <div>
             <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-              <ServerPackageCard title="RPM x86_64" arch="x86_64 gnu rpm" asset={rpmX86} />
-              <ServerPackageCard title="RPM aarch64" arch="aarch64 gnu rpm" asset={rpmArm64} />
+              {rpmX86 && <ServerPackageCard title="RPM x86_64" arch="x86_64 gnu rpm" asset={rpmX86} />}
+              {rpmArm64 && <ServerPackageCard title="RPM aarch64" arch="aarch64 gnu rpm" asset={rpmArm64} />}
             </div>
             <div className="mt-6 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-              <ServerInstallCommandCard
-                title="RPM x86_64"
-                summary="Install the GNU RPM on RHEL, Rocky, AlmaLinux, Fedora, or compatible distributions."
-                code={[
-                  `curl -O ${rpmX86.url}`,
-                  `sudo rpm -ivh ${rpmX86.filename}`,
-                  'rustfs --version',
-                ]}
-              />
-              <ServerInstallCommandCard
-                title="RPM aarch64"
-                summary="Use the aarch64 GNU RPM on 64-bit ARM hosts with glibc."
-                code={[
-                  `curl -O ${rpmArm64.url}`,
-                  `sudo rpm -ivh ${rpmArm64.filename}`,
-                  'rustfs --version',
-                ]}
-              />
+              {rpmX86 && (
+                <ServerInstallCommandCard
+                  method="rpm"
+                  title="RPM x86_64"
+                  summary="Install the GNU RPM on RHEL, Rocky, AlmaLinux, Fedora, or compatible distributions."
+                  code={[
+                    `curl -fLO ${rpmX86.url} &&`,
+                    `sudo rpm -ivh ${rpmX86.filename} &&`,
+                    'rustfs --version',
+                  ]}
+                />
+              )}
+              {rpmArm64 && (
+                <ServerInstallCommandCard
+                  method="rpm"
+                  title="RPM aarch64"
+                  summary="Use the aarch64 GNU RPM on 64-bit ARM hosts with glibc."
+                  code={[
+                    `curl -fLO ${rpmArm64.url} &&`,
+                    `sudo rpm -ivh ${rpmArm64.filename} &&`,
+                    'rustfs --version',
+                  ]}
+                />
+              )}
             </div>
           </div>
         ) : null}
@@ -548,35 +494,46 @@ function LinuxServerInstall({ release }: { release: GitHubRelease | null }) {
         {activeMethod.id === 'deb' ? (
           <div>
             <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-              <ServerPackageCard title="DEB amd64" arch="amd64 gnu deb" asset={debAmd64} />
-              <ServerPackageCard title="DEB arm64" arch="arm64 gnu deb" asset={debArm64} />
+              {debAmd64 && <ServerPackageCard title="DEB amd64" arch="amd64 gnu deb" asset={debAmd64} />}
+              {debArm64 && <ServerPackageCard title="DEB arm64" arch="arm64 gnu deb" asset={debArm64} />}
             </div>
             <div className="mt-6 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-              <ServerInstallCommandCard
-                title="DEB amd64"
-                summary="Install the GNU DEB package on Debian, Ubuntu, and other Debian-based distributions."
-                code={[
-                  `curl -O ${debAmd64.url}`,
-                  `sudo dpkg -i ${debAmd64.filename}`,
-                  'rustfs --version',
-                ]}
-              />
-              <ServerInstallCommandCard
-                title="DEB arm64"
-                summary="Use the arm64 GNU DEB package on 64-bit ARM Debian or Ubuntu hosts."
-                code={[
-                  `curl -O ${debArm64.url}`,
-                  `sudo dpkg -i ${debArm64.filename}`,
-                  'rustfs --version',
-                ]}
-              />
+              {debAmd64 && (
+                <ServerInstallCommandCard
+                  method="deb"
+                  title="DEB amd64"
+                  summary="Install the GNU DEB package on Debian, Ubuntu, and other Debian-based distributions."
+                  code={[
+                    `curl -fLO ${debAmd64.url} &&`,
+                    `sudo dpkg -i ${debAmd64.filename} &&`,
+                    'rustfs --version',
+                  ]}
+                />
+              )}
+              {debArm64 && (
+                <ServerInstallCommandCard
+                  method="deb"
+                  title="DEB arm64"
+                  summary="Use the arm64 GNU DEB package on 64-bit ARM Debian or Ubuntu hosts."
+                  code={[
+                    `curl -fLO ${debArm64.url} &&`,
+                    `sudo dpkg -i ${debArm64.filename} &&`,
+                    'rustfs --version',
+                  ]}
+                />
+              )}
             </div>
           </div>
         ) : null}
 
         <div className="mt-8">
           <Note type="info">
-            Linux binaries and GNU DEB/RPM packages are served from dl.rustfs.com using filenames from the latest release.
+            {release
+              ? `Files match RustFS ${release.tag_name}. Check your architecture and C library before installing.`
+              : `The latest release list is unavailable. Download buttons use verified RustFS ${verifiedLinuxVersion} files. The script may install a newer version.`}
+            {packages.some(asset => !asset) && (
+              <> Some builds are unavailable. Check the <a href={release?.html_url ?? 'https://github.com/rustfs/rustfs/releases'} className="underline">GitHub release assets</a>.</>
+            )}
           </Note>
         </div>
       </div>
@@ -590,11 +547,7 @@ function KubernetesInstallCommands() {
       id: 'helm-chart',
       label: 'Helm Chart',
       title: 'Helm Chart install',
-      command: [
-        'helm repo add rustfs https://charts.rustfs.com',
-        'helm repo update',
-        'helm install rustfs rustfs/rustfs --namespace rustfs --create-namespace',
-      ],
+      command: helmTrial,
     },
     {
       id: 'operator',
@@ -634,6 +587,7 @@ function KubernetesInstallCommands() {
         })}
       </div>
       <CodeBlock
+        install={{ product: 'server', method: activeMethod.id === 'operator' ? 'operator' : 'helm' }}
         title={activeMethod.title}
         code={activeMethod.command}
         className="border-brand/60 shadow-[0_0_0_1px_rgba(39,112,246,0.18),0_18px_60px_rgba(39,112,246,0.12)]"
@@ -666,15 +620,11 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
       id: 'docker',
       label: 'Docker',
       title: 'Run a persistent container',
-      summary: 'Use Docker for local development, S3 client testing, and a clean, disposable runtime.',
+      summary: 'For a local trial, export unique RUSTFS_ACCESS_KEY and RUSTFS_SECRET_KEY values in your shell. Use the same credentials in the Console on port 9001.',
       bestFor: 'Local dev, demos, smoke tests',
       Icon: DockerIcon,
       commandTitle: 'Single-node container',
-      command: [
-        'docker volume create rustfs-data',
-        'docker run -d --name rustfs -p 9000:9000 -p 9001:9001 -v rustfs-data:/data rustfs/rustfs:latest /data',
-        'docker logs -f rustfs',
-      ],
+      command: dockerTrial,
       chips: ['9000 S3 API', '9001 Console', '/data volume'],
     },
     {
@@ -700,11 +650,7 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
       bestFor: 'Kubernetes, GitOps, cluster rollout',
       Icon: KubernetesIcon,
       commandTitle: 'Helm install',
-      command: [
-        'helm repo add rustfs https://charts.rustfs.com',
-        'helm repo update',
-        'helm install rustfs rustfs/rustfs --namespace rustfs --create-namespace',
-      ],
+      command: helmTrial,
       chips: ['StatefulSet', 'PVC backed', 'Ingress ready'],
     },
     {
@@ -830,6 +776,7 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
             <WindowsLauncherInstall />
           ) : activePath.command && activePath.commandTitle ? (
             <CodeBlock
+              install={{ product: 'server', method: activePath.id === 'workstation' ? 'homebrew' : activePath.id }}
               title={activePath.commandTitle}
               code={activePath.command}
               className="border-brand/60 shadow-[0_0_0_1px_rgba(39,112,246,0.18),0_18px_60px_rgba(39,112,246,0.12)]"
@@ -920,7 +867,7 @@ export default function DownloadPageClient() {
 
           <div className="mt-14 grid gap-4 md:grid-cols-2">
             <ProductDownloadLink
-              href="/download/server"
+              href="/download/server/"
               eyebrow="Data service"
               title="RustFS Server"
               description="Deploy the S3-compatible object storage server via binaries, containers, or Kubernetes."
@@ -928,7 +875,7 @@ export default function DownloadPageClient() {
               Icon={ServerIcon}
             />
             <ProductDownloadLink
-              href="/download/cli"
+              href="/download/cli/"
               eyebrow="Admin CLI"
               title="RustFS CLI Client (rc)"
               description="Use rc for bucket, object, cluster, identity, and operational workflows."
@@ -938,6 +885,10 @@ export default function DownloadPageClient() {
           </div>
 
           <p className="mt-8 text-center text-sm font-semibold text-muted-foreground">
+            <a className="text-brand transition-colors hover:text-foreground" href="https://docs.rustfs.com/en/installation/container/docker">Docker quick start</a>{' · '}
+            <a className="text-brand transition-colors hover:text-foreground" href="https://docs.rustfs.com/en/installation/cloud-native">Kubernetes setup</a>{' · '}
+            <a className="text-brand transition-colors hover:text-foreground" href="https://docs.rustfs.com/en/reference/s3-compatibility">S3 compatibility matrix</a>{' · '}
+            <a className="text-brand transition-colors hover:text-foreground" href="https://docs.rustfs.com/en/reference/minio-migration">S3 migration requirements</a>{' · '}
             Need help?{' '}
             <Link href="/contact-us/" className="text-brand transition-colors hover:text-foreground">
               Talk to our team →
@@ -1027,6 +978,13 @@ export function ServerDownloadPage({ release }: ServerDownloadPageProps) {
                   Installation Documentation
                 </a>
                 .
+              </li>
+              <li>
+                Match the package to your CPU architecture and compare its SHA-256 digest with the published checksum for that release when available.
+              </li>
+              <li>
+                Check that <code>GET /health/ready</code> returns HTTP 200 on the S3 endpoint. In the{" "}
+                <a className="font-semibold text-brand hover:text-foreground" href="https://docs.rustfs.com/en/administration/console">Console</a>, upload a test object, download it and compare its contents.
               </li>
             </ul>
           </aside>

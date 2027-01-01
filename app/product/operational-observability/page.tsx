@@ -1,10 +1,11 @@
+import { pageSharing } from "@/lib/page-sharing";
 import Operations from "@/components/business/product/operations";
 import FeaturePage, { ProductBenefits } from "@/components/business/feature-page";
 import { operationsSections } from "@/components/business/product/operations-sections";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "product/operational-observability/" },
+  ...pageSharing("/product/operational-observability/"),
   title: "Cluster Operations & OpenTelemetry Observability | RustFS",
   description: "Manage RustFS clusters with the Web Console, the rc CLI, and native OpenTelemetry observability. Integrate with Prometheus, Grafana, and Loki for real-time cluster visibility.",
   keywords: [

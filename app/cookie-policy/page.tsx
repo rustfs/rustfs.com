@@ -1,9 +1,10 @@
+import { pageSharing } from "@/lib/page-sharing";
 import type { Metadata } from 'next'
 
 import { CookieSettingsButton } from '@/components/business/cookie-consent'
 
 export const metadata: Metadata = {
-  alternates: { canonical: "cookie-policy/" },
+  ...pageSharing("/cookie-policy/"),
   title: 'Cookie Policy | RustFS',
   description: 'Learn how RustFS uses cookies and similar technologies on rustfs.com.',
 }

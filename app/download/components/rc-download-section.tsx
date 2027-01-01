@@ -34,16 +34,17 @@ const cliPackageRegexes = {
 function findAsset(
   release: GitHubRelease | null,
   patterns: RegExp[],
-  fallbackName: string,
 ) {
   const asset = release?.assets.find((candidate) =>
+    /^[A-Za-z0-9][A-Za-z0-9._+-]*$/.test(candidate.name) &&
+    /^https:\/\/github\.com\/rustfs\/cli\/releases\/download\/[\w.+-]+\/[\w.+-]+$/.test(candidate.browser_download_url) &&
     patterns.some((pattern) => pattern.test(candidate.name))
   );
 
   if (!asset) {
     return {
       url: release?.html_url ?? releaseFallbackUrl,
-      filename: fallbackName,
+      filename: '',
       isDirect: false,
     };
   }
@@ -72,8 +73,8 @@ function CliPackageCard({
       data-block-hover=""
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`${title} package: ${asset.filename}`}
-      title={asset.filename}
+      aria-label={asset.isDirect ? `${title} package: ${asset.filename}` : `Find ${title} on GitHub Releases`}
+      title={asset.isDirect ? asset.filename : 'View GitHub Releases'}
       onClick={() => trackDownloadClick(asset.url, title, "rc_package")}
       className="motion-card group flex min-h-24 min-w-0 items-center justify-between gap-4 border border-border bg-card p-5 transition-colors hover:border-foreground/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
@@ -91,19 +92,34 @@ function CliPackageCard({
 }
 
 function InstallCommandCard({
+  asset,
+  method,
   title,
   summary,
-  code,
 }: {
+  asset: DownloadAsset;
+  method: 'binary' | 'rpm' | 'deb';
   title: string;
   summary: string;
-  code: string[];
 }) {
+  const install = method === 'binary'
+    ? [`tar -xzf ${asset.filename}`, 'sudo install -m 0755 rc /usr/local/bin/rc']
+    : [method === 'rpm' ? `sudo rpm -ivh ${asset.filename}` : `sudo dpkg -i ${asset.filename}`];
+
   return (
     <div className="border border-border bg-background/50 p-5 sm:p-6">
       <h3 className="text-base font-semibold text-foreground">{title}</h3>
-      <p className="mt-2 text-sm leading-7 text-muted-foreground">{summary}</p>
-      <CodeBlock code={code} title={title} className="mt-5" />
+      <p className="mt-2 text-sm leading-7 text-muted-foreground">
+        {asset.isDirect ? summary : 'Open GitHub Releases using the link above and choose the package for this architecture and format.'}
+      </p>
+      {asset.isDirect && (
+        <CodeBlock
+          code={[`curl -fL -o "${asset.filename}" "${asset.url}"`, ...install, 'rc --help']}
+          install={{ product: 'cli', method }}
+          title={title}
+          className="mt-5"
+        />
+      )}
     </div>
   );
 }
@@ -118,7 +134,7 @@ function MacOSInstallCard() {
       <p className="mt-3 text-sm leading-7 text-muted-foreground">
         The fastest way to install rc on macOS with Homebrew.
       </p>
-      <CodeBlock code={['brew install rustfs/tap/rc', 'rc --help']} title="macOS" className="mt-5" />
+      <CodeBlock install={{ product: 'cli', method: 'homebrew' }} code={['brew install rustfs/tap/rc', 'rc --help']} title="macOS" className="mt-5" />
     </article>
   );
 }
@@ -139,6 +155,7 @@ function WindowsInstallCard() {
           'scoop install rustfs/rc',
           'rc --help',
         ]}
+        install={{ product: 'cli', method: 'scoop' }}
         title="Windows"
         className="mt-5"
       />
@@ -312,24 +329,16 @@ function LinuxBinarySection({
             </div>
             <div className="mt-6 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
               <InstallCommandCard
+                asset={linuxX86}
+                method="binary"
                 title="Binary x86_64"
                 summary="Download the Linux tarball, extract it, and place rc on your PATH."
-                code={[
-                  `curl -O ${linuxX86.url}`,
-                  `tar -xzf ${linuxX86.filename}`,
-                  'sudo install -m 0755 rc /usr/local/bin/rc',
-                  'rc --help',
-                ]}
               />
               <InstallCommandCard
+                asset={linuxArm}
+                method="binary"
                 title="Binary ARM64"
                 summary="Use the ARM64 tarball when your Linux host runs on Graviton or other aarch64 hardware."
-                code={[
-                  `curl -O ${linuxArm.url}`,
-                  `tar -xzf ${linuxArm.filename}`,
-                  'sudo install -m 0755 rc /usr/local/bin/rc',
-                  'rc --help',
-                ]}
               />
             </div>
           </div>
@@ -343,22 +352,16 @@ function LinuxBinarySection({
             </div>
             <div className="mt-6 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
               <InstallCommandCard
+                asset={rpmX86}
+                method="rpm"
                 title="RPM x86_64"
                 summary="Install rc with rpm on RHEL, Rocky, AlmaLinux, Fedora, or compatible distributions."
-                code={[
-                  `curl -O ${rpmX86.url}`,
-                  `sudo rpm -ivh ${rpmX86.filename}`,
-                  'rc --help',
-                ]}
               />
               <InstallCommandCard
+                asset={rpmArm64}
+                method="rpm"
                 title="RPM aarch64"
                 summary="Install the aarch64 RPM on 64-bit ARM Linux systems."
-                code={[
-                  `curl -O ${rpmArm64.url}`,
-                  `sudo rpm -ivh ${rpmArm64.filename}`,
-                  'rc --help',
-                ]}
               />
             </div>
           </div>
@@ -372,22 +375,16 @@ function LinuxBinarySection({
             </div>
             <div className="mt-6 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
               <InstallCommandCard
+                asset={debAmd64}
+                method="deb"
                 title="DEB amd64"
                 summary="Install rc with dpkg on Debian, Ubuntu, and other Debian-based distributions."
-                code={[
-                  `curl -O ${debAmd64.url}`,
-                  `sudo dpkg -i ${debAmd64.filename}`,
-                  'rc --help',
-                ]}
               />
               <InstallCommandCard
+                asset={debArm64}
+                method="deb"
                 title="DEB arm64"
                 summary="Install the ARM64 DEB package on 64-bit ARM Debian or Ubuntu systems."
-                code={[
-                  `curl -O ${debArm64.url}`,
-                  `sudo dpkg -i ${debArm64.filename}`,
-                  'rc --help',
-                ]}
               />
             </div>
           </div>
@@ -406,37 +403,12 @@ function LinuxBinarySection({
 export default function RcDownloadSection({ cliRelease }: RcDownloadSectionProps) {
   const version = cliRelease ? formatVersion(cliRelease.tag_name) : 'latest';
   const releaseUrl = cliRelease?.html_url ?? releaseFallbackUrl;
-  const packageVersion = cliRelease?.tag_name.replace(/^v/, '') ?? 'latest';
-  const linuxX86 = findAsset(
-    cliRelease,
-    [/rustfs-cli-linux-(amd64|x86_64).*\.tar\.gz/i],
-    'rustfs-cli-linux-amd64-latest.tar.gz',
-  );
-  const linuxArm = findAsset(
-    cliRelease,
-    [/rustfs-cli-linux-(arm64|aarch64).*\.tar\.gz/i],
-    'rustfs-cli-linux-arm64-latest.tar.gz',
-  );
-  const debAmd64 = findAsset(
-    cliRelease,
-    cliPackageRegexes.debAmd64,
-    `rustfs-cli_${packageVersion}_amd64.deb`,
-  );
-  const debArm64 = findAsset(
-    cliRelease,
-    cliPackageRegexes.debArm64,
-    `rustfs-cli_${packageVersion}_arm64.deb`,
-  );
-  const rpmX86 = findAsset(
-    cliRelease,
-    cliPackageRegexes.rpmX86,
-    `rustfs-cli-${packageVersion}-1.x86_64.rpm`,
-  );
-  const rpmArm64 = findAsset(
-    cliRelease,
-    cliPackageRegexes.rpmArm64,
-    `rustfs-cli-${packageVersion}-1.aarch64.rpm`,
-  );
+  const linuxX86 = findAsset(cliRelease, [/rustfs-cli-linux-(amd64|x86_64).*\.tar\.gz$/i]);
+  const linuxArm = findAsset(cliRelease, [/rustfs-cli-linux-(arm64|aarch64).*\.tar\.gz$/i]);
+  const debAmd64 = findAsset(cliRelease, cliPackageRegexes.debAmd64);
+  const debArm64 = findAsset(cliRelease, cliPackageRegexes.debArm64);
+  const rpmX86 = findAsset(cliRelease, cliPackageRegexes.rpmX86);
+  const rpmArm64 = findAsset(cliRelease, cliPackageRegexes.rpmArm64);
   const methods: CliInstallMethod[] = [
     { id: 'linux', label: 'Linux', Icon: LinuxIcon },
     { id: 'docker', label: 'Docker', Icon: DockerIcon },

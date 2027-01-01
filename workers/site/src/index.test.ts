@@ -116,6 +116,12 @@ test("permanently redirects locale, duplicate contact, and legacy replication UR
     throw new Error("redirects must not fall through to assets");
   });
   const cases = [
+    ["https://rustfs.com/downloads?ref=docs", "https://rustfs.com/download/?ref=docs"],
+    ["https://rustfs.com/downloads/?ref=docs", "https://rustfs.com/download/?ref=docs"],
+    ["https://rustfs.com/blog/announcing-rustfs-1.0.0-ga?ref=docs", "https://rustfs.com/blog/announcing-rustfs-1-0-0-ga/?ref=docs"],
+    ["https://rustfs.com/blog/announcing-rustfs-1.0.0-ga/?ref=docs", "https://rustfs.com/blog/announcing-rustfs-1-0-0-ga/?ref=docs"],
+    ["https://blog.rustfs.com/tags/helm/", "https://rustfs.com/blog/tag/helm/"],
+    ["https://blog.rustfs.com/topics/integrations/", "https://rustfs.com/blog/integration/"],
     ["https://rustfs.com/en", "https://rustfs.com/"],
     ["https://rustfs.com/en/", "https://rustfs.com/"],
     ["https://rustfs.com/zh", "https://rustfs.com.cn/"],

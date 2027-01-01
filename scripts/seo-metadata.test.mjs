@@ -29,6 +29,7 @@ test("sitemap pages have canonical URLs and essential search and sharing metadat
     assert.match(canonicalTags[0], new RegExp(`\\bhref="${url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`), url);
     assert.match(html, /<title>[^<]+<\/title>/, url);
     assert.ok(metaContent(html, "name", "description"), url);
+    assert.equal(metaContent(html, "property", "og:url"), url, url);
     assert.ok(metaContent(html, "property", "og:title"), url);
     assert.ok(metaContent(html, "property", "og:description"), url);
     assert.ok(metaContent(html, "property", "og:image"), url);

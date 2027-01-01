@@ -1,7 +1,8 @@
 ---
-title: "Step-by-Step: 2 Ways to Migrate from MinIO to RustFS"
+title: "S3 Migration: On-Demand Reads and Disk Compatibility"
 slug: two-ways-to-migrate-from-minio-to-rustfs
-description: "Learn two fast ways to migrate from MinIO to RustFS—an Apache 2.0-licensed, Rust-based S3-compatible object storage alternative—using in-place binary replacement or on-demand bucket migration."
+description: "Compare on-demand bucket migration with a disk compatibility test on isolated copies. Check the RustFS build, backup and recovery requirements first."
+updated: '2027-01-01'
 date: '2026-12-14T00:00:00.000Z'
 tags:
   - RustFS
@@ -12,13 +13,13 @@ tags:
 image: /images/blog/two-ways-to-migrate-from-minio-to-rustfs/cover.png
 ---
 
-Following the archival of [MinIO's open-source repository](https://github.com/minio/minio), tens of millions of open-source users are looking for a reliable MinIO alternative. **[RustFS](https://github.com/rustfs/rustfs)** is a distributed, S3-compatible [object storage](/knowledge-center/what-is-object-storage/) system written in Rust and released under the permissive [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), with over 37k stars on GitHub.
+> Check the [MinIO migration decision table](https://docs.rustfs.com/en/reference/minio-migration) before choosing a method. For RustFS 1.1.0, the [build matrix](https://github.com/rustfs/rustfs/blob/1.1.0/docs/architecture/minio-file-format-compat.md) distinguishes default and full builds from `m-compatible`. Confirm the source version, topology, encryption and rollback path. If a requirement is unverified, use an isolated S3 copy trial and leave the original volumes untouched.
 
-To make switching as smooth as possible, RustFS officially supports two ways to migrate your data from MinIO: **binary replacement (in-place migration)** and **[on-demand bucket migration](/blog/on-demand-migration-from-external-object-storage/)**. Below is a step-by-step walkthrough of both approaches.
+This example compares an in-place lab experiment with [on-demand bucket migration](https://docs.rustfs.com/en/administration/data/bucket/on-demand-migration). For a separate target, follow the [S3 copy and cutover guide](/blog/migrating-from-minio-to-rustfs-a-technical-guide/).
 
-## Method 1: Binary Replacement (In-Place Migration)
+## Method 1: In-place replacement in a test environment
 
-Because RustFS is compatible with MinIO's on-disk data format, you can replace the MinIO binary with the [RustFS binary](/download/server/) and update the data directory permissions. This converts your existing MinIO data into RustFS data in place—no data copying required.
+The original demonstration did not record the exact RustFS build. Its bucket listing demonstrates one test dataset only. Never use the only copy of a MinIO volume to try this procedure.
 
 ### Environment Setup
 
@@ -123,16 +124,11 @@ This gives a total of 17,500 objects, which you can also inspect directly in the
 
 ### Replacing the MinIO Binary
 
-Install a 4x4 RustFS cluster on the same hosts—for example, using the official [RPM or DEB packages](/blog/install-rustfs-with-rpm-and-deb-packages/), the [Linux quick start guide](https://docs.rustfs.com/en/installation/linux/quick-start), or the [RustFS Config Generator](/rustfs-config-generator/)—keeping two key requirements in mind:
-
-* **Stop MinIO first** if you want RustFS to bind to the same `9000/9001` ports.
-* **Update directory ownership** on the MinIO data drives from `minio` to `rustfs`.
-
-Once everything is ready, start the RustFS service. After confirming that the cluster is healthy (you can also inspect it with the [RustFS CLI `rc`](/download/cli/)), open the RustFS Web Console:
+For a lab test, restore a backup to isolated volumes with the original topology. Keep MinIO stopped on those copies. Verify that the chosen build supports the data and key configuration before starting RustFS. Compare object contents, history and permissions, then rehearse recovery from the untouched source.
 
 ![RustFS Web Console displaying all three migrated buckets and 17,500 objects (14.7 GiB) after in-place binary replacement](/images/blog/two-ways-to-migrate-from-minio-to-rustfs/02-rustfs-console-in-place-buckets.webp)
 
-As shown above, RustFS immediately recognizes all three bucket names and all 17,500 objects.
+The test console listed three buckets and 17,500 objects. Counts alone do not verify contents or restore capability.
 
 ## Method 2: On-Demand Bucket Migration
 
@@ -161,7 +157,7 @@ Repeat the same process for all three MinIO buckets. Once the migration complete
 
 ## Conclusion
 
-With native compatibility for MinIO's data format and built-in migration tooling, RustFS makes moving off MinIO fast and straightforward. Backed by an [Apache 2.0 license](https://www.apache.org/licenses/LICENSE-2.0), commercial-friendly design, and active ongoing development on [GitHub](https://github.com/rustfs/rustfs), RustFS is a strong, production-ready alternative to MinIO.
+Before cutover, reconcile writes, check retained versions and delete markers, and test rollback. See the [MinIO comparison checklist](/compare/minio/) for planning and cost considerations.
 
 If you run into any issues during migration, open an issue on [GitHub Issues](https://github.com/rustfs/rustfs/issues) so the engineering team can help.
 

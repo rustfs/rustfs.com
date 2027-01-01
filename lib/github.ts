@@ -213,7 +213,8 @@ export function formatReleaseDate(dateString: string, locale: string = 'zh-CN'):
     const formatter = new Intl.DateTimeFormat(locale, {
       year: 'numeric',
       month: 'long',
-      day: 'numeric'
+      day: 'numeric',
+      timeZone: 'UTC'
     });
 
     return formatter.format(date);

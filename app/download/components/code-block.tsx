@@ -1,21 +1,24 @@
 'use client'
 
+import { trackInstallCommandCopy, type InstallCommand } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useState } from "react";
 
 interface CodeBlockProps {
   code: string[];
+  install?: InstallCommand;
   title?: string;
   className?: string;
 }
 
-export default function CodeBlock({ code, title, className }: CodeBlockProps) {
+export default function CodeBlock({ code, title, className, install }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
 
   const copyToClipboard = async () => {
     try {
       await navigator.clipboard.writeText(code.join('\n'));
+      if (install) trackInstallCommandCopy(install);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {

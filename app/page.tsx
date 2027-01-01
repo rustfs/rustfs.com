@@ -12,19 +12,14 @@ import { getDockerPulls } from "@/lib/docker";
 import { getGitHubMetrics } from "@/lib/github";
 import type { Metadata } from "next";
 
-const HOME_TITLE = "RustFS | High-Performance S3 Object Storage for AI & Cloud-Native Workloads";
-const HOME_DESCRIPTION = "RustFS is an open-source, Apache 2.0-licensed distributed object storage system built in Rust for high-performance, S3-compatible AI and cloud-native workloads.";
+const HOME_TITLE = "RustFS | Open-Source S3-Compatible Object Storage for AI";
+const HOME_DESCRIPTION = "Self-host training data, model weights and backups with RustFS, an open-source, S3-compatible object store written in Rust and licensed under Apache 2.0.";
 const OG_IMAGE_URL = `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`;
 
 export const metadata: Metadata = {
   alternates: {
     canonical: "/",
     types: { "text/markdown": "/index.md" },
-    languages: {
-      "en-US": `${SITE_CONFIG.primaryDomain}/`,
-      "zh-CN": `${SITE_CONFIG.secondaryDomain}/`,
-      "x-default": `${SITE_CONFIG.primaryDomain}/`,
-    },
   },
   title: HOME_TITLE,
   description: HOME_DESCRIPTION,
@@ -74,59 +69,6 @@ export default async function HomePage() {
         <HomeBlog />
         <HomeContactCard />
       </div>
-    <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@graph": [
-              {
-                "@type": "Organization",
-                "@id": `${SITE_CONFIG.primaryDomain}/#organization`,
-                name: "RustFS",
-                url: `${SITE_CONFIG.primaryDomain}/`,
-                logo: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.logoPath}`,
-                description: "RustFS is an open-source, Apache 2.0-licensed distributed object storage system built in Rust.",
-                foundingDate: "2024",
-                sameAs: [
-                  "https://github.com/rustfs/rustfs",
-                  "https://x.com/rustfsofficial",
-                  SITE_CONFIG.discordUrl
-                ],
-                contactPoint: {
-                  "@type": "ContactPoint",
-                  contactType: "sales",
-                  url: `${SITE_CONFIG.primaryDomain}/contact-us/`
-                }
-              },
-              {
-                "@type": "WebSite",
-                "@id": `${SITE_CONFIG.primaryDomain}/#website`,
-                name: "RustFS",
-                url: `${SITE_CONFIG.primaryDomain}/`,
-                publisher: { "@id": `${SITE_CONFIG.primaryDomain}/#organization` }
-              },
-              {
-                "@type": "SoftwareApplication",
-                "@id": `${SITE_CONFIG.primaryDomain}/#software`,
-                name: "RustFS",
-                applicationCategory: "DeveloperApplication",
-                operatingSystem: "Linux, macOS, Windows",
-                url: `${SITE_CONFIG.primaryDomain}/`,
-                downloadUrl: `${SITE_CONFIG.primaryDomain}/download/`,
-                license: "https://www.apache.org/licenses/LICENSE-2.0",
-                description: HOME_DESCRIPTION,
-                publisher: { "@id": `${SITE_CONFIG.primaryDomain}/#organization` },
-                offers: {
-                  "@type": "Offer",
-                  price: "0",
-                  priceCurrency: "USD"
-                }
-              }
-            ]
-          })
-        }}
-      />
     </main>
   );
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { SITE_CONFIG } from "@/app.config";
+import { tagHref } from "@/lib/blog-tags";
 import { getBlogPost, getBlogPosts, type BlogPostMeta } from "@/lib/mdx-blog";
 
 const HISTORICAL_MINIO_MIGRATION_SLUG = "binary-replacement-a-simple-way-to-migrate-from-minio-to-rustfs";
@@ -56,6 +57,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
       type: "article",
       url,
       publishedTime: post.date,
+      modifiedTime: post.updated,
       tags: post.tags,
       images: [{ url: seoImage, alt: post.title }],
     },
@@ -96,17 +98,20 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               </h1>
               {post.slug === HISTORICAL_MINIO_MIGRATION_SLUG ? <HistoricalMigrationBanner /> : null}
               <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                <span>{formatLongDate(post.date)}</span>
+                <span>{post.author ?? "RustFS"}</span>
+                <time dateTime={post.date}>{formatLongDate(post.date)}</time>
+                {post.updated && <time dateTime={post.updated}>Updated {post.updated}</time>}
                 <span>{post.readingMinutes} min read</span>
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
                 {post.tags.map((tag) => (
-                  <span
+                  <Link
                     key={tag}
-                    className="border border-border bg-card px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
+                    href={tagHref(tag)}
+                    className="border border-border bg-card px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:underline"
                   >
                     {tag}
-                  </span>
+                  </Link>
                 ))}
               </div>
             </div>
@@ -182,7 +187,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                     description: post.description,
                     image: resolveSeoImage(post.image),
                     datePublished: post.date,
-                    dateModified: post.date,
+                    dateModified: post.updated ?? post.date,
+                    author: post.author
+                      ? { "@type": "Person", name: post.author }
+                      : { "@type": "Organization", name: "RustFS", url: SITE_CONFIG.primaryDomain + "/about/" },
                     publisher: {
                       "@type": "Organization",
                       name: "RustFS",
@@ -246,9 +254,9 @@ function HistoricalMigrationBanner() {
           href={EVERGREEN_MINIO_MIGRATION_PATH}
           className="font-medium text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand"
         >
-          Read the MinIO-to-RustFS migration guide
+          Read the S3 copy and verification guide
         </Link>{" "}
-        for current 1.0 releases. Back up your data, stop writes, copy objects over S3, verify integrity, and retain the MinIO source for rollback.
+        for a separate 1.0 deployment. Back up your data, stop writes, copy objects over S3, verify integrity, and retain the source for rollback.
       </p>
     </aside>
   );

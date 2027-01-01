@@ -1,3 +1,4 @@
+import { pageSharing } from "@/lib/page-sharing";
 import Protocols from "@/components/business/product/protocols";
 import FeaturePage, { ProductBenefits, type FeaturePageSection } from "@/components/business/feature-page";
 import {
@@ -8,7 +9,7 @@ import {
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "product/multiple-protocol-access/" },
+  ...pageSharing("/product/multiple-protocol-access/"),
   title: "Multi-Protocol Access | S3, Swift, WebDAV, FTP/FTPS & MCP | RustFS",
   description: "S3 is the primary RustFS API, with built-in opt-in WebDAV and FTP/FTPS gateways, an optional Swift build feature, and a separate MCP server. Configure your endpoint and validate required client operations.",
   keywords: [
@@ -35,7 +36,7 @@ const sections: FeaturePageSection[] = [
         title: "Common S3 workflows",
         icon: WorkflowIcon,
         description: "Documented coverage includes bucket and object operations, listing, multipart upload, versioning, lifecycle, IAM, bucket policies, and server-side encryption workflows. Review the known differences before you depend on advanced behavior.",
-        href: "https://docs.rustfs.com/en/administration/protocols/s3",
+        href: "https://docs.rustfs.com/en/reference/s3-compatibility",
       },
       {
         title: "Enabled on the main listener",
@@ -45,8 +46,8 @@ const sections: FeaturePageSection[] = [
       {
         title: "S3 migration notes",
         icon: MoveRightIcon,
-        description: "Use familiar S3 SDKs, point them at the RustFS endpoint, and validate the operations your application uses. The linked guide is the recommended copy path onto a current 1.0 release.",
-        href: "/blog/migrating-from-minio-to-rustfs-a-technical-guide/",
+        description: "Use familiar S3 SDKs, point them at the RustFS endpoint, and validate the operations your application uses. Check the source version and target build before choosing a migration method.",
+        href: "https://docs.rustfs.com/en/reference/minio-migration",
       },
       {
         title: "Virtual-hosted-style access",

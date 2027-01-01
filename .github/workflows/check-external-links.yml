@@ -21,8 +21,12 @@ jobs:
         with:
           node-version: 24
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run build
+      - id: build
+        run: pnpm run build
+      - name: Validate live Trust evidence and media types
+        run: node scripts/check-trust-resources.mjs
       - name: Check external HTTP links in exported pages
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: >-

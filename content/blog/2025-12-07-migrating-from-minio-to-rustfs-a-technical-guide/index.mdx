@@ -2,9 +2,10 @@
 title: 'Migrating from MinIO to RustFS: A Technical Guide'
 slug: migrating-from-minio-to-rustfs-a-technical-guide
 description: >-
-  Recommended path for moving common S3 workloads from MinIO to a current
-  RustFS 1.0 release, covering version expectations, topology limits, and the
+  Recommended path for moving common S3 workloads from MinIO to a separate
+  RustFS 1.0 deployment, covering version expectations, topology limits, and the
   backup, quiesce, copy, verification, and rollback workflow.
+updated: '2027-01-01'
 date: '2025-12-07T06:42:15.000Z'
 tags:
   - Best Practices
@@ -12,7 +13,7 @@ tags:
 image: '/images/blog/migrating-from-minio-to-rustfs-a-technical-guide/s3-to-rustfs.png'
 ---
 
-> Revised October 2026. This is the current recommended migration path. The copy procedure revises a December 2025 contribution from [soakes](https://github.com/soakes).
+> This S3 copy example targets RustFS 1.0. The copy procedure revises a December 2025 contribution from [soakes](https://github.com/soakes).
 
 Move common S3 workloads from MinIO onto a **new** RustFS 1.0 deployment by copying objects over the S3 API. Keep the MinIO source intact until verification passes, then point clients at the RustFS endpoint.
 
@@ -24,12 +25,12 @@ This guide does not promise zero downtime, an SLA, or a price. It does not repla
 
 | Page | Use it for |
 | --- | --- |
-| This guide | The recommended path onto a current RustFS 1.0 release. |
+| This guide | Copy to an independent RustFS 1.0 deployment. |
 | [Binary replacement, 18 March 2026](/blog/binary-replacement-a-simple-way-to-migrate-from-minio-to-rustfs/) | A historical example for RustFS **1.0.0-alpha.89** only. |
 | [RustFS 1.0.0 GA](/blog/announcing-rustfs-1-0-0-ga/) | What the 1.0.0 release shipped. |
 | [GitHub releases](https://github.com/rustfs/rustfs/releases) | The tag to install. Confirm it before a production cutover. |
 
-Released RustFS binaries and container images do not include the special-purpose `rio-v2` build used for MinIO on-disk reads. Do not point a current `rustfs/rustfs` image at a MinIO data directory and treat that as the migration.
+Check the [MinIO migration decision table](https://docs.rustfs.com/en/reference/minio-migration) before choosing a method. For RustFS 1.1.0, the [build matrix](https://github.com/rustfs/rustfs/blob/1.1.0/docs/architecture/minio-file-format-compat.md) distinguishes default and full builds from `m-compatible`. Confirm the source version, topology, encryption and rollback path. If a requirement is unverified, use an isolated S3 copy trial and leave the original volumes untouched.
 
 ## Version expectations
 

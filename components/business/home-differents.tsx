@@ -10,7 +10,7 @@ const comparisonRows = [
   },
   {
     other: "Telemetry and logging may leave local control boundaries",
-    rustfs: "Self-hosted control plane that never phones home",
+    rustfs: "Self-hosted control plane with configurable version checks",
   },
   {
     other: "License terms can restrict commercial redistribution",
@@ -25,8 +25,8 @@ const comparisonRows = [
     rustfs: "Broad multi-architecture support",
   },
   {
-    other: "Pricing and support costs can escalate as storage grows",
-    rustfs: "Predictable open-source foundation and support path",
+    other: "Storage budgets can omit maintenance and support costs",
+    rustfs: "Open-source software with optional support plans",
   },
 ];
 
@@ -36,14 +36,14 @@ export default function HomeDifferents() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <HomeSectionHeader
           eyebrow="How we compare"
-          title="RustFS vs. legacy object storage"
-          description="Choose RustFS when memory safety, S3 compatibility, open licensing, and predictable operations matter more than vendor lock-in."
+          title="What to check when choosing object storage"
+          description="Review your application, license and operating requirements before choosing a storage platform."
         />
 
         <div className="border border-border bg-card/40">
           <div className="grid border-b border-border text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground lg:grid-cols-2">
             <div className="border-b border-border px-5 py-3 lg:border-b-0 lg:border-r">
-              Other object storage
+              Deployment risks to review
             </div>
             <div className="px-5 py-3 text-brand">
               RustFS

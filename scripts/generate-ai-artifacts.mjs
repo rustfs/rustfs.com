@@ -25,6 +25,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import matter from "gray-matter";
 import TurndownService from "turndown";
+import { dockerTrial, helmTrial } from "../lib/install-commands.ts";
 import { SITE_CONFIG } from "../app.config.ts";
 import { readRedirectSources } from "./redirect-sources.mjs";
 
@@ -450,10 +451,12 @@ function buildLlmsTxt(pages) {
     "",
     "## Verification & Trust Center (Live Benchmarks, Jepsen, DST, Fuzz)",
     "",
-    `- [RustFS Trust Center](${TRUST_URL}/): Scale-qualified up to 256 nodes × 16 drives (4,096 drives); public Jepsen consistency & expansion gates, Warp S3 benchmarks, DST chaos, Auto-testing, and 33 cargo-fuzz targets.`,
-    `- [Trust Center Agent View](${TRUST_URL}/agent/): 8-language interactive Markdown/JSON evidence reader.`,
-    `- [Trust Center llms.txt](${TRUST_URL}/llms.txt): Canonical AI index for verification reports.`,
-    `- [Trust Center Compact Summary JSON](${TRUST_URL}/api/v1/summary.json): Structured JSON snapshot of latest verified metrics.`,
+    `- [RustFS Trust Center](${TRUST_URL}/): Check each run's build, hardware and workload. Scale qualification and benchmark throughput are separate measurements.`,
+    `- [Trust Center Agent View](${TRUST_URL}/agent/): Read and copy the evidence index and JSON summary.`,
+    `- [Evidence index](${TRUST_URL}/llms.txt): Find the original benchmark, test and release records.`,
+    `- [Verification summary](${TRUST_URL}/api/v1/summary.json): Latest nightly benchmark and per-track daily results. Check the date and ID of each source.`,
+    `- [Benchmark records](${TRUST_URL}/reports.json): Raw benchmark records including the reference configuration.`,
+    `- [Verification records](${TRUST_URL}/test-results.json): Test runs and evidence.`,
     "",
     "## Documentation & Design System",
     "",
@@ -475,7 +478,10 @@ function buildLlmsTxt(pages) {
     "## Knowledge Center & Migration (Lossless GFM Markdown)",
     "",
     ...kcPages.slice(0, 12).map(linkLine),
-    `- [Migrating from MinIO to RustFS](${BASE_URL}/blog/migrating-from-minio-to-rustfs-a-technical-guide/index.md): Verified S3 object copy procedure onto a RustFS 1.0 deployment.`,
+    `- [Self-hosted S3 comparison checklist](${BASE_URL}/compare/minio/index.md): Compare self-hosted S3 requirements, operating costs and migration options.`,
+    `- [Migration decision table](${DOCS_URL}/reference/minio-migration): Confirm the source version, target build, layout and recovery path.`,
+    `- [S3 compatibility matrix](${DOCS_URL}/reference/s3-compatibility): Tested and excluded behavior by version.`,
+    `- [S3 copy and verification guide](${BASE_URL}/blog/migrating-from-minio-to-rustfs-a-technical-guide/index.md): Example for copying objects to a separate RustFS 1.0 deployment.`,
     `- [On-demand Migration](${BASE_URL}/blog/on-demand-migration-from-external-object-storage/index.md): Pull objects transparently from external S3-compatible object storage into RustFS.`,
     "",
     "## Pricing, Integrations & Company",
@@ -513,7 +519,7 @@ function buildAgentSkills() {
     `- Environment variable spec (\`/etc/default/rustfs\`): \`${BASE_URL}/rustfs-config-generator/index.md\``,
     `- Erasure coding sizing formulas: \`${BASE_URL}/erasure-code-calculator/index.md\``,
     `- Official documentation: \`${DOCS_URL}\``,
-    `- Public benchmarks, Jepsen & DST verification: \`${TRUST_URL}/llms.txt\``,
+    `- Verification runs: \`${TRUST_URL}/test-results.json\``,
     "",
     "## Non-Negotiable Engineering Rules (Prevent Config Hallucinations)",
     "",
@@ -537,23 +543,23 @@ function buildAgentSkills() {
   const migrateSkill = [
     "---",
     "name: rustfs-s3-migrate",
-    "description: Migrate S3 buckets and objects from MinIO or external S3-compatible object storage onto a new RustFS 1.0 deployment using verified S3 copy workflows or on-demand pull migration.",
+    "description: Plan a migration from S3-compatible storage to a separate RustFS deployment using an object copy or on-demand retrieval.",
     "---",
     "",
     "# Migrate to RustFS Skill",
     "",
-    "Use this skill when planning or scripting S3 data migrations from MinIO or third-party S3-compatible storage onto RustFS 1.0+.",
+    "Use this skill to plan S3 object transfers, integrity checks and rollback.",
     "",
     "## Authoritative Migration Guides (Lossless GFM Markdown)",
     "",
-    `- Migrating from MinIO to RustFS (recommended 1.0+ path): \`${BASE_URL}/blog/migrating-from-minio-to-rustfs-a-technical-guide/index.md\``,
+    `- Copying S3 objects to RustFS 1.0: \`${BASE_URL}/blog/migrating-from-minio-to-rustfs-a-technical-guide/index.md\``,
     `- On-demand pull migration from external object storage: \`${BASE_URL}/blog/on-demand-migration-from-external-object-storage/index.md\``,
     `- Data management & migration overview: \`${BASE_URL}/product/data-management/index.md\``,
-    `- RustFS vs MinIO Warp benchmarks: \`${TRUST_URL}/benchmarks/latest.md\``,
+    `- Warp benchmark records (check the build, environment and run provenance before comparing results): \`${TRUST_URL}/reports.json\``,
     "",
     "## Critical Safety Guardrails",
     "",
-    "1. **No In-Place MinIO Disk Directory Reuse**: Released RustFS 1.0 binaries and container images do **not** read existing MinIO on-disk data directories (the historical `rio-v2` binary replacement applied to `1.0.0-alpha.89` only). Always provision fresh RustFS volumes and copy over the S3 API.",
+    "1. **Check migration scope first**: Read the [version and build matrix](https://docs.rustfs.com/en/reference/minio-migration). This S3 copy workflow uses fresh target volumes. Never assume S3 compatibility implies disk compatibility or reuse the only copy of a MinIO data directory.",
     "2. **Do Not Promise Zero Downtime**: The standard S3 copy procedure does not promise zero downtime or copy historical object version stacks automatically. Before the final sync pass, **stop application writers** and let in-flight multipart uploads complete or abort.",
     "3. **Correct Client Commands**:",
     "   - Use `mc` strictly as an S3 data-plane client (`mc alias set`, `mc ls`, `mc mirror --dry-run`, `mc mirror --overwrite`, `mc diff`, `mc stat`), or use `aws s3` with `--endpoint-url`.",
@@ -573,7 +579,7 @@ function buildAgentSkills() {
     {
       name: "rustfs-s3-migrate",
       description:
-        "Migrate S3 workloads from MinIO or external S3-compatible object stores onto a new RustFS 1.0+ deployment safely.",
+        "Plan S3 data transfers to a separate RustFS deployment and verify the result.",
       relPath: ".well-known/agent-skills/rustfs-s3-migrate/SKILL.md",
       content: migrateSkill,
     },
@@ -622,6 +628,20 @@ export function generateAiArtifacts(outDir = OUT_DIR) {
     } else {
       const mainFragment = stripNoiseHtml(extractMainHtml(html));
       bodyMd = cleanMarkdown(td.turndown(mainFragment));
+    }
+
+    if (route === "/download/" || route === "/download/server/") {
+      bodyMd += [
+        "", "", "## Local Docker trial", "",
+        "Use a fresh test volume. Before running the commands, export unique `RUSTFS_ACCESS_KEY` and `RUSTFS_SECRET_KEY` values in your shell. Pin a release for persistent deployments.",
+        "", "```sh", ...dockerTrial, "curl -f http://127.0.0.1:9000/health/ready", "```", "",
+        "Wait for HTTP 200. Sign in at http://127.0.0.1:9001 with the same access key and secret key. Upload and download a test object and compare its contents.",
+        "", "## Kubernetes with Helm", "",
+        "Check persistence and storage class settings in a test cluster first.",
+        "", "```sh", ...helmTrial, "kubectl get pods -n rustfs", "```", "",
+        "Wait for the RustFS pods to become Ready and verify a write and read via the S3 endpoint.",
+        "", `[Docker](${DOCS_URL}/installation/container/docker) · [Kubernetes](${DOCS_URL}/installation/cloud-native) · [S3 compatibility](${DOCS_URL}/reference/s3-compatibility) · [S3 migration requirements](${DOCS_URL}/reference/minio-migration)`,
+      ].join("\n");
     }
 
     const frontmatter = [
@@ -702,6 +722,7 @@ export function generateAiArtifacts(outDir = OUT_DIR) {
   const corePages = pages.filter(
     (p) =>
       coreCategories.has(p.category) ||
+      p.route === "/compare/minio/" ||
       p.route.startsWith("/knowledge-center/") ||
       p.route === "/blog/migrating-from-minio-to-rustfs-a-technical-guide/" ||
       p.route === "/blog/on-demand-migration-from-external-object-storage/",
@@ -770,6 +791,11 @@ export function generateAiArtifacts(outDir = OUT_DIR) {
         "service-doc": [
           { href: `${TRUST_URL}/llms.txt`, type: "text/markdown" },
           { href: `${TRUST_URL}/agent/`, type: "text/html" },
+          { href: `${TRUST_URL}/`, type: "text/html" },
+        ],
+        describedby: [
+          { href: `${TRUST_URL}/test-results.json`, type: "application/json" },
+          { href: `${TRUST_URL}/reports.json`, type: "application/json" },
         ],
       },
       {
