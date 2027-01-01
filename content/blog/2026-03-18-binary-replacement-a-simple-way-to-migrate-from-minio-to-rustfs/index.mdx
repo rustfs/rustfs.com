@@ -4,6 +4,7 @@ slug: binary-replacement-a-simple-way-to-migrate-from-minio-to-rustfs
 description: >-
   Historical example for RustFS 1.0.0-alpha.89. This in-place binary
   replacement is not the current recommended migration path.
+updated: '2027-01-01'
 date: '2026-03-18T05:49:13.000Z'
 tags:
   - Announcements
@@ -11,6 +12,9 @@ tags:
   - General Usage
 image: '/images/blog/binary-replacement-a-simple-way-to-migrate-from-minio-to-rustfs/s3-2-rustfs-migration.png'
 ---
+
+> Historical example for 1.0.0-alpha.89. For other versions, check the [migration decision table](https://docs.rustfs.com/en/reference/minio-migration).
+
 Today, we are announcing a new capability in RustFS (`1.0.0-alpha.89`): migrating from MinIO to RustFS via direct binary replacement.
 
 MinIO has archived its [open-source repository](https://github.com/minio/minio), yet tens of millions of deployments worldwide still run older open-source MinIO releases. Because those versions no longer receive security updates, their operational risk continues to grow.

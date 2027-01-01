@@ -1,5 +1,6 @@
 'use client'
 
+import { dockerTrial, helmTrial } from '@/lib/install-commands'
 import { Button } from '@/components/ui/button'
 import { trackDownloadClick } from '@/lib/analytics'
 import { cn, docs_url } from '@/lib/utils'
@@ -196,7 +197,7 @@ function ArtifactButton({
 }
 
 type ServerInstallPath = {
-  id: string;
+  id: 'linux' | 'docker' | 'compose' | 'kubernetes' | 'workstation' | 'windows';
   label: string;
   title: string;
   summary: string;
@@ -357,10 +358,12 @@ function ServerPackageCard({
 }
 
 function ServerInstallCommandCard({
+  method,
   title,
   summary,
   code,
 }: {
+  method: 'script' | 'rpm' | 'deb';
   title: string;
   summary: string;
   code: string[];
@@ -369,7 +372,7 @@ function ServerInstallCommandCard({
     <div className="border border-border bg-background/50 p-5 sm:p-6">
       <h3 className="text-base font-semibold text-foreground">{title}</h3>
       <p className="mt-2 text-sm leading-7 text-muted-foreground">{summary}</p>
-      <CodeBlock code={code} title={title} className="mt-5" />
+      <CodeBlock install={{ product: 'server', method }} code={code} title={title} className="mt-5" />
     </div>
   );
 }
@@ -503,6 +506,7 @@ function LinuxServerInstall({ release }: { release: GitHubRelease | null }) {
         {activeMethod.id === 'binary' ? (
           <div>
             <ServerInstallCommandCard
+              method="script"
               title="Install script"
               summary="Automated install script for Linux hosts. Selects the matching build and sets up the RustFS service."
               code={linuxInstallScript}
@@ -524,6 +528,7 @@ function LinuxServerInstall({ release }: { release: GitHubRelease | null }) {
             </div>
             <div className="mt-6 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
               <ServerInstallCommandCard
+                method="rpm"
                 title="RPM x86_64"
                 summary="Install the GNU RPM on RHEL, Rocky, AlmaLinux, Fedora, or compatible distributions."
                 code={[
@@ -533,6 +538,7 @@ function LinuxServerInstall({ release }: { release: GitHubRelease | null }) {
                 ]}
               />
               <ServerInstallCommandCard
+                method="rpm"
                 title="RPM aarch64"
                 summary="Use the aarch64 GNU RPM on 64-bit ARM hosts with glibc."
                 code={[
@@ -553,6 +559,7 @@ function LinuxServerInstall({ release }: { release: GitHubRelease | null }) {
             </div>
             <div className="mt-6 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
               <ServerInstallCommandCard
+                method="deb"
                 title="DEB amd64"
                 summary="Install the GNU DEB package on Debian, Ubuntu, and other Debian-based distributions."
                 code={[
@@ -562,6 +569,7 @@ function LinuxServerInstall({ release }: { release: GitHubRelease | null }) {
                 ]}
               />
               <ServerInstallCommandCard
+                method="deb"
                 title="DEB arm64"
                 summary="Use the arm64 GNU DEB package on 64-bit ARM Debian or Ubuntu hosts."
                 code={[
@@ -590,11 +598,7 @@ function KubernetesInstallCommands() {
       id: 'helm-chart',
       label: 'Helm Chart',
       title: 'Helm Chart install',
-      command: [
-        'helm repo add rustfs https://charts.rustfs.com',
-        'helm repo update',
-        'helm install rustfs rustfs/rustfs --namespace rustfs --create-namespace',
-      ],
+      command: helmTrial,
     },
     {
       id: 'operator',
@@ -634,6 +638,7 @@ function KubernetesInstallCommands() {
         })}
       </div>
       <CodeBlock
+        install={{ product: 'server', method: activeMethod.id === 'operator' ? 'operator' : 'helm' }}
         title={activeMethod.title}
         code={activeMethod.command}
         className="border-brand/60 shadow-[0_0_0_1px_rgba(39,112,246,0.18),0_18px_60px_rgba(39,112,246,0.12)]"
@@ -670,11 +675,7 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
       bestFor: 'Local dev, demos, smoke tests',
       Icon: DockerIcon,
       commandTitle: 'Single-node container',
-      command: [
-        'docker volume create rustfs-data',
-        'docker run -d --name rustfs -p 9000:9000 -p 9001:9001 -v rustfs-data:/data rustfs/rustfs:latest /data',
-        'docker logs -f rustfs',
-      ],
+      command: dockerTrial,
       chips: ['9000 S3 API', '9001 Console', '/data volume'],
     },
     {
@@ -700,11 +701,7 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
       bestFor: 'Kubernetes, GitOps, cluster rollout',
       Icon: KubernetesIcon,
       commandTitle: 'Helm install',
-      command: [
-        'helm repo add rustfs https://charts.rustfs.com',
-        'helm repo update',
-        'helm install rustfs rustfs/rustfs --namespace rustfs --create-namespace',
-      ],
+      command: helmTrial,
       chips: ['StatefulSet', 'PVC backed', 'Ingress ready'],
     },
     {
@@ -830,6 +827,7 @@ function ServerInstallTabs({ release }: { release: GitHubRelease | null }) {
             <WindowsLauncherInstall />
           ) : activePath.command && activePath.commandTitle ? (
             <CodeBlock
+              install={{ product: 'server', method: activePath.id === 'workstation' ? 'homebrew' : activePath.id }}
               title={activePath.commandTitle}
               code={activePath.command}
               className="border-brand/60 shadow-[0_0_0_1px_rgba(39,112,246,0.18),0_18px_60px_rgba(39,112,246,0.12)]"
@@ -920,7 +918,7 @@ export default function DownloadPageClient() {
 
           <div className="mt-14 grid gap-4 md:grid-cols-2">
             <ProductDownloadLink
-              href="/download/server"
+              href="/download/server/"
               eyebrow="Data service"
               title="RustFS Server"
               description="Deploy the S3-compatible object storage server via binaries, containers, or Kubernetes."
@@ -928,7 +926,7 @@ export default function DownloadPageClient() {
               Icon={ServerIcon}
             />
             <ProductDownloadLink
-              href="/download/cli"
+              href="/download/cli/"
               eyebrow="Admin CLI"
               title="RustFS CLI Client (rc)"
               description="Use rc for bucket, object, cluster, identity, and operational workflows."
@@ -938,6 +936,10 @@ export default function DownloadPageClient() {
           </div>
 
           <p className="mt-8 text-center text-sm font-semibold text-muted-foreground">
+            <a className="text-brand transition-colors hover:text-foreground" href="https://docs.rustfs.com/en/installation/container/docker">Docker quick start</a>{' · '}
+            <a className="text-brand transition-colors hover:text-foreground" href="https://docs.rustfs.com/en/installation/cloud-native">Kubernetes setup</a>{' · '}
+            <a className="text-brand transition-colors hover:text-foreground" href="https://docs.rustfs.com/en/reference/s3-compatibility">S3 compatibility matrix</a>{' · '}
+            <a className="text-brand transition-colors hover:text-foreground" href="https://docs.rustfs.com/en/reference/minio-migration">MinIO migration requirements</a>{' · '}
             Need help?{' '}
             <Link href="/contact-us/" className="text-brand transition-colors hover:text-foreground">
               Talk to our team →
@@ -1027,6 +1029,13 @@ export function ServerDownloadPage({ release }: ServerDownloadPageProps) {
                   Installation Documentation
                 </a>
                 .
+              </li>
+              <li>
+                Match the package to your CPU architecture and compare its SHA-256 digest with the published checksum for that release when available.
+              </li>
+              <li>
+                Check that <code>GET /health/ready</code> returns HTTP 200 on the S3 endpoint. In the{" "}
+                <a className="font-semibold text-brand hover:text-foreground" href="https://docs.rustfs.com/en/administration/console">Console</a>, upload a test object, download it and compare its contents.
               </li>
             </ul>
           </aside>

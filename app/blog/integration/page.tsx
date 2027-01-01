@@ -1,3 +1,4 @@
+import { localizedAlternates } from "@/lib/localized-routes";
 import type { Metadata } from "next";
 
 import { SITE_CONFIG } from "@/app.config";
@@ -9,9 +10,7 @@ const integrationListing = getTagListing("Integration", 2);
 export const metadata: Metadata = {
   title: `${integrationListing.h1} | RustFS Blog`,
   description: integrationListing.overview,
-  alternates: {
-    canonical: `${SITE_CONFIG.primaryDomain}/blog/integration/`,
-  },
+  alternates: localizedAlternates(`${SITE_CONFIG.primaryDomain}/blog/integration/`),
   openGraph: {
     title: `${integrationListing.h1} | RustFS Blog`,
     description: integrationListing.overview,

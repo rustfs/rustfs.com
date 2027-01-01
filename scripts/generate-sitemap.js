@@ -2,7 +2,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { readRedirectSources } from './redirect-sources.mjs';
 
@@ -29,27 +29,25 @@ const PAGE_CHANGE_FREQ = {
 }
 
 
-/**
- * Get the last git commit date for a given directory/file path.
- * Falls back to current time if git is unavailable or path is untracked.
- */
-function getGitLastMod(filePath) {
+// A shallow checkout cannot distinguish a historical change from its boundary
+// commit. Omit optional lastmod when the history or a source is unavailable.
+function git(...args) {
   try {
-    const result = execSync(
-      `git log -1 --format=%cI -- "${filePath}"`,
-      { encoding: 'utf8', timeout: 3000 }
-    ).trim();
-    if (result) return result;
+    return execFileSync('git', args, { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim()
   } catch {
-    // git not available or path not in repo; fall through
+    return ''
   }
-  return new Date().toISOString();
 }
 
+const hasHistory = git('rev-parse', '--is-shallow-repository') === 'false'
+
 const URL_SOURCE_MAP = {
-  '/': ['app/page.tsx', 'app/layout.tsx'],
-  '/download/': ['app/download/page.tsx'],
-  '/download/server/': ['app/download/server/page.tsx'],
+  '/': ['app/page.tsx', 'components/business/home-hero.tsx', 'components/business/home-multi-clouds.tsx'],
+  '/blog/': ['app/blog/blog-index.tsx', 'content/blog'],
+  '/blog/integration/': ['app/blog/integration/page.tsx', 'content/blog'],
+  '/knowledge-center/': ['app/knowledge-center/page.tsx', 'content/knowledge-center'],
+  '/download/': ['app/download/page.tsx', 'app/download/components/download-page-client.tsx'],
+  '/download/server/': ['app/download/server/page.tsx', 'app/download/components/download-page-client.tsx'],
   '/download/cli/': ['app/download/cli/page.tsx'],
   '/pricing/': ['app/pricing/page.tsx'],
   '/about/': ['app/about/page.tsx'],
@@ -57,6 +55,7 @@ const URL_SOURCE_MAP = {
 
 function urlToSourcePath(url) {
   if (URL_SOURCE_MAP[url]) return URL_SOURCE_MAP[url];
+  if (url.startsWith('/blog/page/')) return ['app/blog/page/[page]/page.tsx', 'content/blog'];
   if (url.startsWith('/blog/tag/')) {
     return ['app/blog/tag/[tag]/page.tsx', 'content/blog'];
   }
@@ -64,7 +63,7 @@ function urlToSourcePath(url) {
     const slug = url.replace('/blog/', '').replace(/\/$/, '');
     // Blog dirs are content/blog/<date>-<slug>/index.mdx
     const matchingDirs = fs.existsSync('content/blog')
-      ? fs.readdirSync('content/blog').filter(d => d.endsWith(slug))
+      ? fs.readdirSync('content/blog').filter(d => d.replace(/^\d{4}-\d{2}-\d{2}-/, '') === slug)
       : [];
     if (matchingDirs.length > 0) {
       return [`content/blog/${matchingDirs[0]}/index.mdx`];
@@ -74,7 +73,7 @@ function urlToSourcePath(url) {
   if (url.startsWith('/knowledge-center/') && url !== '/knowledge-center/') {
     const slug = url.replace('/knowledge-center/', '').replace(/\/$/, '');
     const matchingDirs = fs.existsSync('content/knowledge-center')
-      ? fs.readdirSync('content/knowledge-center').filter(d => d.endsWith(slug))
+      ? fs.readdirSync('content/knowledge-center').filter(d => d.replace(/^\d{4}-\d{2}-\d{2}-/, '') === slug)
       : [];
     if (matchingDirs.length > 0) {
       return [`content/knowledge-center/${matchingDirs[0]}/index.mdx`];
@@ -88,16 +87,17 @@ function urlToSourcePath(url) {
 }
 
 function getLastMod(url) {
-  const sourcePaths = urlToSourcePath(url);
-  let latestTimestamp = null;
-  for (const src of sourcePaths) {
-    if (!fs.existsSync(src)) continue;
-    const parsed = Date.parse(getGitLastMod(src));
-    if (!Number.isNaN(parsed) && (latestTimestamp === null || parsed > latestTimestamp)) {
-      latestTimestamp = parsed;
-    }
+  const paths = urlToSourcePath(url).filter(p => fs.existsSync(p))
+  if (paths.length === 1 && paths[0].endsWith('.mdx')) {
+    // Keep authored revisions in sync with the byline and BlogPosting.
+    const header = fs.readFileSync(paths[0], 'utf8').split('---')[1] ?? ''
+    const updated = header.match(/^updated:\s*['"]?(\d{4}-\d{2}-\d{2})['"]?\s*$/m)?.[1]
+    if (updated && Number.isFinite(Date.parse(updated))) return updated
   }
-  return new Date(latestTimestamp ?? Date.now()).toISOString();
+  if (!hasHistory) return null
+  if (!paths.length) return null
+  const date = git('--literal-pathspecs', 'log', '-1', '--format=%cI', '--', ...paths)
+  return Number.isFinite(Date.parse(date)) ? new Date(date).toISOString() : null
 }
 
 // Scan directory and generate URL list
@@ -170,7 +170,7 @@ function generateSitemap(urls) {
     const lastmod = getLastMod(url)
     xml += '  <url>\n'
     xml += `    <loc>${BASE_URL}${url}</loc>\n`
-    xml += `    <lastmod>${lastmod}</lastmod>\n`
+    if (lastmod) xml += `    <lastmod>${lastmod}</lastmod>\n`
     xml += `    <changefreq>${getPageChangeFreq(url)}</changefreq>\n`
     xml += `    <priority>${getPagePriority(url)}</priority>\n`
     xml += '  </url>\n'

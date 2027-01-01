@@ -276,7 +276,7 @@ export default function AgentViewClient() {
   }, []);
 
   const activeFullUrl = `${origin}${activeDocPath}`;
-  const llmPrompt = `Read the official RustFS page at ${activeFullUrl} (site index: ${origin}/llms.txt, public verification portal: https://trust.rustfs.com/llms.txt). Answer accurately using only verified facts, exact variable names, and feature maturity labels from these sources.`;
+  const llmPrompt = `Read the official RustFS page at ${activeFullUrl} (site index: ${origin}/llms.txt, public verification portal: https://trust.rustfs.com/reports.json, test records: https://trust.rustfs.com/test-results.json). Answer accurately using only verified facts, exact variable names, and feature maturity labels from these sources.`;
   const fullBundle = `${llmPrompt}\n\n---\n\n${content}`;
   const curlCommand = curlForDocument(origin, activeDocPath);
 
@@ -725,16 +725,15 @@ $ curl -s ${origin}/.well-known/agent-skills/index.json | jq .`}
         </h2>
         <div className="mt-4 grid grid-cols-1 gap-px border border-border bg-border md:grid-cols-3">
           <a
-            href="https://trust.rustfs.com/agent/?from=%2F"
+            href="https://trust.rustfs.com/"
             className="flex flex-col gap-2 bg-card p-5 transition-colors hover:bg-muted"
           >
             <span className="type-label-sm text-muted-foreground">VERIFICATION PORTAL</span>
             <span className="font-mono text-sm font-semibold text-[#014FDD] dark:text-[#5C99FF]">
-              trust.rustfs.com/agent/ →
+              trust.rustfs.com/ →
             </span>
             <span className="text-sm text-muted-foreground">
-              Live Warp benchmarks, Jepsen consistency &amp; expansion gates, DST chaos,
-              Auto-testing, and 33 fuzz targets in Markdown &amp; JSON.
+              Explore performance runs and verification results. Check the tested version and hardware before comparing results.
             </span>
           </a>
           <a

@@ -1,3 +1,4 @@
+import { localizedAlternates } from "@/lib/localized-routes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -47,15 +48,14 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   return {
     title: post.title.length > 55 ? post.title : `${post.title} | RustFS Blog`,
     description: post.description,
-    alternates: {
-      canonical: url,
-    },
+    alternates: localizedAlternates(url),
     openGraph: {
       title: post.title,
       description: post.description,
       type: "article",
       url,
       publishedTime: post.date,
+      modifiedTime: post.updated,
       tags: post.tags,
       images: [{ url: seoImage, alt: post.title }],
     },
@@ -96,7 +96,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               </h1>
               {post.slug === HISTORICAL_MINIO_MIGRATION_SLUG ? <HistoricalMigrationBanner /> : null}
               <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                <span>{formatLongDate(post.date)}</span>
+                <span>{post.author ?? "RustFS"}</span>
+                <time dateTime={post.date}>{formatLongDate(post.date)}</time>
+                {post.updated && <time dateTime={post.updated}>Updated {post.updated}</time>}
                 <span>{post.readingMinutes} min read</span>
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
@@ -182,7 +184,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                     description: post.description,
                     image: resolveSeoImage(post.image),
                     datePublished: post.date,
-                    dateModified: post.date,
+                    dateModified: post.updated ?? post.date,
+                    author: post.author
+                      ? { "@type": "Person", name: post.author }
+                      : { "@type": "Organization", name: "RustFS", url: SITE_CONFIG.primaryDomain + "/about/" },
                     publisher: {
                       "@type": "Organization",
                       name: "RustFS",
@@ -248,7 +253,7 @@ function HistoricalMigrationBanner() {
         >
           Read the MinIO-to-RustFS migration guide
         </Link>{" "}
-        for current 1.0 releases. Back up your data, stop writes, copy objects over S3, verify integrity, and retain the MinIO source for rollback.
+        for a separate 1.0 deployment. Back up your data, stop writes, copy objects over S3, verify integrity, and retain the MinIO source for rollback.
       </p>
     </aside>
   );

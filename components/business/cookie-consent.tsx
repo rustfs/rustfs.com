@@ -1,5 +1,12 @@
 'use client'
 
+import {
+  CONSENT_STORAGE_KEY,
+  CONSENT_VERSION,
+  getConsentSnapshot,
+  parseConsent,
+  type ConsentRecord,
+} from '@/lib/analytics'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -25,23 +32,15 @@ import {
   useSyncExternalStore,
 } from 'react'
 
-const CONSENT_STORAGE_KEY = 'rustfs-cookie-consent'
 const CONSENT_EVENT = 'rustfs-cookie-consent-change'
-const CONSENT_VERSION = 1
-const CONSENT_LIFETIME_MS = 180 * 24 * 60 * 60 * 1000
 const GOOGLE_ANALYTICS_ID = 'G-TWW7WMTWL9'
 
 declare global {
   interface Window {
     dataLayer: unknown[]
+    [key: `ga-disable-${string}`]: boolean | undefined
     gtag?: (...args: unknown[]) => void
   }
-}
-
-type ConsentRecord = {
-  analytics: boolean
-  updatedAt: string
-  version: typeof CONSENT_VERSION
 }
 
 type CookieConsentContextValue = {
@@ -54,7 +53,13 @@ const CookieConsentContext = createContext<CookieConsentContextValue | null>(nul
 
 function subscribeToConsent(onStoreChange: () => void) {
   const handleStorage = (event: StorageEvent) => {
-    if (event.key === CONSENT_STORAGE_KEY) onStoreChange()
+    if (event.key !== CONSENT_STORAGE_KEY && event.key !== null) return
+    if (window.gtag && !parseConsent(getConsentSnapshot())?.analytics) {
+      disableAnalytics()
+      window.location.reload()
+      return
+    }
+    onStoreChange()
   }
 
   window.addEventListener('storage', handleStorage)
@@ -66,34 +71,8 @@ function subscribeToConsent(onStoreChange: () => void) {
   }
 }
 
-function getConsentSnapshot() {
-  return window.localStorage.getItem(CONSENT_STORAGE_KEY)
-}
-
 function getServerConsentSnapshot() {
   return undefined
-}
-
-function parseConsent(rawConsent: string | null | undefined): ConsentRecord | null {
-  if (!rawConsent) return null
-
-  try {
-    const consent = JSON.parse(rawConsent) as Partial<ConsentRecord>
-    const updatedAt = Date.parse(consent.updatedAt ?? '')
-
-    if (
-      consent.version !== CONSENT_VERSION ||
-      typeof consent.analytics !== 'boolean' ||
-      !Number.isFinite(updatedAt) ||
-      Date.now() - updatedAt > CONSENT_LIFETIME_MS
-    ) {
-      return null
-    }
-
-    return consent as ConsentRecord
-  } catch {
-    return null
-  }
 }
 
 function storeConsent(analytics: boolean) {
@@ -136,51 +115,72 @@ function clearGoogleAnalyticsCookies() {
   }
 }
 
+function disableAnalytics() {
+  window[`ga-disable-${GOOGLE_ANALYTICS_ID}`] = true
+  window.gtag?.('consent', 'update', {
+    ad_personalization: 'denied',
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    analytics_storage: 'denied',
+  })
+  clearGoogleAnalyticsCookies()
+}
+
 function GoogleAnalytics({ measurementId }: { measurementId: string }) {
   const pathname = usePathname()
-  const previousPathname = useRef(pathname)
+  const previousPathname = useRef<string | null>(null)
 
   useEffect(() => {
-    if (previousPathname.current === pathname) return
+    if (previousPathname.current === pathname || !parseConsent(getConsentSnapshot())?.analytics) return
 
-    previousPathname.current = pathname
-    window.gtag?.('event', 'page_view', {
+    const page = {
       page_location: `${window.location.origin}${pathname}`,
       page_path: pathname,
       page_title: document.title,
-    })
-  }, [pathname])
+      page_referrer: previousPathname.current
+        ? `${window.location.origin}${previousPathname.current}`
+        : document.referrer.split(/[?#]/, 1)[0],
+    }
+
+    if (previousPathname.current === null) {
+      window[`ga-disable-${measurementId}`] = false
+      window.dataLayer ||= []
+      window.gtag ||= function () {
+        // Google tag consumes an Arguments object, not a plain array.
+        // eslint-disable-next-line prefer-rest-params
+        window.dataLayer.push(arguments)
+      }
+      window.gtag('consent', 'default', {
+        ad_personalization: 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        analytics_storage: 'granted',
+      })
+      window.gtag('js', new Date())
+      // Keep page context at global scope so the next route can replace it.
+      window.gtag('set', page)
+      window.gtag('config', measurementId, {
+        allow_ad_personalization_signals: false,
+        allow_google_signals: false,
+        anonymize_ip: true,
+        send_page_view: false,
+      })
+    } else {
+      window.gtag?.('set', page)
+    }
+
+    // Manual SPA tracking also requires history-based page views off in GA4.
+    previousPathname.current = pathname
+    window.gtag?.('event', 'page_view', page)
+  }, [measurementId, pathname])
 
   return (
-    <>
-      <Script
-        id="google-analytics-loader"
-        src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}
-        strategy="afterInteractive"
-        data-cookie-category="analytics"
-      />
-      <Script id="google-analytics-config" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          window.gtag = gtag;
-          gtag('consent', 'default', {
-            ad_personalization: 'denied',
-            ad_storage: 'denied',
-            ad_user_data: 'denied',
-            analytics_storage: 'granted'
-          });
-          gtag('js', new Date());
-          gtag('config', ${JSON.stringify(measurementId)}, {
-            allow_ad_personalization_signals: false,
-            allow_google_signals: false,
-            anonymize_ip: true,
-            page_location: window.location.origin + window.location.pathname,
-            page_path: window.location.pathname
-          });
-        `}
-      </Script>
-    </>
+    <Script
+      id="google-analytics-loader"
+      src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}
+      strategy="afterInteractive"
+      data-cookie-category="analytics"
+    />
   )
 }
 
@@ -202,15 +202,7 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
   const saveConsent = useCallback((analytics: boolean) => {
     const shouldReload = consent?.analytics === true && !analytics
 
-    if (!analytics) {
-      window.gtag?.('consent', 'update', {
-        ad_personalization: 'denied',
-        ad_storage: 'denied',
-        ad_user_data: 'denied',
-        analytics_storage: 'denied',
-      })
-      clearGoogleAnalyticsCookies()
-    }
+    if (!analytics) disableAnalytics()
     storeConsent(analytics)
     setSettingsOpen(false)
 

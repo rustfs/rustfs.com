@@ -1,3 +1,4 @@
+import { localizedAlternates } from "@/lib/localized-routes";
 import type { Metadata } from "next";
 
 import { SITE_CONFIG } from "@/app.config";
@@ -7,7 +8,7 @@ export const metadata: Metadata = {
   title: "RustFS Blog | Object Storage Engineering & Guides",
   description:
     "RustFS engineering posts, product updates, and practical guides for S3-compatible object storage, AI infrastructure, and cloud-native deployments.",
-  alternates: { canonical: `${SITE_CONFIG.primaryDomain}/blog/` },
+  alternates: localizedAlternates(`${SITE_CONFIG.primaryDomain}/blog/`),
   openGraph: {
     title: "RustFS Blog",
     description: "Engineering posts, product updates, and practical guides for RustFS object storage.",

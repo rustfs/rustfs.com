@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ANALYTICS_EVENTS, isDemoHref, trackAnalyticsEvent } from "./analytics.ts";
+import { ANALYTICS_EVENTS, isDemoHref, trackAnalyticsEvent, trackDownloadClick, trackInstallCommandCopy } from "./analytics.ts";
 
 test("demo, download, and contact events stay distinct", () => {
   const names = Object.values(ANALYTICS_EVENTS);
   assert.equal(new Set(names).size, names.length);
   assert.deepEqual(names, [
+    "install_command_copy",
+    "artifact_click",
     "demo_cta_click",
     "live_demo_open",
     "download_click",
@@ -26,4 +28,79 @@ test("does not throw when gtag is unavailable", () => {
   assert.doesNotThrow(() => {
     trackAnalyticsEvent(ANALYTICS_EVENTS.contactFormSubmitSuccess, { form_id: "contact" });
   });
+});
+
+function mockTag(t: test.TestContext) {
+  const events: unknown[][] = [];
+  const record = (analytics: boolean, timestamp = Date.now()) =>
+    JSON.stringify({ analytics, version: 1, updatedAt: new Date(timestamp).toISOString() });
+  let stored: string | null = record(true);
+  const oldWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: {
+      gtag: (...args: unknown[]) => events.push(args),
+      localStorage: { getItem: () => stored },
+    },
+  });
+  t.after(() => {
+    if (oldWindow) Object.defineProperty(globalThis, "window", oldWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  });
+  return { events, record, setConsent(value: string | null) { stored = value; } };
+}
+
+test("no tracking without a current opt-in, even if a tag is still present", t => {
+  const { events, record, setConsent } = mockTag(t);
+  for (const raw of [null, "bad json", record(false), record(true, 0)]) {
+    setConsent(raw);
+    trackDownloadClick("/download/", "Download", "header");
+    trackInstallCommandCopy({ product: "server", method: "helm" });
+  }
+  assert.deepEqual(events, []);
+});
+
+test("only direct server, CLI and Launcher binaries are artifact clicks", t => {
+  const { events } = mockTag(t);
+  for (const [url, product, platform, format] of [
+    ["https://dl.rustfs.com/artifacts/rustfs/release/rustfs-linux-x86_64-musl-latest.zip", "server", "linux", "zip"],
+    ["https://dl.rustfs.com/artifacts/rustfs/packages/release/rustfs-linux-aarch64-gnu-v1.1.0.rpm", "server", "linux", "rpm"],
+    ["https://github.com/rustfs/rustfs/releases/download/1.1.0/rustfs-macos-aarch64-v1.1.0.zip", "server", "macos", "zip"],
+    ["https://github.com/rustfs/cli/releases/download/v0.1.40/rustfs-cli-linux-arm64-gnu-v0.1.40.tar.gz", "cli", "linux", "tar.gz"],
+    ["https://github.com/rustfs/cli/releases/download/v0.1.40/rustfs-cli_0.1.40_amd64.deb", "cli", "linux", "deb"],
+    ["https://github.com/rustfs/launcher/releases/latest/download/rustfs-launcher-windows-x86_64-latest-setup.exe", "launcher", "windows", "exe"],
+  ]) {
+    trackDownloadClick(url + "?private=test#more", "private", "/arbitrary-private-path/");
+    assert.deepEqual(events.splice(0), [
+      ["event", "download_click", { link_location: "page" }],
+      ["event", "artifact_click", { product, platform, artifact_type: format }],
+    ]);
+  }
+});
+
+test("catalog, fallbacks and ancillary files remain download clicks only", t => {
+  const { events } = mockTag(t);
+  for (const url of [
+    "/download/server/?private=test",
+    "https://github.com/rustfs/cli/releases/latest",
+    "https://github.com/rustfs/rustfs/releases/tag/1.1.0",
+    "https://github.com/rustfs/launcher/releases/latest/download/SHA256SUMS",
+    "https://github.com/rustfs/rustfs/releases/download/1.1.0/release-evidence.zip",
+    "https://dl.rustfs.com/artifacts/rustfs/release/rustfs-linux-gnu.zip.sha256",
+    "https://example.org/rustfs/cli/releases/download/1.0.0/rustfs-cli-linux.tar.gz",
+    "https://rustfs.com/docker-compose.yml",
+    "https://charts.rustfs.com/",
+    "https://hub.docker.com/r/rustfs/rustfs",
+  ]) trackDownloadClick(url, "private", "download_catalog");
+
+  assert.equal(events.length, 10);
+  assert.ok(events.every(event => event[1] === "download_click"));
+  assert.doesNotMatch(JSON.stringify(events), /private/);
+});
+
+test("install metadata contains only the selected product and installation method", t => {
+  const { events } = mockTag(t);
+  const command = { product: "cli", method: "homebrew", code: "private" } as const;
+  trackInstallCommandCopy(command);
+  assert.deepEqual(events, [["event", "install_command_copy", { product: "cli", install_method: "homebrew" }]]);
 });

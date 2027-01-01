@@ -1,3 +1,4 @@
+import { localizedAlternates } from "@/lib/localized-routes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -18,7 +19,7 @@ const cover = `${SITE_CONFIG.primaryDomain}/images/blog/pool-expansion-cold-and-
 export const metadata: Metadata = {
   title,
   description,
-  alternates: { canonical: path },
+  alternates: localizedAlternates(path),
   openGraph: {
     title,
     description,

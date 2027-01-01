@@ -8,8 +8,8 @@ import Migration from "@/components/business/product/migration";
 import { onDemandMigrationSection } from "@/components/business/product/on-demand-migration";
 
 const path = "/product/object-storage-migration/";
-const title = "Object Storage Migration | RustFS";
-const description = "Move data from other S3-compatible systems to RustFS to simplify migration and save time.";
+const title = "MinIO and S3 Object Storage Migration | RustFS";
+const description = "Choose between S3 copy, on-demand migration and compatible MinIO disk formats. Check the target build and verify data before cutover.";
 
 export const metadata: Metadata = {
   title,
@@ -27,6 +27,7 @@ const sections: FeaturePageSection[] = [
     items: [
       {
         title: "Online migration",
+        href: "https://docs.rustfs.com/en/administration/data/bucket/on-demand-migration",
         icon: GlobeIcon,
         description: "Quickly configure and start migration through the web console while the source remains online.",
       },
@@ -35,7 +36,7 @@ const sections: FeaturePageSection[] = [
   },
   {
     id: "drop-in-replacement",
-    title: "Drop-in replacement",
+    title: "MinIO disk compatibility",
     description:
       "Migrate an eligible MinIO cluster in place by giving a compatible RustFS build access to its existing data volumes.",
     items: [
@@ -56,7 +57,7 @@ const sections: FeaturePageSection[] = [
         icon: ArrowRightLeftIcon,
         description:
           "Migrate cluster data, including buckets, objects, and IAM configuration where supported. Verify the migrated data and settings before production use.",
-        href: "/blog/two-ways-to-migrate-from-minio-to-rustfs/",
+        href: "https://docs.rustfs.com/en/reference/minio-migration",
       },
     ],
   },
@@ -67,13 +68,12 @@ const faqs: FeaturePageFaqItem[] = [
     question: "Does drop-in replacement only work with binary-based MinIO deployments?",
     answer: (
       <>
-        No. Container-based MinIO deployments can also be candidates: the RustFS process needs access to the existing
-        MinIO data volumes. See the{" "}
-        <Link href="/blog/two-ways-to-migrate-from-minio-to-rustfs/" className="text-(--link) underline underline-offset-4">
-          current migration guide
+        Both containers and binaries need a compatible build. Test on isolated copies with the source topology,
+        data layout and encryption settings. Consult the{" "}
+        <Link href="https://docs.rustfs.com/en/reference/minio-migration" className="text-(--link) underline underline-offset-4">
+          migration decision table
         </Link>{" "}
-        for a walkthrough. Confirm that your RustFS build can read your MinIO data on disk and test with a backup
-        before proceeding.
+        before reusing disks.
       </>
     ),
   },
@@ -81,13 +81,9 @@ const faqs: FeaturePageFaqItem[] = [
     question: "Does drop-in replacement support every MinIO version?",
     answer: (
       <>
-        No. Older MinIO releases, such as those from 2021 or 2022, may have compatibility issues. We recommend upgrading
-        to a 2025 MinIO release first, then verifying compatibility with the RustFS build, data layout, and cluster
-        topology before replacement. See the{" "}
-        <Link href="/blog/two-ways-to-migrate-from-minio-to-rustfs/" className="text-(--link) underline underline-offset-4">
-          migration walkthrough
-        </Link>{" "}
-        for an example using a 2025 MinIO release.
+        No. If the exact combination is unverified, test a copy to a separate cluster.
+        Review the <Link href="/compare/minio/" className="text-(--link) underline underline-offset-4">MinIO comparison</Link>{" "}
+        and the <Link href="https://docs.rustfs.com/en/reference/s3-compatibility" className="text-(--link) underline underline-offset-4">S3 compatibility matrix</Link>.
       </>
     ),
   },

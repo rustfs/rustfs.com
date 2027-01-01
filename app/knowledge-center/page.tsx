@@ -1,3 +1,4 @@
+import { localizedAlternates } from "@/lib/localized-routes";
 import type { Metadata } from "next";
 
 import { SITE_CONFIG } from "@/app.config";
@@ -7,7 +8,7 @@ export const metadata: Metadata = {
   title: "RustFS Knowledge Center | Object Storage Concepts Explained",
   description:
     "Deep dives into the ideas behind RustFS and S3-compatible object storage: erasure coding, durability math, data placement, and the internals that keep your data safe.",
-  alternates: { canonical: `${SITE_CONFIG.primaryDomain}/knowledge-center/` },
+  alternates: localizedAlternates(`${SITE_CONFIG.primaryDomain}/knowledge-center/`),
   openGraph: {
     title: "RustFS Knowledge Center",
     description: "Object storage and RustFS concepts explained from first principles.",

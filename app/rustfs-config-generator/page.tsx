@@ -1,3 +1,4 @@
+import { localizedAlternates } from "@/lib/localized-routes";
 import type { Metadata } from "next";
 import RustfsConfigGenerator from "@/components/business/rustfs-config-generator";
 
@@ -18,9 +19,7 @@ export const metadata: Metadata = {
     "RUSTFS_OBS_ENDPOINT",
     "RustFS configuration file",
   ],
-  alternates: {
-    canonical: "/rustfs-config-generator/",
-  },
+  alternates: localizedAlternates("/rustfs-config-generator/"),
   openGraph: {
     title: "RustFS Config Generator | Generate /etc/default/rustfs Online",
     description:

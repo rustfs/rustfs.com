@@ -12,8 +12,8 @@ import { getDockerPulls } from "@/lib/docker";
 import { getGitHubMetrics } from "@/lib/github";
 import type { Metadata } from "next";
 
-const HOME_TITLE = "RustFS | High-Performance S3 Object Storage for AI & Cloud-Native Workloads";
-const HOME_DESCRIPTION = "RustFS is an open-source, Apache 2.0-licensed distributed object storage system built in Rust for high-performance, S3-compatible AI and cloud-native workloads.";
+const HOME_TITLE = "RustFS | Open-Source S3-Compatible Object Storage for AI";
+const HOME_DESCRIPTION = "Self-host distributed, S3-compatible object storage built in Rust under Apache 2.0. Compare MinIO migration options and test RustFS for AI and data analytics.";
 const OG_IMAGE_URL = `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`;
 
 export const metadata: Metadata = {

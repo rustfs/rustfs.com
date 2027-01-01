@@ -1,4 +1,6 @@
 export const ANALYTICS_EVENTS = {
+  installCommandCopy: "install_command_copy",
+  artifactClick: "artifact_click",
   demoCtaClick: "demo_cta_click",
   liveDemoOpen: "live_demo_open",
   downloadClick: "download_click",
@@ -9,6 +11,46 @@ export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[keyof typeof ANALYTIC
 
 export type AnalyticsParams = Record<string, string>;
 
+export const CONSENT_STORAGE_KEY = 'rustfs-cookie-consent'
+export const CONSENT_VERSION = 1
+const CONSENT_LIFETIME_MS = 180 * 24 * 60 * 60 * 1000
+
+export type ConsentRecord = {
+  analytics: boolean
+  updatedAt: string
+  version: typeof CONSENT_VERSION
+}
+
+export function getConsentSnapshot() {
+  try {
+    return window.localStorage.getItem(CONSENT_STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function parseConsent(rawConsent: string | null | undefined): ConsentRecord | null {
+  if (!rawConsent) return null
+
+  try {
+    const consent = JSON.parse(rawConsent) as Partial<ConsentRecord>
+    const updatedAt = Date.parse(consent.updatedAt ?? '')
+
+    if (
+      consent.version !== CONSENT_VERSION ||
+      typeof consent.analytics !== 'boolean' ||
+      !Number.isFinite(updatedAt) ||
+      Date.now() - updatedAt > CONSENT_LIFETIME_MS
+    ) {
+      return null
+    }
+
+    return consent as ConsentRecord
+  } catch {
+    return null
+  }
+}
+
 export function isDemoHref(href: string) {
   const path = href.split(/[?#]/, 1)[0] ?? "";
   const normalized = path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
@@ -16,17 +58,73 @@ export function isDemoHref(href: string) {
 }
 
 export function trackAnalyticsEvent(eventName: AnalyticsEventName, params: AnalyticsParams = {}) {
-  if (typeof window === "undefined" || typeof window.gtag !== "function") {
+  if (typeof window === "undefined" || typeof window.gtag !== "function" || !parseConsent(getConsentSnapshot())?.analytics) {
     return;
   }
 
   window.gtag("event", eventName, params);
 }
 
-export function trackDownloadClick(linkUrl: string, linkText: string, linkLocation: string) {
-  trackAnalyticsEvent(ANALYTICS_EVENTS.downloadClick, {
-    link_url: linkUrl,
-    link_text: linkText,
-    link_location: linkLocation,
-  });
+const INSTALL_METHODS = [
+  "script", "binary", "deb", "rpm", "homebrew", "scoop", "helm", "operator", "docker", "compose",
+] as const;
+
+export type InstallCommand = {
+  product: "server" | "cli";
+  method: typeof INSTALL_METHODS[number];
+};
+
+export function trackInstallCommandCopy({ product, method }: InstallCommand) {
+  if ((product === "server" || product === "cli") && INSTALL_METHODS.includes(method)) {
+    trackAnalyticsEvent(ANALYTICS_EVENTS.installCommandCopy, { product, install_method: method });
+  }
+}
+
+// Classify direct installers locally. Release pages, checksums, manifests and
+// source archives are still download clicks, but do not identify a binary.
+function classifyArtifact(href: string) {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return null;
+  }
+
+  const mirror = url.origin === "https://dl.rustfs.com" &&
+    /^\/artifacts\/rustfs\/(?:packages\/)?release\/[^/]+$/.test(url.pathname);
+  const github = url.origin === "https://github.com" &&
+    url.pathname.match(/^\/rustfs\/(rustfs|cli|launcher)\/releases\/(?:download\/[^/]+|latest\/download)\/[^/]+$/);
+  if (!mirror && !github) return null;
+
+  const name = url.pathname.split("/").at(-1) ?? "";
+  const product = github && github[1] === "cli" ? "cli"
+    : github && github[1] === "launcher" ? "launcher" : "server";
+  if (product === "cli" && !/^(rustfs-cli|rc)[-_]/.test(name)) return null;
+  if (product === "server" && !/^rustfs-(linux|windows|macos|darwin)-/.test(name)) return null;
+  if (product === "launcher" && !/^rustfs-launcher-windows-.*-setup\.exe$/.test(name)) return null;
+
+  const format = (["tar.gz", "zip", "deb", "rpm", "exe"] as const).find(ext => name.endsWith("." + ext));
+  if (!format) return null;
+  const platform = /-windows-/.test(name) ? "windows" : /-(macos|darwin)-/.test(name) ? "macos" : "linux";
+  return { product, platform, artifact_type: format };
+}
+
+const DOWNLOAD_LOCATIONS = new Set([
+  "header", "footer", "download_catalog", "server_artifact", "server_package", "rc_package",
+  "windows_launcher", "windows_launcher_repo", "windows_launcher_releases", "windows_launcher_checksums",
+  "linux_x86_64", "linux_aarch64", "macos_aarch64", "macos_x86_64", "windows_x86_64",
+  "docker_hub", "docker_compose", "helm_charts",
+]);
+
+export function trackDownloadClick(linkUrl: string, _linkText: string, linkLocation: string) {
+  // Never forward DOM text, arbitrary routes, query parameters or filenames.
+  const link_location = DOWNLOAD_LOCATIONS.has(linkLocation) ? linkLocation : "page";
+  const params: AnalyticsParams = { link_location };
+  const path = linkUrl.split(/[?#]/, 1)[0];
+  if (["/download/", "/download/server/", "/download/cli/"].includes(path)) {
+    params.link_url = path;
+  }
+  trackAnalyticsEvent(ANALYTICS_EVENTS.downloadClick, params);
+  const artifact = classifyArtifact(linkUrl);
+  if (artifact) trackAnalyticsEvent(ANALYTICS_EVENTS.artifactClick, artifact);
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { BLOG_INDEX_H1, BLOG_INDEX_OVERVIEW, getTagListing, toTagSlug } from "@/lib/blog-tags";
 import { getBlogPosts, type BlogPostMeta } from "@/lib/mdx-blog";
+import { LEAD_POSTS } from "@/lib/blog-pagination";
 import BlogArchive from "./blog-archive";
 
 const BLOG_FILTER_TAGS = ["AI", "Security", "Release", "Integration", "Cloud Native"];
@@ -20,8 +21,8 @@ export default async function BlogIndex({ requestedTag }: { requestedTag?: strin
     : allPosts;
   const listing = requestedLabel ? getTagListing(requestedLabel, posts.length) : null;
   const [featuredPost, ...archivePosts] = posts;
-  const recentPosts = archivePosts.slice(0, 3);
-  const olderPosts = archivePosts.slice(3);
+  const recentPosts = archivePosts.slice(0, LEAD_POSTS - 1);
+  const olderPosts = posts.slice(LEAD_POSTS);
 
   return (
     <main className="relative flex-1">
@@ -33,7 +34,7 @@ export default async function BlogIndex({ requestedTag }: { requestedTag?: strin
                 <span className="h-1 w-24 bg-brand" />
                 <span>RustFS journal</span>
               </div>
-              <h1 className="max-w-4xl type-display-md sm:type-display-lg text-foreground">
+              <h1 className="max-w-4xl type-headline-lg wrap-anywhere sm:type-display-lg text-foreground">
                 {listing?.h1 ?? BLOG_INDEX_H1}
               </h1>
               <p className="mt-6 max-w-2xl text-sm leading-7 text-muted-foreground">
@@ -68,7 +69,7 @@ export default async function BlogIndex({ requestedTag }: { requestedTag?: strin
         </div>
       </section>
 
-      {olderPosts.length ? <BlogArchive posts={olderPosts} title={requestedLabel ? `More in ${requestedLabel}` : undefined} /> : null}
+      {olderPosts.length ? <BlogArchive page={requestedLabel ? undefined : 1} posts={olderPosts} title={requestedLabel ? `More in ${requestedLabel}` : undefined} /> : null}
     </main>
   );
 }

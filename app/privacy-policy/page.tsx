@@ -1,7 +1,8 @@
+import { localizedAlternates } from "@/lib/localized-routes";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "privacy-policy/" },
+  alternates: localizedAlternates("privacy-policy/"),
   title: "Privacy Policy | RustFS",
   description:
     "Learn how RustFS handles privacy across self-hosted deployments and rustfs.com.",

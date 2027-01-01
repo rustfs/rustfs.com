@@ -5,17 +5,20 @@ import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useRef, useState, type ReactNode } from 'react'
 
-const POSTS_PER_PAGE = 5
+import { archivePath, POSTS_PER_PAGE } from '@/lib/blog-pagination'
 
-export default function BlogArchive({ posts, title = 'Older posts' }: { posts: BlogPostMeta[]; title?: string }) {
-  const [currentPage, setCurrentPage] = useState(1)
+export default function BlogArchive({ posts, page, title = 'Older posts' }: { posts: BlogPostMeta[]; page?: number; title?: string }) {
+  // Only a filtered tag listing uses in-place pagination.
+  const [tagPage, setTagPage] = useState(1)
+  const currentPage = page ?? tagPage
+  const pageHref = (number: number) => page ? archivePath(number) + '#archive' : undefined
   const archiveRef = useRef<HTMLElement>(null)
   const pageCount = Math.ceil(posts.length / POSTS_PER_PAGE)
   const pageStart = (currentPage - 1) * POSTS_PER_PAGE
   const visiblePosts = posts.slice(pageStart, pageStart + POSTS_PER_PAGE)
 
   return (
-    <section ref={archiveRef} className="scroll-mt-24 border-b border-border bg-muted/20 py-16">
+    <section id="archive" ref={archiveRef} className="scroll-mt-24 border-b border-border bg-muted/20 py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-6 flex items-center justify-between gap-4">
           <h2 className="text-2xl font-semibold text-foreground">{title}</h2>
@@ -31,9 +34,10 @@ export default function BlogArchive({ posts, title = 'Older posts' }: { posts: B
         </div>
 
         {pageCount > 1 ? (
-          <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Blog archive pages">
+          <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Blog archive pages">
             <PaginationButton
               label="Previous page"
+              href={pageHref(currentPage - 1)}
               disabled={currentPage === 1}
               onClick={() => changePage(Math.max(1, currentPage - 1))}
             >
@@ -43,6 +47,7 @@ export default function BlogArchive({ posts, title = 'Older posts' }: { posts: B
               <PaginationButton
                 key={page}
                 label={`Page ${page}`}
+                href={pageHref(page)}
                 active={currentPage === page}
                 onClick={() => changePage(page)}
               >
@@ -51,6 +56,7 @@ export default function BlogArchive({ posts, title = 'Older posts' }: { posts: B
             ))}
             <PaginationButton
               label="Next page"
+              href={pageHref(currentPage + 1)}
               disabled={currentPage === pageCount}
               onClick={() => changePage(Math.min(pageCount, currentPage + 1))}
             >
@@ -63,37 +69,42 @@ export default function BlogArchive({ posts, title = 'Older posts' }: { posts: B
   )
 
   function changePage(page: number) {
-    setCurrentPage(page)
+    setTagPage(page)
     requestAnimationFrame(() => archiveRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 }
 
 function PaginationButton({
   label,
+  href,
   active = false,
   disabled = false,
   onClick,
   children,
 }: {
   label: string
+  href?: string
   active?: boolean
   disabled?: boolean
   onClick: () => void
   children: ReactNode
 }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-current={active ? 'page' : undefined}
-      disabled={disabled}
-      onClick={onClick}
-      className={`flex size-10 items-center justify-center border text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
+  const className = `flex size-10 items-center justify-center border text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
         active
           ? 'border-brand bg-brand text-brand-foreground'
           : 'border-border bg-card text-foreground hover:border-brand hover:text-brand'
-      }`}
-    >
+      }`
+  if (href && !disabled) {
+    return (
+      <Link href={href} aria-label={label} aria-current={active ? 'page' : undefined} className={className}>
+        {children}
+      </Link>
+    )
+  }
+
+  return (
+    <button type="button" aria-label={label} aria-current={active ? 'page' : undefined}
+      disabled={disabled} onClick={onClick} className={className}>
       {children}
     </button>
   )

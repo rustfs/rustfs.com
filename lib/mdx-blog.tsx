@@ -19,6 +19,8 @@ export interface BlogPostMeta {
   title: string;
   description: string;
   date: string;
+  updated?: string;
+  author?: string;
   tags: string[];
   image?: string;
   readingMinutes: number;
@@ -162,6 +164,8 @@ function getPostMetaFromSource(source: string, fallbackSlug: string): BlogPostMe
     title,
     description,
     date,
+    updated: toStringValue(data.updated) || undefined,
+    author: toStringValue(data.author) || undefined,
     tags: toStringArray(data.tags),
     image: toOptionalString(data.image),
     readingMinutes: getReadingMinutes(parsed.content),

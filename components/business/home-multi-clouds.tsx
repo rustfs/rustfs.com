@@ -16,11 +16,11 @@ const stories = [
     linkText: "Read the story",
   },
   {
-    title: "Copy buckets to RustFS 1.0",
+    title: "Migrate from MinIO to RustFS",
     token: "s3 copy",
     label: "Migration path",
     description:
-      "Copy buckets to a current RustFS 1.0 release, verify object integrity, and keep your original deployment available for rollback.",
+      "Copy objects to a separate RustFS deployment, verify integrity, and keep the source available for rollback.",
     href: "/blog/migrating-from-minio-to-rustfs-a-technical-guide/",
     linkText: "Read the migration guide",
   },
@@ -80,24 +80,9 @@ export default function HomeMultiClouds() {
         </div>
 
         <p className="mt-4 text-xs leading-6 text-muted-foreground" role="note">
-          The migration card links to the current recommended guide. The March 18, 2026{" "}
-          <Link href="/blog/binary-replacement-a-simple-way-to-migrate-from-minio-to-rustfs/" className="text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">
-            binary-replacement post
-          </Link>{" "}
-          is a historical example for RustFS 1.0.0-alpha.89. Confirm the target tag against the{" "}
-          <Link href="/blog/announcing-rustfs-1-0-0-ga/" className="text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">
-            1.0.0 GA announcement
-          </Link>{" "}
-          and{" "}
-          <a
-            href="https://github.com/rustfs/rustfs/releases"
-            className="text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand"
-            rel="noreferrer"
-            target="_blank"
-          >
-            current releases
-          </a>{" "}
-          before a production cutover.
+          <Link href="/compare/minio/" className="text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">Compare RustFS with MinIO</Link>{" · "}
+          <Link href="https://docs.rustfs.com/en/reference/minio-migration" className="text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">Check migration requirements</Link>{" · "}
+          <Link href="https://trust.rustfs.com/#performance" className="text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">Explore benchmark reports</Link>
         </p>
         <p className="mt-2 text-xs leading-6 text-muted-foreground" role="note">
           MinIO is a registered trademark of MinIO, Inc. RustFS is not affiliated with, endorsed by, or sponsored by MinIO, Inc. All other trademarks and registered trademarks are the property of their respective owners.

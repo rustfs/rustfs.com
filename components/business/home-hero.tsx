@@ -36,7 +36,7 @@ export default function HomeHero({ dockerPulls, metrics }: HomeHeroProps) {
               </h1>
             </div>
             <p className="type-body-md order-5 w-full text-muted-foreground md:type-body-lg lg:mt-6">
-              RustFS is AI-native object storage — open source, built in Rust, and licensed under Apache 2.0. Production-ready and S3-compatible, it is designed for modern AI workloads.
+              RustFS is open-source, <a href="https://docs.rustfs.com/en/reference/s3-compatibility" className="underline underline-offset-4">S3-compatible</a> object storage built in Rust and licensed under Apache 2.0. Self-host your training data, model weights, and backups.
             </p>
 
             <dl className="order-6 grid grid-cols-2 gap-x-6 gap-y-5 text-sm lg:mt-8 xl:grid-cols-4">

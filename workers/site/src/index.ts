@@ -129,6 +129,16 @@ export const PERMANENT_REDIRECTS: Record<string, string> = {
   "/about": "/about/",
   "/agent": "/agent/",
   "/blog": "/blog/",
+  "/downloads": "/download/",
+  "/downloads/": "/download/",
+  "/blog/announcing-rustfs-1.0.0-ga": "/blog/announcing-rustfs-1-0-0-ga/",
+  "/blog/announcing-rustfs-1.0.0-ga/": "/blog/announcing-rustfs-1-0-0-ga/",
+  "/tags/helm": "/blog/tag/helm/",
+  "/tags/helm/": "/blog/tag/helm/",
+  "/tags/integrations": "/blog/integration/",
+  "/tags/integrations/": "/blog/integration/",
+  "/topics/integrations": "/blog/integration/",
+  "/topics/integrations/": "/blog/integration/",
   "/contact-us": "/contact-us/",
   "/cookie-policy": "/cookie-policy/",
   "/demo": "/demo/",
@@ -160,7 +170,7 @@ export function permanentRedirect(pathname: string, requestUrl: string): Respons
   }
 
   const incoming = new URL(requestUrl);
-  const resolved = new URL(target, requestUrl);
+  const resolved = new URL(target, incoming.hostname === "blog.rustfs.com" ? "https://rustfs.com" : requestUrl);
   if (incoming.search && !resolved.search) {
     resolved.search = incoming.search;
   }

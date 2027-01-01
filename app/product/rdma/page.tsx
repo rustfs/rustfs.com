@@ -1,3 +1,4 @@
+import { localizedAlternates } from "@/lib/localized-routes";
 import type { Metadata } from "next";
 import { ArrowLeftRightIcon, DatabaseIcon, HardDriveIcon, NetworkIcon, Settings2Icon, ZapIcon } from "lucide-react";
 
@@ -10,7 +11,7 @@ const description =
   "Move large object data directly while applications continue to use S3. RustFS still controls who can access each object.";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "product/rdma/" },
+  alternates: localizedAlternates("product/rdma/"),
   title,
   description,
   keywords: [
