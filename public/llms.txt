@@ -25,6 +25,9 @@ Every page on `rustfs.com` supports HTTP content negotiation (`Accept: text/mark
 ## Verification & Trust Center
 
 - [RustFS Trust Center](https://trust.rustfs.com/): Public Jepsen consistency & expansion gates, Warp benchmarks, DST chaos, Auto-testing, and 33 cargo-fuzz targets (scale-qualified up to 256 nodes × 16 drives).
+- [Trust Center Agent View](https://trust.rustfs.com/agent/): Read and copy the evidence index and JSON summary.
+- [Evidence index](https://trust.rustfs.com/llms.txt): Find the original benchmark, test and release records.
+- [Verification summary](https://trust.rustfs.com/api/v1/summary.json): Latest nightly benchmark and per-track daily results. Check the date and ID of each source.
 - [Benchmark records](https://trust.rustfs.com/reports.json) — raw runs with per-environment scope.
 - [Verification records](https://trust.rustfs.com/test-results.json) — test evidence.
 - [MinIO comparison](https://rustfs.com/compare/minio/index.md)

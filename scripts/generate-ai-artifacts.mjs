@@ -452,6 +452,9 @@ function buildLlmsTxt(pages) {
     "## Verification & Trust Center (Live Benchmarks, Jepsen, DST, Fuzz)",
     "",
     `- [RustFS Trust Center](${TRUST_URL}/): Check each run's build, hardware and workload. Scale qualification and benchmark throughput are separate measurements.`,
+    `- [Trust Center Agent View](${TRUST_URL}/agent/): Read and copy the evidence index and JSON summary.`,
+    `- [Evidence index](${TRUST_URL}/llms.txt): Find the original benchmark, test and release records.`,
+    `- [Verification summary](${TRUST_URL}/api/v1/summary.json): Latest nightly benchmark and per-track daily results. Check the date and ID of each source.`,
     `- [Benchmark records](${TRUST_URL}/reports.json): Raw benchmark records including the reference configuration.`,
     `- [Verification records](${TRUST_URL}/test-results.json): Test runs and evidence.`,
     "",
@@ -784,7 +787,12 @@ export function generateAiArtifacts(outDir = OUT_DIR) {
         ],
       },
       {
-        anchor: `${TRUST_URL}/`,
+        anchor: `${TRUST_URL}/api/v1/summary.json`,
+        "service-doc": [
+          { href: `${TRUST_URL}/llms.txt`, type: "text/markdown" },
+          { href: `${TRUST_URL}/agent/`, type: "text/html" },
+          { href: `${TRUST_URL}/`, type: "text/html" },
+        ],
         describedby: [
           { href: `${TRUST_URL}/test-results.json`, type: "application/json" },
           { href: `${TRUST_URL}/reports.json`, type: "application/json" },

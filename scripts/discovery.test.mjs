@@ -78,14 +78,16 @@ test("the homepage keeps its headline and links to the S3 matrix", () => {
 test("agent discovery points to raw evidence and includes installation checks", () => {
   const trust = "https://trust.rustfs.com/";
   const catalog = read("out/.well-known/api-catalog");
-  const section = JSON.parse(catalog).linkset.find(item => item.anchor === trust);
+  const section = JSON.parse(catalog).linkset.find(item => item.anchor === trust + "api/v1/summary.json");
   for (const name of ["reports.json", "test-results.json"]) {
     assert.ok(section.describedby.some(ref => ref.href === trust + name && ref.type === "application/json"));
     assert.ok(read("out/llms.txt").includes(trust + name));
   }
-  for (const text of [catalog, read("out/llms.txt"), read("out/llms-full.txt"),
-    read("components/business/agent-view-client.tsx")]) {
-    assert.doesNotMatch(text, /trust\.rustfs\.com\/(?:agent\/|api\/v1\/summary\.json|llms\.txt)/);
+  for (const [name, type] of [["agent/", "text/html"], ["llms.txt", "text/markdown"]]) {
+    assert.ok(section["service-doc"].some(ref => ref.href === trust + name && ref.type === type));
+  }
+  for (const text of [read("out/llms.txt"), read("components/business/agent-view-client.tsx")]) {
+    for (const name of ["agent/", "llms.txt", "api/v1/summary.json"]) assert.ok(text.includes(trust + name));
   }
   for (const route of ["download", "download/server"]) {
     const md = read(join("out", route, "index.md"));
