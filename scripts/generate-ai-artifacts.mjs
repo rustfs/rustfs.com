@@ -633,9 +633,9 @@ export function generateAiArtifacts(outDir = OUT_DIR) {
     if (route === "/download/" || route === "/download/server/") {
       bodyMd += [
         "", "", "## Local Docker trial", "",
-        "Use a fresh test volume. Pin a release and configure credentials for any persistent deployment.",
+        "Use a fresh test volume. Before running the commands, export unique `RUSTFS_ACCESS_KEY` and `RUSTFS_SECRET_KEY` values in your shell. Pin a release for persistent deployments.",
         "", "```sh", ...dockerTrial, "curl -f http://127.0.0.1:9000/health/ready", "```", "",
-        "Wait for HTTP 200, then upload and download a test object in the Console on port 9001 and compare its contents.",
+        "Wait for HTTP 200. Sign in at http://127.0.0.1:9001 with the same access key and secret key. Upload and download a test object and compare its contents.",
         "", "## Kubernetes with Helm", "",
         "Check persistence and storage class settings in a test cluster first.",
         "", "```sh", ...helmTrial, "kubectl get pods -n rustfs", "```", "",

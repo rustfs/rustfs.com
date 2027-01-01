@@ -1,7 +1,8 @@
+import { pageSharing } from "@/lib/page-sharing";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "privacy-policy/" },
+  ...pageSharing("/privacy-policy/"),
   title: "Privacy Policy | RustFS",
   description:
     "Learn how RustFS handles privacy across self-hosted deployments and rustfs.com.",

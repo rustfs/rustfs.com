@@ -73,7 +73,7 @@ test("agent discovery points to raw evidence and includes installation checks", 
   }
   for (const route of ["download", "download/server"]) {
     const md = read(join("out", route, "index.md"));
-    for (const term of ["docker run", "health/ready", "helm install", "kubectl", "s3-compatibility"]) {
+    for (const term of ["docker run", "-e RUSTFS_ACCESS_KEY", "-e RUSTFS_SECRET_KEY", "127.0.0.1:9001", "health/ready", "helm install", "kubectl", "s3-compatibility"]) {
       assert.ok(md.includes(term), route + " missing " + term);
     }
   }
@@ -113,4 +113,26 @@ test("homepage discovery stays independent and comparisons are scoped to one pag
   assert.match(comparison, /Community Server/);
   assert.match(comparison, /does not imply affiliation, sponsorship or endorsement/);
   assert.match(comparison, /github\.com\/rustfs\/rustfs\/blob\/1\.1\.0\/docs\/architecture\//);
+});
+
+test("the homepage publishes a single definition for each site entity", () => {
+  const graph = [...pages.get("/").matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)]
+    .flatMap(([, json]) => JSON.parse(json)["@graph"] ?? []);
+  for (const name of ["organization", "website", "software"]) {
+    assert.equal(graph.filter(node => node["@id"] === origin + "/#" + name).length, 1, name);
+  }
+});
+
+test("all indexable blog topics are linked from posts and every linked tag resolves", () => {
+  const linked = new Set();
+  for (const [route, html] of pages) {
+    if (!/^\/blog\/[^/]+\/$/.test(route) || route === "/blog/integration/") continue;
+    for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="(\/blog\/(?:tag\/[\w-]+|integration)\/)"/g)) {
+      assert.ok(existsSync(join("out", href, "index.html")), route + " -> " + href);
+      linked.add(href);
+    }
+  }
+  for (const route of pages.keys()) {
+    if (route.startsWith("/blog/tag/") || route === "/blog/integration/") assert.ok(linked.has(route), route);
+  }
 });

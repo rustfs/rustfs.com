@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { BLOG_INDEX_H1, BLOG_INDEX_OVERVIEW, getTagListing, toTagSlug } from "@/lib/blog-tags";
+import { BLOG_INDEX_H1, BLOG_INDEX_OVERVIEW, getTagListing, tagHref } from "@/lib/blog-tags";
 import { getBlogPosts, type BlogPostMeta } from "@/lib/mdx-blog";
 import { LEAD_POSTS } from "@/lib/blog-pagination";
 import BlogArchive from "./blog-archive";
@@ -41,11 +41,11 @@ export default async function BlogIndex({ requestedTag }: { requestedTag?: strin
                 {listing?.overview ?? BLOG_INDEX_OVERVIEW}
               </p>
               <nav className="mt-8 flex flex-wrap gap-2" aria-label="Filter blog posts by tag">
-                <TagFilter href="/blog" label="All posts" active={!requestedLabel} />
+                <TagFilter href="/blog/" label="All posts" active={!requestedLabel} />
                 {tags.map((tag) => (
                   <TagFilter
                     key={tag}
-                    href={tag === "Integration" ? "/blog/integration" : `/blog/tag/${toTagSlug(tag)}`}
+                    href={tagHref(tag)}
                     label={tag}
                     active={tag === activeTag}
                   />

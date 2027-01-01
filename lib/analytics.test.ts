@@ -64,7 +64,7 @@ test("only direct server, CLI and Launcher binaries are artifact clicks", t => {
   const { events } = mockTag(t);
   for (const [url, product, platform, format] of [
     ["https://dl.rustfs.com/artifacts/rustfs/release/rustfs-linux-x86_64-musl-latest.zip", "server", "linux", "zip"],
-    ["https://dl.rustfs.com/artifacts/rustfs/packages/release/rustfs-linux-aarch64-gnu-v1.1.0.rpm", "server", "linux", "rpm"],
+    ["https://dl.rustfs.com/artifacts/rustfs/release/rustfs-linux-aarch64-gnu-v1.1.0.rpm", "server", "linux", "rpm"],
     ["https://github.com/rustfs/rustfs/releases/download/1.1.0/rustfs-macos-aarch64-v1.1.0.zip", "server", "macos", "zip"],
     ["https://github.com/rustfs/cli/releases/download/v0.1.40/rustfs-cli-linux-arm64-gnu-v0.1.40.tar.gz", "cli", "linux", "tar.gz"],
     ["https://github.com/rustfs/cli/releases/download/v0.1.40/rustfs-cli_0.1.40_amd64.deb", "cli", "linux", "deb"],
@@ -78,6 +78,19 @@ test("only direct server, CLI and Launcher binaries are artifact clicks", t => {
   }
 });
 
+test("distinguishes public download CTAs without exporting URLs or arbitrary routes", t => {
+  const { events } = mockTag(t);
+  for (const [route, label] of [
+    ["/", "home"], ["/pricing", "pricing"], ["/pricing/", "pricing"],
+    ["/pricing/?private=test", "page"], ["/user/private", "page"], ["header", "header"],
+  ]) {
+    trackDownloadClick("/download/?private=test", "private", route);
+    assert.deepEqual(events.splice(0), [
+      ["event", "download_click", { link_location: label, link_url: "/download/" }],
+    ]);
+  }
+});
+
 test("catalog, fallbacks and ancillary files remain download clicks only", t => {
   const { events } = mockTag(t);
   for (const url of [
@@ -87,13 +100,14 @@ test("catalog, fallbacks and ancillary files remain download clicks only", t => 
     "https://github.com/rustfs/launcher/releases/latest/download/SHA256SUMS",
     "https://github.com/rustfs/rustfs/releases/download/1.1.0/release-evidence.zip",
     "https://dl.rustfs.com/artifacts/rustfs/release/rustfs-linux-gnu.zip.sha256",
+    "https://dl.rustfs.com/artifacts/rustfs/packages/release/rustfs-linux-aarch64-gnu-v1.1.0.rpm",
     "https://example.org/rustfs/cli/releases/download/1.0.0/rustfs-cli-linux.tar.gz",
     "https://rustfs.com/docker-compose.yml",
     "https://charts.rustfs.com/",
     "https://hub.docker.com/r/rustfs/rustfs",
   ]) trackDownloadClick(url, "private", "download_catalog");
 
-  assert.equal(events.length, 10);
+  assert.equal(events.length, 11);
   assert.ok(events.every(event => event[1] === "download_click"));
   assert.doesNotMatch(JSON.stringify(events), /private/);
 });

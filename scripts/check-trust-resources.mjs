@@ -43,9 +43,13 @@ assert.ok(Array.isArray(benchmarks) && benchmarks.length && Array.isArray(tests)
 assert.equal(summary.counts.benchmark_reports, benchmarks.length);
 assert.equal(summary.counts.daily_test_reports, tests.length);
 
+// Trust picks the newest ISO date within each category, independently of the summary.
+const newestFirst = (a, b) => b.date.localeCompare(a.date);
+const source = benchmarks.filter(row => row.kind === "nightly").sort(newestFirst)[0];
 const latest = summary.latest_benchmark;
-const source = benchmarks.find(row => row.id === latest.id);
-assert.ok(source?.version && source.kind === "nightly" && latest.source);
+assert.ok(source?.version && latest?.source, "Missing nightly benchmark evidence");
+assert.equal(latest.kind, "nightly");
+assert.equal(latest.id, source.id, "Trust summary must reference the newest nightly");
 assert.equal(latest.date, source.date);
 assert.ok(Number.isFinite(Date.parse(latest.date)));
 for (const op of ["get", "put", "mixed"]) {
@@ -58,10 +62,18 @@ for (const op of ["get", "put", "mixed"]) {
     if (row.p99_ms != null) assert.equal(row.p99_ms, record.p99_ms);
   }
 }
-assert.ok(Object.keys(summary.tracks).length);
-for (const track of Object.values(summary.tracks)) {
-  const daily = tests.find(row => row.id === track.id);
-  assert.ok(track.source && daily?.sections.length && daily.sections.every(section => section.run_url && section.result));
-  assert.equal(track.date, daily.date);
+const categories = {
+  jepsen: "jespen", // The source report directory uses this spelling.
+  dst: "dst",
+  autotesting_functional: "ft",
+  autotesting_performance_gate: "pf",
+};
+assert.deepEqual(Object.keys(summary.tracks).sort(), Object.keys(categories).sort(), "Unexpected Trust tracks");
+for (const [name, category] of Object.entries(categories)) {
+  const daily = tests.filter(row => row.category === category).sort(newestFirst)[0];
+  const track = summary.tracks[name];
+  assert.ok(track?.source && daily?.sections.length && daily.sections.every(section => section.run_url && section.result), name);
+  assert.equal(track.id, daily.id, name + " must reference the newest daily report");
+  assert.equal(track.date, daily.date, name);
 }
 console.log("Matched", source.id, "and", Object.keys(summary.tracks).length, "test tracks to source records.");

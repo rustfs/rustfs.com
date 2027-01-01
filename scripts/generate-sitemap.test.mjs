@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { EXCLUDED_URLS, htmlHasNoindex, validateSitemap } from "./generate-sitemap.js";
+import { EXCLUDED_URLS, htmlHasNoindex, revisionDate, validateSitemap } from "./generate-sitemap.js";
 import { parseRedirectSources } from "./redirect-sources.mjs";
 
 test("detects a robots noindex meta tag", () => {
@@ -33,4 +33,13 @@ test("collects exact redirect sources and excludes them from the sitemap", () =>
   assert.throws(() => validateSitemap(
     '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://rustfs.com/product/high-availability-scale/</loc></url></urlset>',
   ), /Excluded URL/);
+});
+
+test("reads the revision only between front matter delimiter lines", () => {
+  const doc = '---\ntitle: "Before --- after"\nupdated: "2026-12-31"\n---\nupdated: 2027-01-01';
+  assert.equal(revisionDate(doc), "2026-12-31");
+  assert.equal(revisionDate(doc.replaceAll("\n", "\r\n")), "2026-12-31");
+  assert.equal(revisionDate("---\n---\nupdated: 2026-12-25\n---"), null);
+  assert.equal(revisionDate("body\n" + doc), null);
+  assert.equal(revisionDate(doc.replace("2026-12-31", "2026-02-31")), null);
 });

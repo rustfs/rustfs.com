@@ -24,6 +24,13 @@ const STRUCTURED_DATA = {
       url: `${SITE_CONFIG.primaryDomain}/`,
       logo: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.logoPath}`,
       email: "hello@rustfs.com",
+      description: "RustFS is an open-source, Apache 2.0-licensed distributed object storage system built in Rust.",
+      foundingDate: "2024",
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "sales",
+        url: `${SITE_CONFIG.primaryDomain}/contact-us/`,
+      },
       sameAs: [
         "https://github.com/rustfs/rustfs",
         "https://hub.docker.com/r/rustfs/rustfs",
@@ -31,6 +38,7 @@ const STRUCTURED_DATA = {
         "https://docs.rustfs.com/en",
         "https://design.rustfs.com/en/agents/",
         "https://x.com/rustfsofficial",
+        SITE_CONFIG.discordUrl,
       ],
     },
     {
@@ -46,7 +54,7 @@ const STRUCTURED_DATA = {
       "@id": `${SITE_CONFIG.primaryDomain}/#software`,
       name: "RustFS",
       applicationCategory: "DeveloperApplication",
-      operatingSystem: "Linux, macOS, Windows, Docker, Kubernetes",
+      operatingSystem: "Linux, macOS, Windows",
       license: "https://www.apache.org/licenses/LICENSE-2.0",
       url: `${SITE_CONFIG.primaryDomain}/`,
       downloadUrl: `${SITE_CONFIG.primaryDomain}/download/`,

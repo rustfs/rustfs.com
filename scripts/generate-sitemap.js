@@ -86,13 +86,19 @@ function urlToSourcePath(url) {
   return [`app${url}page.tsx`];
 }
 
+export function revisionDate(source) {
+  const header = source.match(/^---[ \t]*\r?\n([\s\S]*?)(?<=\n)---[ \t]*(?:\r?\n|$)/)?.[1]
+  const updated = header?.match(/^updated:[ \t]*['"]?(\d{4}-\d{2}-\d{2})['"]?[ \t]*\r?$/m)?.[1]
+  if (!updated || !Number.isFinite(Date.parse(updated))) return null
+  return new Date(updated).toISOString().slice(0, 10) === updated ? updated : null
+}
+
 function getLastMod(url) {
   const paths = urlToSourcePath(url).filter(p => fs.existsSync(p))
   if (paths.length === 1 && paths[0].endsWith('.mdx')) {
     // Keep authored revisions in sync with the byline and BlogPosting.
-    const header = fs.readFileSync(paths[0], 'utf8').split('---')[1] ?? ''
-    const updated = header.match(/^updated:\s*['"]?(\d{4}-\d{2}-\d{2})['"]?\s*$/m)?.[1]
-    if (updated && Number.isFinite(Date.parse(updated))) return updated
+    const updated = revisionDate(fs.readFileSync(paths[0], 'utf8'))
+    if (updated) return updated
   }
   if (!hasHistory) return null
   if (!paths.length) return null

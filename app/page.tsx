@@ -69,59 +69,6 @@ export default async function HomePage() {
         <HomeBlog />
         <HomeContactCard />
       </div>
-    <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@graph": [
-              {
-                "@type": "Organization",
-                "@id": `${SITE_CONFIG.primaryDomain}/#organization`,
-                name: "RustFS",
-                url: `${SITE_CONFIG.primaryDomain}/`,
-                logo: `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.logoPath}`,
-                description: "RustFS is an open-source, Apache 2.0-licensed distributed object storage system built in Rust.",
-                foundingDate: "2024",
-                sameAs: [
-                  "https://github.com/rustfs/rustfs",
-                  "https://x.com/rustfsofficial",
-                  SITE_CONFIG.discordUrl
-                ],
-                contactPoint: {
-                  "@type": "ContactPoint",
-                  contactType: "sales",
-                  url: `${SITE_CONFIG.primaryDomain}/contact-us/`
-                }
-              },
-              {
-                "@type": "WebSite",
-                "@id": `${SITE_CONFIG.primaryDomain}/#website`,
-                name: "RustFS",
-                url: `${SITE_CONFIG.primaryDomain}/`,
-                publisher: { "@id": `${SITE_CONFIG.primaryDomain}/#organization` }
-              },
-              {
-                "@type": "SoftwareApplication",
-                "@id": `${SITE_CONFIG.primaryDomain}/#software`,
-                name: "RustFS",
-                applicationCategory: "DeveloperApplication",
-                operatingSystem: "Linux, macOS, Windows",
-                url: `${SITE_CONFIG.primaryDomain}/`,
-                downloadUrl: `${SITE_CONFIG.primaryDomain}/download/`,
-                license: "https://www.apache.org/licenses/LICENSE-2.0",
-                description: HOME_DESCRIPTION,
-                publisher: { "@id": `${SITE_CONFIG.primaryDomain}/#organization` },
-                offers: {
-                  "@type": "Offer",
-                  price: "0",
-                  priceCurrency: "USD"
-                }
-              }
-            ]
-          })
-        }}
-      />
     </main>
   );
 }

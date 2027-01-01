@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { SITE_CONFIG } from "@/app.config";
+import { tagHref } from "@/lib/blog-tags";
 import { getBlogPost, getBlogPosts, type BlogPostMeta } from "@/lib/mdx-blog";
 
 const HISTORICAL_MINIO_MIGRATION_SLUG = "binary-replacement-a-simple-way-to-migrate-from-minio-to-rustfs";
@@ -104,12 +105,13 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
                 {post.tags.map((tag) => (
-                  <span
+                  <Link
                     key={tag}
-                    className="border border-border bg-card px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
+                    href={tagHref(tag)}
+                    className="border border-border bg-card px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:underline"
                   >
                     {tag}
-                  </span>
+                  </Link>
                 ))}
               </div>
             </div>

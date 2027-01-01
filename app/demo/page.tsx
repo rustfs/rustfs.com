@@ -1,3 +1,4 @@
+import { pageSharing } from "@/lib/page-sharing";
 import type { Metadata } from "next";
 import {
   ArrowLeft,
@@ -38,7 +39,7 @@ const notices = [
 ];
 
 export const metadata: Metadata = {
-  alternates: { canonical: "demo/" },
+  ...pageSharing("/demo/"),
   title: "RustFS Demo | Public Demo Environment",
   description:
     "Review the RustFS public demo credentials, daily reset schedule, and data safety notice before entering the demo environment.",

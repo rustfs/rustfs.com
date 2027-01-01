@@ -82,6 +82,10 @@ export function toTagSlug(tag: string) {
   return tag.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
+export function tagHref(label: string) {
+  return label === "Integration" ? "/blog/integration/" : `/blog/tag/${toTagSlug(label)}/`;
+}
+
 export function isTagIndexable(label: string, postCount: number) {
   return postCount >= MIN_INDEXED_TAG_POSTS && !NOINDEX_TAGS.has(label);
 }

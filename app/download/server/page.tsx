@@ -1,9 +1,10 @@
+import { pageSharing } from "@/lib/page-sharing";
 import { ServerDownloadPage } from '../components/download-page-client';
 import { getLatestRelease } from '@/lib/github';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  alternates: { canonical: "download/server/" },
+  ...pageSharing("/download/server/"),
   title: 'RustFS Server Downloads | Linux, macOS, Docker & Kubernetes',
   description: 'Choose a RustFS Server release and CPU architecture. Check package integrity, start with Docker or Kubernetes, and verify readiness and S3 access.',
 };

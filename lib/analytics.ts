@@ -91,7 +91,7 @@ function classifyArtifact(href: string) {
   }
 
   const mirror = url.origin === "https://dl.rustfs.com" &&
-    /^\/artifacts\/rustfs\/(?:packages\/)?release\/[^/]+$/.test(url.pathname);
+    /^\/artifacts\/rustfs\/release\/[^/]+$/.test(url.pathname);
   const github = url.origin === "https://github.com" &&
     url.pathname.match(/^\/rustfs\/(rustfs|cli|launcher)\/releases\/(?:download\/[^/]+|latest\/download)\/[^/]+$/);
   if (!mirror && !github) return null;
@@ -116,9 +116,15 @@ const DOWNLOAD_LOCATIONS = new Set([
   "docker_hub", "docker_compose", "helm_charts",
 ]);
 
+const DOWNLOAD_PAGES = new Map([
+  ["/", "home"],
+  ["/pricing", "pricing"],
+  ["/pricing/", "pricing"],
+]);
+
 export function trackDownloadClick(linkUrl: string, _linkText: string, linkLocation: string) {
   // Never forward DOM text, arbitrary routes, query parameters or filenames.
-  const link_location = DOWNLOAD_LOCATIONS.has(linkLocation) ? linkLocation : "page";
+  const link_location = DOWNLOAD_LOCATIONS.has(linkLocation) ? linkLocation : DOWNLOAD_PAGES.get(linkLocation) ?? "page";
   const params: AnalyticsParams = { link_location };
   const path = linkUrl.split(/[?#]/, 1)[0];
   if (["/download/", "/download/server/", "/download/cli/"].includes(path)) {
