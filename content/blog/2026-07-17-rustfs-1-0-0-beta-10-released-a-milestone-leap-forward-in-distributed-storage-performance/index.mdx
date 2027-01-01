@@ -1,10 +1,10 @@
 ---
-title: 'RustFS 1.0.0-beta.10 Released: Major Performance Gains for Distributed Storage'
+title: 'RustFS 1.0.0-beta.10 Release Notes and S3 Benchmarks'
 slug: rustfs-1-0-0-beta-10-released-a-milestone-leap-forward-in-distributed-storage-performance
 description: >-
-  RustFS 1.0.0-beta.10 delivers major performance and stability improvements,
-  outperforming MinIO across PUT workloads while strengthening security,
-  replication, architecture, and release quality.
+  Review the RustFS 1.0.0-beta.10 release, its Azure test setup, PUT and GET
+  measurements by object size, replication fixes and upgrade requirements.
+updated: '2027-01-01'
 date: '2026-07-17T00:00:00.000Z'
 tags:
   - RustFS
@@ -17,7 +17,7 @@ image: /images/blog/rustfs-1-0-0-beta-10-released-a-milestone-leap-forward-in-di
 
 Today, we’re excited to announce the release of **RustFS 1.0.0-beta.10**.
 
-This is a milestone release for RustFS. Compared with previous versions, **1.0.0-beta.10 delivers major improvements in both performance and stability**. In our benchmarks against MinIO, RustFS now **outperforms MinIO across PUT requests**, while the performance gap for GET requests continues to narrow.
+This release includes changes to replication, observability and storage I/O. The measurements below are from the July 2026 test environment. Performance depends on object size, client concurrency, hardware and software versions.
 
 ## Key Architectural & Quality Improvements
 
@@ -31,7 +31,7 @@ While raw performance is the headline, `1.0.0-beta.10` also introduces substanti
 
 ## Performance Benchmarks
 
-To validate these gains, we deployed both RustFS and MinIO in identical test environments on Microsoft Azure.
+The RustFS team used the following Azure configuration. The build profiles and test parameters identify the scope of these measurements.
 
 ### Test Environment Setup
 
@@ -96,7 +96,7 @@ MINIO_OPTS="--address :19000 --console-address :19001"
 
 ### Part 1: RustFS `1.0.0-beta.8` vs. `1.0.0-beta.10`
 
-The performance gains between `1.0.0-beta.8` and `1.0.0-beta.10` are substantial: PUT operations are up to **2.4x faster**, and GET operations show **100%+ improvements** across most payload sizes.
+The tables report the values from these two beta builds for each object size. Where a run returned an error, no percentage comparison is available.
 
 #### PUT
 
@@ -130,45 +130,45 @@ The performance gains between `1.0.0-beta.8` and `1.0.0-beta.10` are substantial
 | 16MiB | 370.21 | ERROR | N/A |
 | 32MiB | 187.66 | ERROR | N/A |
 
-### Part 2: RustFS vs. MinIO
+### Part 2: Measurements for the two server builds
 
-RustFS now **outperforms MinIO across all tested PUT workloads**, reaching **over 2x the performance of MinIO** for several object sizes. For GET performance, RustFS continues to **narrow the gap with MinIO**.
+The second server reported the MinIO AIStor license and build `RELEASE.2026-06-06T02-44-06Z`. The ratios divide the RustFS beta.10 measurement by the corresponding measurement for that build. These figures apply only to this test. They do not describe Community Server or other releases.
 
 #### PUT
 
-Thanks to highly parallelized metadata serialization and lock-free memory-mapped I/O operations, **RustFS outperforms MinIO across all tested write workloads**, delivering up to **2.85x** the throughput.
+The recorded PUT ratios vary by object size. Use the table to select sizes close to those your application writes.
 
-| Object size | RustFS | MinIO | Ratio | Leader |
-| --- | --- | --- | --- | --- |
-| 1KiB | 2,195.91 | 1,470 | 1.49 | **RustFS** ✅ |
-| 4KiB | 2,150.88 | 1,077 | 2.00 | **RustFS** ✅ |
-| 10KiB | 2,150.42 | 1,075 | 2.00 | **RustFS** ✅ |
-| 16KiB | 2,082.30 | 1,219 | 1.71 | **RustFS** ✅ |
-| 32KiB | 2,006.79 | 1,155 | 1.74 | **RustFS** ✅ |
-| 100KiB | 1,850.76 | 712 | 2.60 | **RustFS** ✅ |
-| 1MiB | 1,017.72 | 470 | 2.17 | **RustFS** ✅ |
-| 4MiB | 652.31 | 229 | 2.85 | **RustFS** ✅ |
-| 10MiB | 301.34 | 146 | 2.06 | **RustFS** ✅ |
-| 16MiB | 190.33 | 182 | 1.05 | **RustFS** ✅ |
-| 32MiB | 90.67 | 69 | 1.31 | **RustFS** ✅ |
+| Object size | RustFS beta.10 | MinIO AIStor | Ratio |
+| --- | --- | --- | --- |
+| 1KiB | 2,195.91 | 1,470 | 1.49 |
+| 4KiB | 2,150.88 | 1,077 | 2.00 |
+| 10KiB | 2,150.42 | 1,075 | 2.00 |
+| 16KiB | 2,082.30 | 1,219 | 1.71 |
+| 32KiB | 2,006.79 | 1,155 | 1.74 |
+| 100KiB | 1,850.76 | 712 | 2.60 |
+| 1MiB | 1,017.72 | 470 | 2.17 |
+| 4MiB | 652.31 | 229 | 2.85 |
+| 10MiB | 301.34 | 146 | 2.06 |
+| 16MiB | 190.33 | 182 | 1.05 |
+| 32MiB | 90.67 | 69 | 1.31 |
 
 #### GET
 
-For read workloads, RustFS has narrowed the gap substantially. Our optimized read-ahead caching and zero-copy data routing help RustFS **outperform MinIO on small objects and large object sizes (>4MiB)**.
+The GET results vary in both directions. The ratio is below 1 for 32 KiB, 100 KiB and 1 MiB, and above 1 for the other sizes shown.
 
-| Object size | RustFS | MinIO | Ratio | Leader |
-| --- | --- | --- | --- | --- |
-| 1KiB | 12,409.74 | 11,938 | 1.04 | **RustFS** ✅ |
-| 4KiB | 12,071.08 | 11,769 | 1.03 | **RustFS** ✅ |
-| 10KiB | 11,556.06 | 11,009 | 1.05 | **RustFS** ✅ |
-| 16KiB | 11,239.02 | 10,963 | 1.03 | **RustFS** ✅ |
-| 32KiB | 10,209.60 | 10,887 | 0.94 | MinIO |
-| 100KiB | 7,152.31 | 9,965 | 0.72 | MinIO |
-| 1MiB | 1,327.43 | 5,893 | 0.23 | MinIO |
-| 4MiB | 1,549.36 | 1,234 | 1.26 | **RustFS** ✅ |
-| 10MiB | 595.67 | 550 | 1.08 | **RustFS** ✅ |
-| 16MiB | 370.21 | 315 | 1.18 | **RustFS** ✅ |
-| 32MiB | 187.66 | 166 | 1.13 | **RustFS** ✅ |
+| Object size | RustFS beta.10 | MinIO AIStor | Ratio |
+| --- | --- | --- | --- |
+| 1KiB | 12,409.74 | 11,938 | 1.04 |
+| 4KiB | 12,071.08 | 11,769 | 1.03 |
+| 10KiB | 11,556.06 | 11,009 | 1.05 |
+| 16KiB | 11,239.02 | 10,963 | 1.03 |
+| 32KiB | 10,209.60 | 10,887 | 0.94 |
+| 100KiB | 7,152.31 | 9,965 | 0.72 |
+| 1MiB | 1,327.43 | 5,893 | 0.23 |
+| 4MiB | 1,549.36 | 1,234 | 1.26 |
+| 10MiB | 595.67 | 550 | 1.08 |
+| 16MiB | 370.21 | 315 | 1.18 |
+| 32MiB | 187.66 | 166 | 1.13 |
 
 ## Important Migration & Upgrade Notes
 
@@ -191,7 +191,7 @@ An enterprise-grade object storage system relies on an equally solid developer t
 
 ### `rc` CLI (v0.1.27) — The Native Command-Line Utility
 
-Our dedicated CLI companion, `rc` (similar to MinIO’s `mc`), has been updated with improved multi-stream upload logic and faster local-to-remote directory syncs.
+The RustFS command-line client, `rc`, has been updated with improved multi-stream upload logic and faster local-to-remote directory syncs.
 
 - **Quick Setup & Verification:**
 

@@ -478,10 +478,10 @@ function buildLlmsTxt(pages) {
     "## Knowledge Center & Migration (Lossless GFM Markdown)",
     "",
     ...kcPages.slice(0, 12).map(linkLine),
-    `- [MinIO alternative checklist](${BASE_URL}/compare/minio/index.md): Compare self-hosted S3 requirements, operating costs and migration options.`,
+    `- [Self-hosted S3 comparison checklist](${BASE_URL}/compare/minio/index.md): Compare self-hosted S3 requirements, operating costs and migration options.`,
     `- [Migration decision table](${DOCS_URL}/reference/minio-migration): Confirm the source version, target build, layout and recovery path.`,
     `- [S3 compatibility matrix](${DOCS_URL}/reference/s3-compatibility): Tested and excluded behavior by version.`,
-    `- [Migrating from MinIO to RustFS](${BASE_URL}/blog/migrating-from-minio-to-rustfs-a-technical-guide/index.md): Verified S3 object copy procedure onto a RustFS 1.0 deployment.`,
+    `- [S3 copy and verification guide](${BASE_URL}/blog/migrating-from-minio-to-rustfs-a-technical-guide/index.md): Example for copying objects to a separate RustFS 1.0 deployment.`,
     `- [On-demand Migration](${BASE_URL}/blog/on-demand-migration-from-external-object-storage/index.md): Pull objects transparently from external S3-compatible object storage into RustFS.`,
     "",
     "## Pricing, Integrations & Company",
@@ -543,16 +543,16 @@ function buildAgentSkills() {
   const migrateSkill = [
     "---",
     "name: rustfs-s3-migrate",
-    "description: Migrate S3 buckets and objects from MinIO or external S3-compatible object storage onto a new RustFS 1.0 deployment using verified S3 copy workflows or on-demand pull migration.",
+    "description: Plan a migration from S3-compatible storage to a separate RustFS deployment using an object copy or on-demand retrieval.",
     "---",
     "",
     "# Migrate to RustFS Skill",
     "",
-    "Use this skill when planning or scripting S3 data migrations from MinIO or third-party S3-compatible storage onto a separate RustFS deployment.",
+    "Use this skill to plan S3 object transfers, integrity checks and rollback.",
     "",
     "## Authoritative Migration Guides (Lossless GFM Markdown)",
     "",
-    `- Migrating from MinIO to RustFS (S3 copy example for 1.0): \`${BASE_URL}/blog/migrating-from-minio-to-rustfs-a-technical-guide/index.md\``,
+    `- Copying S3 objects to RustFS 1.0: \`${BASE_URL}/blog/migrating-from-minio-to-rustfs-a-technical-guide/index.md\``,
     `- On-demand pull migration from external object storage: \`${BASE_URL}/blog/on-demand-migration-from-external-object-storage/index.md\``,
     `- Data management & migration overview: \`${BASE_URL}/product/data-management/index.md\``,
     `- Warp benchmark records (check the build, environment and run provenance before comparing results): \`${TRUST_URL}/reports.json\``,
@@ -579,7 +579,7 @@ function buildAgentSkills() {
     {
       name: "rustfs-s3-migrate",
       description:
-        "Migrate S3 workloads from MinIO or external S3-compatible object stores onto a new RustFS 1.0+ deployment safely.",
+        "Plan S3 data transfers to a separate RustFS deployment and verify the result.",
       relPath: ".well-known/agent-skills/rustfs-s3-migrate/SKILL.md",
       content: migrateSkill,
     },
@@ -640,7 +640,7 @@ export function generateAiArtifacts(outDir = OUT_DIR) {
         "Check persistence and storage class settings in a test cluster first.",
         "", "```sh", ...helmTrial, "kubectl get pods -n rustfs", "```", "",
         "Wait for the RustFS pods to become Ready and verify a write and read via the S3 endpoint.",
-        "", `[Docker](${DOCS_URL}/installation/container/docker) · [Kubernetes](${DOCS_URL}/installation/cloud-native) · [S3 compatibility](${DOCS_URL}/reference/s3-compatibility) · [MinIO migration requirements](${DOCS_URL}/reference/minio-migration)`,
+        "", `[Docker](${DOCS_URL}/installation/container/docker) · [Kubernetes](${DOCS_URL}/installation/cloud-native) · [S3 compatibility](${DOCS_URL}/reference/s3-compatibility) · [S3 migration requirements](${DOCS_URL}/reference/minio-migration)`,
       ].join("\n");
     }
 

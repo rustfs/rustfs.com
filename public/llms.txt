@@ -30,7 +30,7 @@ Every page on `rustfs.com` supports HTTP content negotiation (`Accept: text/mark
 - [Verification summary](https://trust.rustfs.com/api/v1/summary.json): Latest nightly benchmark and per-track daily results. Check the date and ID of each source.
 - [Benchmark records](https://trust.rustfs.com/reports.json) — raw runs with per-environment scope.
 - [Verification records](https://trust.rustfs.com/test-results.json) — test evidence.
-- [MinIO comparison](https://rustfs.com/compare/minio/index.md)
+- [Self-hosted S3 comparison checklist](https://rustfs.com/compare/minio/index.md)
 - [Migration decision table](https://docs.rustfs.com/en/reference/minio-migration)
 - [S3 compatibility matrix](https://docs.rustfs.com/en/reference/s3-compatibility)
 
@@ -71,7 +71,7 @@ Every page on `rustfs.com` supports HTTP content negotiation (`Accept: text/mark
 - [Erasure coding explained](https://rustfs.com/knowledge-center/erasure-coding-explained/index.md): Data/parity layouts, fault tolerance, and storage overhead.
 - [S3 over RDMA explained](https://rustfs.com/knowledge-center/s3-over-rdma-explained/index.md): Direct memory transport with `cuObject` and `NIXL`.
 - [KV cache explained](https://rustfs.com/knowledge-center/kv-cache-explained/index.md): Transformer keys and values, prefix reuse, tiering off GPU memory, and KV Cache Buckets.
-- [Migrating from MinIO to RustFS](https://rustfs.com/blog/migrating-from-minio-to-rustfs-a-technical-guide/index.md): S3 copy example for a separate RustFS 1.0 deployment.
+- [S3 copy and verification guide](https://rustfs.com/blog/migrating-from-minio-to-rustfs-a-technical-guide/index.md): S3 copy example for a separate RustFS 1.0 deployment.
 - [On-demand migration](https://rustfs.com/blog/on-demand-migration-from-external-object-storage/index.md): Pull objects transparently from external S3-compatible object storage into RustFS.
 
 ## Project resources

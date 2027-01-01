@@ -4,7 +4,7 @@ import { SITE_CONFIG } from "@/app.config";
 
 const path = "/compare/minio/";
 const url = SITE_CONFIG.primaryDomain + path;
-const title = "MinIO Alternative for Self-Hosted S3 Storage | RustFS";
+const title = "Self-Hosted S3 Storage Comparison | RustFS";
 const description = "Compare RustFS with MinIO Community Server for self-hosted S3 storage. Check licensing, tested API coverage, migration options and rollback requirements.";
 const images = [SITE_CONFIG.ogImagePath];
 
@@ -44,15 +44,15 @@ export default function CompareMinioPage() {
     <main className="relative flex-1">
       <article className="mx-auto max-w-5xl px-4 py-16 text-foreground sm:px-6 sm:py-24 lg:px-8">
         <p className="type-label-md mb-5 text-brand">Reviewed January 1, 2027 · Self-hosted S3 storage</p>
-        <h1 className="type-headline-lg wrap-anywhere sm:type-display-md">Evaluating RustFS as a MinIO alternative</h1>
-        <p className="type-body-md mt-6 max-w-3xl text-muted-foreground">RustFS is an Apache 2.0 licensed, self-hosted object store written in Rust. If your application uses S3, start by testing it against a separate RustFS cluster. A working S3 client does not establish that an existing MinIO disk can be reused.</p>
+        <h1 className="type-headline-lg wrap-anywhere sm:type-display-md">Compare RustFS and MinIO Community Server</h1>
+        <p className="type-body-md mt-6 max-w-3xl text-muted-foreground">RustFS is an Apache 2.0 licensed, self-hosted object store written in Rust. If your application uses S3, start by testing it against a separate RustFS cluster. Check disk format compatibility separately before considering volume reuse.</p>
         <div className="mt-10 overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm leading-6">
-            <caption className="mb-4 text-left font-semibold">Evaluation checklist for MinIO Community Server and RustFS 1.1.0</caption>
+            <caption className="mb-4 text-left font-semibold">Evaluation checklist for a RustFS 1.1.0 trial</caption>
             <thead className="bg-muted">
               <tr>
                 <th scope="col" className="p-3">Area</th>
-                <th scope="col" className="w-2/5 p-3">MinIO deployment</th>
+                <th scope="col" className="w-2/5 p-3">Source deployment</th>
                 <th scope="col" className="w-2/5 p-3">RustFS trial</th>
               </tr>
             </thead>
@@ -84,7 +84,7 @@ export default function CompareMinioPage() {
           {" · "}
           <Link className={linkClass} href="/contact-us/">Discuss a migration</Link>
         </p>
-        <p className="mt-6 text-xs text-muted-foreground">MinIO is a registered trademark of MinIO, Inc. RustFS is independent of MinIO, Inc.</p>
+        <p className="mt-6 text-xs text-muted-foreground">MinIO is a trademark of MinIO, Inc. This independent comparison is written by RustFS. It does not imply affiliation, sponsorship or endorsement.</p>
       </article>
     </main>
   );

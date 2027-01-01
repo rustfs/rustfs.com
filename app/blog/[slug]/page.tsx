@@ -252,9 +252,9 @@ function HistoricalMigrationBanner() {
           href={EVERGREEN_MINIO_MIGRATION_PATH}
           className="font-medium text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand"
         >
-          Read the MinIO-to-RustFS migration guide
+          Read the S3 copy and verification guide
         </Link>{" "}
-        for a separate 1.0 deployment. Back up your data, stop writes, copy objects over S3, verify integrity, and retain the MinIO source for rollback.
+        for a separate 1.0 deployment. Back up your data, stop writes, copy objects over S3, verify integrity, and retain the source for rollback.
       </p>
     </aside>
   );

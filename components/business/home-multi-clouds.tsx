@@ -16,7 +16,7 @@ const stories = [
     linkText: "Read the story",
   },
   {
-    title: "Migrate from MinIO to RustFS",
+    title: "Copy S3 objects to RustFS",
     token: "s3 copy",
     label: "Migration path",
     description:
@@ -80,12 +80,12 @@ export default function HomeMultiClouds() {
         </div>
 
         <p className="mt-4 text-xs leading-6 text-muted-foreground" role="note">
-          <Link href="/compare/minio/" className="text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">Compare RustFS with MinIO</Link>{" · "}
+          <Link href="/compare/minio/" className="text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">Compare self-hosted S3 storage</Link>{" · "}
           <Link href="https://docs.rustfs.com/en/reference/minio-migration" className="text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">Check migration requirements</Link>{" · "}
           <Link href="https://trust.rustfs.com/#performance" className="text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">Explore benchmark reports</Link>
         </p>
         <p className="mt-2 text-xs leading-6 text-muted-foreground" role="note">
-          MinIO is a registered trademark of MinIO, Inc. RustFS is not affiliated with, endorsed by, or sponsored by MinIO, Inc. All other trademarks and registered trademarks are the property of their respective owners.
+          Third-party trademarks belong to their respective owners. References to other products do not imply affiliation or endorsement.
         </p>
       </div>
     </section>

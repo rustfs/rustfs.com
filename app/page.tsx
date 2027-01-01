@@ -13,18 +13,13 @@ import { getGitHubMetrics } from "@/lib/github";
 import type { Metadata } from "next";
 
 const HOME_TITLE = "RustFS | Open-Source S3-Compatible Object Storage for AI";
-const HOME_DESCRIPTION = "Self-host distributed, S3-compatible object storage built in Rust under Apache 2.0. Compare MinIO migration options and test RustFS for AI and data analytics.";
+const HOME_DESCRIPTION = "Self-host training data, model weights and backups with RustFS, an open-source, S3-compatible object store written in Rust and licensed under Apache 2.0.";
 const OG_IMAGE_URL = `${SITE_CONFIG.primaryDomain}${SITE_CONFIG.ogImagePath}`;
 
 export const metadata: Metadata = {
   alternates: {
     canonical: "/",
     types: { "text/markdown": "/index.md" },
-    languages: {
-      "en-US": `${SITE_CONFIG.primaryDomain}/`,
-      "zh-CN": `${SITE_CONFIG.secondaryDomain}/`,
-      "x-default": `${SITE_CONFIG.primaryDomain}/`,
-    },
   },
   title: HOME_TITLE,
   description: HOME_DESCRIPTION,

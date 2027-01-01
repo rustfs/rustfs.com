@@ -939,7 +939,7 @@ export default function DownloadPageClient() {
             <a className="text-brand transition-colors hover:text-foreground" href="https://docs.rustfs.com/en/installation/container/docker">Docker quick start</a>{' · '}
             <a className="text-brand transition-colors hover:text-foreground" href="https://docs.rustfs.com/en/installation/cloud-native">Kubernetes setup</a>{' · '}
             <a className="text-brand transition-colors hover:text-foreground" href="https://docs.rustfs.com/en/reference/s3-compatibility">S3 compatibility matrix</a>{' · '}
-            <a className="text-brand transition-colors hover:text-foreground" href="https://docs.rustfs.com/en/reference/minio-migration">MinIO migration requirements</a>{' · '}
+            <a className="text-brand transition-colors hover:text-foreground" href="https://docs.rustfs.com/en/reference/minio-migration">S3 migration requirements</a>{' · '}
             Need help?{' '}
             <Link href="/contact-us/" className="text-brand transition-colors hover:text-foreground">
               Talk to our team →

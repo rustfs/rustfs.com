@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 
@@ -77,4 +77,40 @@ test("agent discovery points to raw evidence and includes installation checks", 
       assert.ok(md.includes(term), route + " missing " + term);
     }
   }
+});
+
+// Treat generated copies as publication surfaces too. The same heading can
+// otherwise reappear in the page title, Markdown, agent catalog and summaries.
+test("public pages and AI exports avoid competitor substitution slogans", () => {
+  const pitch = /\b(?:minio[\s-]+alternatives?|alternatives?[\s-]+to[\s-]+minio)\b/i;
+  const check = (source, text) => {
+    const normalized = text.normalize("NFKC").replace(/&(?:nbsp|#160|#x[aA]0);/g, " ")
+      .replace(/[‐‑‒–—]/g, "-").replace(/[*_`]/g, "");
+    assert.doesNotMatch(normalized, pitch, source);
+  };
+  for (const [route, html] of pages) {
+    check(route, html);
+    check(route, html.replace(/<[^>]*>/g, " "));
+    const path = join("out", route, "index.md");
+    if (existsSync(path)) check(path, read(path));
+  }
+  for (const file of ["out/llms.txt", "out/llms-full.txt", "out/agents/index.json", "out/.well-known/api-catalog"]) {
+    check(file, read(file));
+  }
+});
+
+test("homepage discovery stays independent and comparisons are scoped to one page", () => {
+  for (const [route, html] of pages) {
+    assert.doesNotMatch(html, /<link\b[^>]*\bhreflang=[^>]*rustfs\.com\.cn/i, route);
+    if (route === "/" || route.startsWith("/product/") || route.startsWith("/download/")) {
+      for (const tag of html.match(/<title>[^<]+|<h1\b[^>]*>[^<]+|<meta\b[^>]*(?:description|og:title|twitter:title)[^>]*>/gi) ?? []) {
+        assert.doesNotMatch(tag, /\bminio\b/i, route);
+      }
+    }
+  }
+  assert.deepEqual([...pages.keys()].filter(route => route.startsWith("/compare/minio")), ["/compare/minio/"]);
+  const comparison = pages.get("/compare/minio/");
+  assert.match(comparison, /Community Server/);
+  assert.match(comparison, /does not imply affiliation, sponsorship or endorsement/);
+  assert.match(comparison, /github\.com\/rustfs\/rustfs\/blob\/1\.1\.0\/docs\/architecture\//);
 });

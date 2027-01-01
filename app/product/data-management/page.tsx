@@ -67,7 +67,7 @@ const sections: FeaturePageSection[] = [
     items: [
       {
         title: "Multiple Remote Targets",
-        description: "Use S3-compatible remote storage tiers such as Amazon S3, MinIO, and Cloudflare R2.",
+        description: "Configure a remote S3-compatible tier and verify its lifecycle behavior with a test bucket.",
         icon: CloudIcon,
       },
       {
