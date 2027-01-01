@@ -1,4 +1,3 @@
-import { localizedAlternates } from "@/lib/localized-routes";
 import ContactUsButton from "@/components/business/buttons/contact-us"
 import StatsStrip from "@/components/business/stats-strip"
 import { getDockerPulls } from "@/lib/docker"
@@ -11,7 +10,7 @@ import Link from "next/link"
 import type { ComponentType, ReactNode } from "react"
 
 export const metadata: Metadata = {
-  alternates: localizedAlternates("about/"),
+  alternates: { canonical: "about/" },
   title: "About RustFS & Our Team | Open-Source Object Storage",
   description: "Meet the RustFS team and learn about its Apache 2.0-licensed, S3-compatible distributed object storage for AI, cloud-native, and data center workloads.",
   keywords: "about RustFS, RustFS project, open source object storage, distributed object storage, Rust infrastructure, NVIDIA Inception, RDMA storage, DPU hardware acceleration",

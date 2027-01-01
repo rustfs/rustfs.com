@@ -1,4 +1,3 @@
-import { localizedAlternates } from "@/lib/localized-routes";
 import Security from "@/components/business/product/security";
 import FeaturePage, { ProductBenefits, type FeaturePageSection } from "@/components/business/feature-page";
 import ProductJourney from "@/components/business/product/product-journey";
@@ -10,7 +9,7 @@ import {
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  alternates: localizedAlternates("product/security-compliance/"),
+  alternates: { canonical: "product/security-compliance/" },
   title: "Security & Compliance | RustFS",
   description: "RustFS provides IAM, STS, SSE/KMS, OIDC, audit logging, and mTLS controls to configure before production. Describes product controls, not SOC 2, ISO, or HIPAA certification.",
   keywords: [

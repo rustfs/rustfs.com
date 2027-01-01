@@ -1,4 +1,3 @@
-import { localizedAlternates } from "@/lib/localized-routes";
 import { BoxesIcon, DatabaseIcon, NetworkIcon } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -19,7 +18,9 @@ export const metadata: Metadata = {
     "RustFS Iceberg integration",
     "RustFS Milvus integration",
   ],
-  alternates: localizedAlternates(`${SITE_CONFIG.primaryDomain}/integration/`),
+  alternates: {
+    canonical: `${SITE_CONFIG.primaryDomain}/integration/`,
+  },
   robots: {
     index: true,
     follow: true,

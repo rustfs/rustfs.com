@@ -1,10 +1,9 @@
-import { localizedAlternates } from "@/lib/localized-routes";
 import { SITE_CONFIG } from '@/app.config'
 import ContactForm from '@/components/business/contact-form'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  alternates: localizedAlternates("/contact-us/"),
+  alternates: { canonical: "/contact-us/" },
   title: "Contact Us | RustFS",
   description: 'Get in touch with the RustFS team. Contact us for questions, support, or partnership opportunities.',
   openGraph: {

@@ -1,4 +1,3 @@
-import { localizedAlternates } from "@/lib/localized-routes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -50,7 +49,9 @@ export async function generateMetadata({ params }: KnowledgeArticlePageProps): P
   return {
     title: article.title.length > 55 ? article.title : `${article.title} | RustFS`,
     description: article.description,
-    alternates: localizedAlternates(url),
+    alternates: {
+      canonical: url,
+    },
     openGraph: {
       title: article.title,
       description: article.description,

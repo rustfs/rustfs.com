@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_CONFIG } from "@/app.config";
-import { localizedAlternates } from "@/lib/localized-routes";
 
 const path = "/compare/minio/";
 const url = SITE_CONFIG.primaryDomain + path;
@@ -11,7 +10,7 @@ const images = [SITE_CONFIG.ogImagePath];
 
 export const metadata: Metadata = {
   title, description,
-  alternates: localizedAlternates(url),
+  alternates: { canonical: url },
   openGraph: { title, description, url, type: "website", locale: "en_US", images },
   twitter: { title, description, card: "summary_large_image", images },
 };

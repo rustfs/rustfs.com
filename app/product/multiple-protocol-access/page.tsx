@@ -1,4 +1,3 @@
-import { localizedAlternates } from "@/lib/localized-routes";
 import Protocols from "@/components/business/product/protocols";
 import FeaturePage, { ProductBenefits, type FeaturePageSection } from "@/components/business/feature-page";
 import {
@@ -9,7 +8,7 @@ import {
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  alternates: localizedAlternates("product/multiple-protocol-access/"),
+  alternates: { canonical: "product/multiple-protocol-access/" },
   title: "Multi-Protocol Access | S3, Swift, WebDAV, FTP/FTPS & MCP | RustFS",
   description: "S3 is the primary RustFS API, with built-in opt-in WebDAV and FTP/FTPS gateways, an optional Swift build feature, and a separate MCP server. Configure your endpoint and validate required client operations.",
   keywords: [

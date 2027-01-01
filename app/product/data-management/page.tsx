@@ -1,4 +1,3 @@
-import { localizedAlternates } from "@/lib/localized-routes";
 import ProductSectionIllustration from "@/components/business/product-section-illustration";
 import FeaturePage, { ProductBenefits, type FeaturePageSection } from "@/components/business/feature-page";
 import {
@@ -18,7 +17,7 @@ import type { Metadata } from "next";
 import LegacyFragmentRedirect from "./legacy-fragment-redirect";
 
 export const metadata: Metadata = {
-  alternates: localizedAlternates("product/data-management/"),
+  alternates: { canonical: "product/data-management/" },
   title: "Data Management & S3 Tables (Preview) | RustFS",
   description:
     "Manage S3-compatible objects and Apache Iceberg tables on one RustFS foundation, with lifecycle management, multipart uploads, and configured tiering.",

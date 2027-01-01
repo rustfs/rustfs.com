@@ -1,4 +1,3 @@
-import { localizedAlternates } from "@/lib/localized-routes";
 import { SITE_CONFIG } from "@/app.config";
 import { TrackedDownloadLink } from "@/components/business/buttons/download-link";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +9,7 @@ import type { Metadata } from "next";
 import type { ReactElement } from "react";
 
 export const metadata: Metadata = {
-  alternates: localizedAlternates("pricing/"),
+  alternates: { canonical: "pricing/" },
   title: "Pricing & Enterprise Support | RustFS",
   description: "RustFS is Apache 2.0 open-source object storage. Contact the RustFS team for enterprise support, migration, and deployment planning.",
   openGraph: {

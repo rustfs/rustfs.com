@@ -4,8 +4,6 @@ import { join } from "node:path";
 import test from "node:test";
 
 const origin = "https://rustfs.com";
-const en = "https://rustfs.com";
-const zh = "https://rustfs.com.cn";
 const read = (file) => readFileSync(file, "utf8");
 const sitemap = read("out/sitemap.xml");
 const pages = new Map([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => {
@@ -14,28 +12,12 @@ const pages = new Map([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]
   return [route, read(join("out", route, "index.html"))];
 }));
 
-test("reviewed translations link to both canonical pages and default to English", () => {
-  const shared = JSON.parse(read("data/localized-routes.json"));
-  const expected = shared.map((path) => [path, path]);
-  expected.push(["/contact-us/", "/contact/"]);
-  for (const [english, chinese] of expected) {
-    const route = origin === en ? english : chinese;
-    const html = pages.get(route);
-    assert.ok(html, route);
+test("every sitemap page has exactly one self-referencing canonical URL", () => {
+  for (const [route, html] of pages) {
     const links = html.match(/<link\b[^>]*>/gi) ?? [];
     const canonical = links.filter(tag => tag.includes('rel="canonical"'));
     assert.equal(canonical.length, 1, route);
     assert.ok(canonical[0].includes('href="' + origin + route + '"'), route);
-    const alternatives = {};
-    for (const tag of links) {
-      const language = tag.match(/\bhreflang="([^"]+)"/i)?.[1];
-      if (!language) continue;
-      assert.ok(!(language in alternatives), route);
-      alternatives[language] = new URL(tag.match(/\bhref="([^"]+)"/)[1]).href;
-    }
-    assert.deepEqual(alternatives, {
-      "en-US": en + english, "zh-CN": zh + chinese, "x-default": en + english,
-    }, route);
   }
 });
 

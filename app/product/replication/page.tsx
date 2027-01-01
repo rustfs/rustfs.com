@@ -1,4 +1,3 @@
-import { localizedAlternates } from "@/lib/localized-routes";
 import Replication from "@/components/business/product/replication";
 import type { Metadata } from "next";
 import {
@@ -15,7 +14,7 @@ const title = "S3 Bucket & Site Replication | RustFS";
 const description =
   "Replicate S3 object data across RustFS sites or selected buckets. Plan recovery with versioned copies, prefix and tag filters, and multi-target rules.";
 export const metadata: Metadata = {
-  alternates: localizedAlternates("product/replication/"),
+  alternates: { canonical: "product/replication/" },
   title,
   description,
   keywords: [
