@@ -134,3 +134,21 @@ export function trackDownloadClick(linkUrl: string, _linkText: string, linkLocat
   const artifact = classifyArtifact(linkUrl);
   if (artifact) trackAnalyticsEvent(ANALYTICS_EVENTS.artifactClick, artifact);
 }
+
+// During a client navigation Next can remove the old title before inserting
+// the new one. Only observe this short gap, and stop on navigation or unmount.
+export function withPageTitle(ready: (title: string) => void) {
+  const title = document.title.trim();
+  if (title) {
+    ready(title);
+    return;
+  }
+  const observer = new MutationObserver(() => {
+    const title = document.title.trim();
+    if (!title) return;
+    observer.disconnect();
+    ready(title);
+  });
+  observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+  return () => observer.disconnect();
+}

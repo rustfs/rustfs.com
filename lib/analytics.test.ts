@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ANALYTICS_EVENTS, isDemoHref, trackAnalyticsEvent, trackDownloadClick, trackInstallCommandCopy } from "./analytics.ts";
+import { ANALYTICS_EVENTS, isDemoHref, trackAnalyticsEvent, trackDownloadClick, trackInstallCommandCopy, withPageTitle } from "./analytics.ts";
 
 test("demo, download, and contact events stay distinct", () => {
   const names = Object.values(ANALYTICS_EVENTS);
@@ -117,4 +117,38 @@ test("install metadata contains only the selected product and installation metho
   const command = { product: "cli", method: "homebrew", code: "private" } as const;
   trackInstallCommandCopy(command);
   assert.deepEqual(events, [["event", "install_command_copy", { product: "cli", install_method: "homebrew" }]]);
+});
+
+test("page context waits for a non-empty title and drops cancelled navigations", t => {
+  const doc = { title: "Pricing", head: {} };
+  const titles: string[] = [];
+  let notify: (() => void) | undefined;
+  class Observer {
+    callback: () => void;
+    constructor(callback: () => void) { this.callback = callback; }
+    observe() { notify = this.callback; }
+    disconnect() { notify = undefined; }
+  }
+  for (const [name, value] of Object.entries({ document: doc, MutationObserver: Observer })) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, value });
+    t.after(() => {
+      if (previous) Object.defineProperty(globalThis, name, previous);
+      else Reflect.deleteProperty(globalThis, name);
+    });
+  }
+  const record = (title: string) => titles.push(title);
+  withPageTitle(record);
+  doc.title = " ";
+  const cancel = withPageTitle(record);
+  notify?.();
+  cancel?.();
+  doc.title = "Abandoned";
+  notify?.();
+  doc.title = "";
+  withPageTitle(record);
+  doc.title = "Download";
+  notify?.();
+  notify?.();
+  assert.deepEqual(titles, ["Pricing", "Download"]);
 });
