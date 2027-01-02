@@ -12,7 +12,7 @@ export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[keyof typeof ANALYTIC
 export type AnalyticsParams = Record<string, string>;
 
 export const CONSENT_STORAGE_KEY = 'rustfs-cookie-consent'
-export const CONSENT_VERSION = 1
+export const CONSENT_VERSION = 2
 export const CONSENT_LIFETIME_MS = 180 * 24 * 60 * 60 * 1000
 
 export type ConsentRecord = {
@@ -106,7 +106,10 @@ export function parseConsent(rawConsent: string | null | undefined): ConsentReco
   if (!rawConsent) return null
 
   try {
-    const consent = JSON.parse(rawConsent) as Partial<ConsentRecord>
+    const consent = JSON.parse(rawConsent) as Partial<ConsentRecord> & { version?: number }
+    // A grant for Google alone cannot authorize another provider. Preserve
+    // earlier refusals without extending their expiry.
+    if ((consent.version as number) === 1 && consent.analytics === false) consent.version = CONSENT_VERSION
     const updatedAt = Date.parse(consent.updatedAt ?? '')
 
     if (
@@ -144,12 +147,29 @@ export function isDemoHref(href: string) {
   return normalized === "/demo";
 }
 
+declare global {
+  interface Window {
+    RustFSPostHog?: {
+      capture: (event: AnalyticsEventName | '$pageview', path: string, params?: AnalyticsParams) => void
+      reset: () => void
+    }
+  }
+}
+
+export function capturePostHog(event: AnalyticsEventName | '$pageview', path: string, params?: AnalyticsParams) {
+  if (!window.RustFSPostHog || !parseConsent(getConsentSnapshot())?.analytics) return
+  // A missing URL can contain arbitrary private text. Never forward it.
+  const missing = document.title === 'Page Not Found | RustFS' || document.querySelector('meta[name="robots"][content*="noindex"]')
+  window.RustFSPostHog.capture(event, missing ? '/404' : path, params)
+}
+
 export function trackAnalyticsEvent(eventName: AnalyticsEventName, params: AnalyticsParams = {}) {
-  if (typeof window === "undefined" || typeof window.gtag !== "function" || !parseConsent(getConsentSnapshot())?.analytics) {
+  if (typeof window === "undefined" || !parseConsent(getConsentSnapshot())?.analytics) {
     return;
   }
 
-  window.gtag("event", eventName, params);
+  window.gtag?.("event", eventName, params);
+  if (window.RustFSPostHog) capturePostHog(eventName, window.location.pathname, params);
 }
 
 const INSTALL_METHODS = [

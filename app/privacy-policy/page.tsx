@@ -34,7 +34,7 @@ export default function PrivacyPolicyPage() {
             </p>
           </div>
           <p className="border border-border bg-card px-4 py-3 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            Effective July 30, 2026
+            Effective January 2, 2027
           </p>
         </div>
 
@@ -132,7 +132,7 @@ export default function PrivacyPolicyPage() {
                   <strong className="text-foreground">Server and Security Logs:</strong> Website hosting, delivery, and security systems may process basic technical data (for example, browser type, operating system, referring URL, IP address, and timestamps) for service delivery, security auditing, network performance, and anti-abuse enforcement.
                 </li>
                 <li>
-                  <strong className="text-foreground">Consent-Based Analytics:</strong> If you accept analytics technologies, Google Analytics may process visit, page usage, referring source, device, browser, IP address, and similar technical data to help us understand and improve website usage. Analytics is disabled until you consent, and advertising signals and ad personalization are disabled. Details are provided in our{' '}
+                  <strong className="text-foreground">Consent-Based Analytics:</strong> If you accept analytics technologies on a participating site, PostHog Cloud (US) may process random browser and session identifiers, page paths, referring sites and selected events such as downloads or successful form submissions. Shared first-party cookies allow us to link visits across sites where you opt in. We do not use PostHog to record sessions, capture form contents or track activity inside your self-hosted software. Google Analytics may process visit, page usage, referring source, device, browser, IP address, and similar technical data to help us understand and improve website usage. Analytics is disabled until you consent, and advertising signals and ad personalization are disabled. Details are provided in our{' '}
                   <a className="font-medium text-brand underline-offset-4 hover:underline" href="/cookie-policy/">
                     Cookie Policy
                   </a>
@@ -170,7 +170,7 @@ export default function PrivacyPolicyPage() {
                 <strong className="text-foreground">No Data Selling:</strong> We do <strong className="text-foreground">not</strong> sell, rent, trade, or monetize your personal information or usage statistics to third parties.
               </li>
               <li>
-                <strong className="text-foreground">Third-Party Service Providers:</strong> Website hosting, content delivery, security, form, and communications providers may process data on our behalf where needed to deliver their services. The contact form uses Web3Forms for submission delivery and hCaptcha for anti-abuse verification. Google Analytics processes website usage data only after analytics consent. We assess contractual, confidentiality, and data-protection safeguards as required by applicable law.
+                <strong className="text-foreground">Third-Party Service Providers:</strong> Website hosting, content delivery, security, form, and communications providers may process data on our behalf where needed to deliver their services. The contact form uses Web3Forms for submission delivery and hCaptcha for anti-abuse verification. Google Analytics and PostHog process website usage data only after analytics consent. We assess contractual, confidentiality, and data-protection safeguards as required by applicable law.
               </li>
               <li>
                 <strong className="text-foreground">Legal Requirements:</strong> We will only disclose information if required by a binding court order, subpoena, or legally enforceable government request.

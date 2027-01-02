@@ -31,7 +31,7 @@ export default function CookiePolicyPage() {
             </p>
           </div>
           <p className="border border-border bg-card px-4 py-3 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            Effective July 30, 2026
+            Effective January 2, 2027
           </p>
         </div>
 
@@ -39,7 +39,7 @@ export default function CookiePolicyPage() {
           <section className={sectionClassName}>
             <h2 className={headingClassName}>1. Scope</h2>
             <p className={`${paragraphClassName} mt-5`}>
-              This Cookie Policy explains how RustFS (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;) uses cookies and similar storage or access technologies on rustfs.com. It should be read together with our{' '}
+              This Cookie Policy explains how RustFS (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;) uses cookies and similar storage or access technologies on rustfs.com and its public subdomains. Each site asks for your choice separately. It should be read together with our{' '}
               <a className="font-medium text-brand underline-offset-4 hover:underline" href="/privacy-policy/">
                 Privacy Policy
               </a>
@@ -59,7 +59,7 @@ export default function CookiePolicyPage() {
               <div>
                 <h3 className={subheadingClassName}>Analytics Technologies</h3>
                 <p className={`${paragraphClassName} mt-3`}>
-                  With your permission, we use Google Analytics to understand visits, page usage, referring sources, device and browser characteristics, and website performance. Analytics is disabled until you actively accept it and can be disabled again at any time. Google advertising signals and ad personalization are disabled in our configuration.
+                  With your permission, we use Google Analytics and PostHog Cloud (US) to understand page visits, referring sites, and selected actions such as copying an installation command, clicking a download, or completing an inquiry. The providers offered vary by site. PostHog receives random browser and session IDs and can link visits across participating sites where you have opted in. We do not send form entries, copied text, query strings, or URL fragments to PostHog or enable session recording. Analytics is disabled until you actively accept it and can be disabled again at any time. Google advertising signals and ad personalization are disabled in our configuration.
                 </p>
               </div>
             </div>
@@ -81,7 +81,7 @@ export default function CookiePolicyPage() {
                 </thead>
                 <tbody className="text-muted-foreground">
                   <tr>
-                    <td className="border-b border-border px-4 py-3 font-mono text-xs text-foreground">rustfs-cookie-consent</td>
+                    <td className="border-b border-border px-4 py-3 font-mono text-xs text-foreground">rustfs-cookie-consent / rustfs-docs-analytics-v2 / rustfs-posthog-choice-v1</td>
                     <td className="border-b border-border px-4 py-3">RustFS</td>
                     <td className="border-b border-border px-4 py-3">Stores your analytics choice and the policy version in local storage.</td>
                     <td className="border-b border-border px-4 py-3">Necessary</td>
@@ -116,6 +116,13 @@ export default function CookiePolicyPage() {
                     <td className="border-b border-border px-4 py-3">Session or provider-defined security period</td>
                   </tr>
                   <tr>
+                    <td className="border-b border-border px-4 py-3 font-mono text-xs text-foreground">__Secure-rfs-ph / __Secure-rfs-ph-session</td>
+                    <td className="border-b border-border px-4 py-3">RustFS for PostHog</td>
+                    <td className="border-b border-border px-4 py-3">Random browser and session IDs in first-party cookies shared across rustfs.com subdomains. Each site checks its own permission before reporting events.</td>
+                    <td className="border-b border-border px-4 py-3">Analytics</td>
+                    <td className="border-b border-border px-4 py-3">180 days for the browser ID and 30 minutes of inactivity for the session ID</td>
+                  </tr>
+                  <tr>
                     <td className="border-b border-border px-4 py-3 font-mono text-xs text-foreground">_ga</td>
                     <td className="border-b border-border px-4 py-3">Google Analytics</td>
                     <td className="border-b border-border px-4 py-3">Distinguishes visitors for aggregate traffic and usage measurement.</td>
@@ -134,6 +141,8 @@ export default function CookiePolicyPage() {
             </div>
 
             <p className={`${paragraphClassName} mt-5`}>
+              For details on how PostHog handles data, see the{' '}
+              <a className="font-medium text-brand underline-offset-4 hover:underline" href="https://posthog.com/privacy">PostHog Privacy Policy</a>.
               Third-party technology names and durations can change when providers update their services. We periodically review this list. For more information about Google&apos;s processing, see{' '}
               <a
                 className="font-medium text-brand underline-offset-4 hover:underline"
@@ -159,7 +168,7 @@ export default function CookiePolicyPage() {
           <section className={sectionClassName}>
             <h2 className={headingClassName}>4. Your Choices</h2>
             <p className={`${paragraphClassName} mt-5`}>
-              You may reject analytics on your first visit, change your preference at any time, or use your browser controls to block or delete storage. Withdrawing analytics consent stops future loading of the analytics script and removes accessible Google Analytics cookies from this website. Third-party cookies that we cannot access may need to be removed through your browser settings.
+              You may reject analytics on your first visit, change your preference at any time, or use your browser controls to block or delete storage. Withdrawing consent stops reporting from this site and clears the shared PostHog identifiers and accessible analytics cookies. To stop reporting on other sites where you opted in, use their own cookie settings. Those sites can issue new identifiers if you keep analytics enabled there. Third-party cookies that we cannot access may need to be removed through your browser settings.
             </p>
             <CookieSettingsButton className="mt-6 inline-flex h-10 items-center justify-center border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" />
           </section>
