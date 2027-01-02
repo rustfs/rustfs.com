@@ -13,7 +13,7 @@ export type AnalyticsParams = Record<string, string>;
 
 export const CONSENT_STORAGE_KEY = 'rustfs-cookie-consent'
 export const CONSENT_VERSION = 1
-const CONSENT_LIFETIME_MS = 180 * 24 * 60 * 60 * 1000
+export const CONSENT_LIFETIME_MS = 180 * 24 * 60 * 60 * 1000
 
 export type ConsentRecord = {
   analytics: boolean
@@ -40,7 +40,8 @@ export function parseConsent(rawConsent: string | null | undefined): ConsentReco
       consent.version !== CONSENT_VERSION ||
       typeof consent.analytics !== 'boolean' ||
       !Number.isFinite(updatedAt) ||
-      Date.now() - updatedAt > CONSENT_LIFETIME_MS
+      updatedAt > Date.now() ||
+      Date.now() - updatedAt >= CONSENT_LIFETIME_MS
     ) {
       return null
     }
@@ -48,6 +49,19 @@ export function parseConsent(rawConsent: string | null | undefined): ConsentReco
     return consent as ConsentRecord
   } catch {
     return null
+  }
+}
+
+// Cross-origin referrers can include personal paths. Keep just the source
+// origin. Internal navigation needs the path, never the query or fragment.
+export function analyticsReferrer(referrer: string, origin: string): string {
+  if (!referrer) return "";
+  try {
+    const url = new URL(referrer);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    return url.origin === origin ? origin + url.pathname : url.origin;
+  } catch {
+    return "";
   }
 }
 

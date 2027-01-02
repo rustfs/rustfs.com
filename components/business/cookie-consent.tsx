@@ -1,7 +1,9 @@
 'use client'
 
 import {
+  CONSENT_LIFETIME_MS,
   CONSENT_STORAGE_KEY,
+  analyticsReferrer,
   CONSENT_VERSION,
   getConsentSnapshot,
   parseConsent,
@@ -83,7 +85,12 @@ function storeConsent(analytics: boolean) {
     version: CONSENT_VERSION,
   }
 
-  window.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(consent))
+  try {
+    window.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(consent))
+  } catch {
+    // Fail closed when storage is disabled or full. Discard an older opt-in.
+    try { window.localStorage.removeItem(CONSENT_STORAGE_KEY) } catch { /* Storage is unavailable. */ }
+  }
   window.dispatchEvent(new Event(CONSENT_EVENT))
 }
 
@@ -141,7 +148,7 @@ function GoogleAnalytics({ measurementId }: { measurementId: string }) {
       page_title: title,
       page_referrer: previousPathname.current
         ? `${window.location.origin}${previousPathname.current}`
-        : document.referrer.split(/[?#]/, 1)[0],
+        : analyticsReferrer(document.referrer, window.location.origin),
     }
 
     if (previousPathname.current === null) {
@@ -165,16 +172,16 @@ function GoogleAnalytics({ measurementId }: { measurementId: string }) {
         allow_ad_personalization_signals: false,
         allow_google_signals: false,
         anonymize_ip: true,
+        cookie_domain: 'none',
         send_page_view: false,
       })
-      // The shared web stream measures history changes. Supply just the
-      // initial view on consent, since config suppresses its page-load hit.
-      window.gtag('event', 'page_view', page)
     } else {
-      // Keep custom event context current without duplicating automatic views.
       window.gtag?.('set', page)
     }
 
+    // History measurement is disabled on this stream. Use sanitized context
+    // for the first consented view, client navigations and back/forward.
+    window.gtag?.('event', 'page_view', page)
     previousPathname.current = pathname
   }), [measurementId, pathname])
 
@@ -183,6 +190,7 @@ function GoogleAnalytics({ measurementId }: { measurementId: string }) {
       id="google-analytics-loader"
       src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}
       strategy="afterInteractive"
+      referrerPolicy="no-referrer"
       data-cookie-category="analytics"
     />
   )
@@ -195,6 +203,37 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
     getServerConsentSnapshot,
   )
   const consent = useMemo(() => parseConsent(rawConsent), [rawConsent])
+  // A tab may outlive its stored decision. Re-check on wake as well as on
+  // the deadline, using short intervals within the browser timeout limit.
+  useEffect(() => {
+    if (!consent) return
+    let timer: number
+    const check = () => {
+      window.clearTimeout(timer)
+      const current = parseConsent(getConsentSnapshot())
+      if (consent.analytics && !current?.analytics) {
+        disableAnalytics()
+        window.location.reload()
+        return
+      }
+      if (!current) {
+        try { window.localStorage.removeItem(CONSENT_STORAGE_KEY) } catch { /* Storage blocked. */ }
+        window.dispatchEvent(new Event(CONSENT_EVENT))
+        return
+      }
+      const remaining = Date.parse(current.updatedAt) + CONSENT_LIFETIME_MS - Date.now()
+      timer = window.setTimeout(check, Math.max(1, Math.min(remaining, 86_400_000)))
+    }
+    check()
+    window.addEventListener('pageshow', check)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('pageshow', check)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [consent])
+
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [draftAnalytics, setDraftAnalytics] = useState(false)
 

@@ -53,7 +53,7 @@ jobs:
 
       - name: Validate SEO and redirects
         run: |
-          node --test scripts/submit-indexnow.test.mjs scripts/generate-sitemap.test.mjs scripts/seo-metadata.test.mjs scripts/discovery.test.mjs scripts/generate-ai-artifacts.test.mjs lib/analytics.test.ts
+          node --test scripts/blog-redirect.test.mjs scripts/submit-indexnow.test.mjs scripts/generate-sitemap.test.mjs scripts/seo-metadata.test.mjs scripts/discovery.test.mjs scripts/generate-ai-artifacts.test.mjs lib/analytics.test.ts
           python3 scripts/check-site-links.py
           pnpm run test:site-worker
 

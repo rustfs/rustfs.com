@@ -283,6 +283,13 @@ async function decorateMarkdownResponse(
   return new Response(head ? null : body, { status: assetResponse.status, headers });
 }
 
+function preventBeaconInjection(headers: Headers) {
+  const policy = headers.get("Cache-Control") || "public, max-age=0, must-revalidate";
+  if (!/(?:^|,)\s*no-transform\s*(?:,|$)/i.test(policy)) {
+    headers.set("Cache-Control", policy + ", no-transform");
+  }
+}
+
 const worker = {
   async fetch(request: Request, env: SiteEnv): Promise<Response> {
     const url = new URL(request.url);
@@ -402,6 +409,7 @@ const worker = {
     if (contentType.includes("text/html") || isMachinePath(url.pathname)) {
       const headers = new Headers(response.headers);
       if (contentType.includes("text/html")) {
+        preventBeaconInjection(headers);
         headers.set("Vary", "Accept");
         if (response.ok) headers.set("Link", linkHeader);
         else headers.delete("Link");
