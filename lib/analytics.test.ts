@@ -33,7 +33,7 @@ test("does not throw when gtag is unavailable", () => {
 function mockTag(t: test.TestContext) {
   const events: unknown[][] = [];
   const record = (analytics: boolean, timestamp = Date.now()) =>
-    JSON.stringify({ analytics, version: 1, updatedAt: new Date(timestamp).toISOString() });
+    JSON.stringify({ analytics, version: 2, updatedAt: new Date(timestamp).toISOString() });
   let stored: string | null = record(true);
   const oldWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   Object.defineProperty(globalThis, "window", {
@@ -161,6 +161,12 @@ test("analytics excludes credentials, parameters and fragments from referrers", 
   for (const url of ["", "invalid", "about:blank", "file:///tmp/test"]) {
     assert.equal(analyticsReferrer(url, origin), "");
   }
+});
+
+test("a new provider requires fresh permission while preserving previous refusals", () => {
+  const old = (analytics: boolean) => JSON.stringify({ analytics, version: 1, updatedAt: new Date().toISOString() });
+  assert.equal(parseConsent(old(true)), null);
+  assert.equal(parseConsent(old(false))?.analytics, false);
 });
 
 test("rejects expired and future-dated decisions", t => {

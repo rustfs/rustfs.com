@@ -1,6 +1,8 @@
 'use client'
 
+import '@/lib/posthog.js'
 import {
+  capturePostHog,
   CONSENT_LIFETIME_MS,
   CONSENT_STORAGE_KEY,
   analyticsReferrer,
@@ -149,6 +151,7 @@ function clearGoogleAnalyticsCookies() {
 }
 
 function disableAnalytics() {
+  window.RustFSPostHog?.reset()
   window[`ga-disable-${GOOGLE_ANALYTICS_ID}`] = true
   window.gtag?.('consent', 'update', {
     ad_personalization: 'denied',
@@ -208,6 +211,7 @@ function GoogleAnalytics({ measurementId }: { measurementId: string }) {
     // History measurement is disabled on this stream. Use sanitized context
     // for the first consented view, client navigations and back/forward.
     window.gtag?.('event', 'page_view', page)
+    capturePostHog('$pageview', pathname)
     previousPathname.current = pathname
   }), [measurementId, pathname])
 
@@ -309,7 +313,7 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
                 Your privacy choices
               </h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                We use necessary storage for website preferences and, with your permission, analytics technologies to understand website usage. You can accept, reject, or manage non-essential technologies. Read our{' '}
+                With your permission, Google Analytics and PostHog (US) measure visits and selected actions. PostHog uses shared cookies to link visits across RustFS sites where you opt in. We do not record sessions. Read our{' '}
                 <Link href="/cookie-policy/" className="font-medium text-brand underline-offset-4 hover:underline">
                   Cookie Policy
                 </Link>
@@ -359,7 +363,7 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
               <span>
                 <span className="block text-sm font-semibold text-foreground">Analytics</span>
                 <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-                  Allows Google Analytics to measure visits and website usage. Advertising signals and ad personalization are disabled.
+                  Allow Google Analytics and PostHog (US) to measure visits and selected actions. PostHog cookies link participating RustFS sites where you opt in. Session recording and ad personalization are off.
                 </span>
               </span>
               <input
