@@ -508,3 +508,15 @@ test("negotiates Accept: text/markdown to sibling index.md with RFC 8288 Link an
   assert.equal(agentRedir.status, 301);
   assert.equal(agentRedir.headers.get("Location"), "https://rustfs.com/agent/?from=%2Fpricing%2F");
 });
+
+test("HTML keeps its caching policy and prevents injected analytics on pages and errors", async () => {
+  for (const status of [200, 404]) {
+    for (const policy of ["private, no-store", "public, max-age=0, no-transform"]) {
+      const env = assetsEnv(() => new Response("page", { status, headers: {
+        "Content-Type": "text/html", "Cache-Control": policy,
+      } }));
+      const response = await worker.fetch(new Request("https://rustfs.com/demo/"), env);
+      assert.equal(response.headers.get("Cache-Control"), policy.includes("no-transform") ? policy : policy + ", no-transform");
+    }
+  }
+});

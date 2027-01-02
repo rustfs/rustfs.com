@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ANALYTICS_EVENTS, isDemoHref, trackAnalyticsEvent, trackDownloadClick, trackInstallCommandCopy, withPageTitle } from "./analytics.ts";
+import { analyticsReferrer, CONSENT_LIFETIME_MS, parseConsent, ANALYTICS_EVENTS, isDemoHref, trackAnalyticsEvent, trackDownloadClick, trackInstallCommandCopy, withPageTitle } from "./analytics.ts";
 
 test("demo, download, and contact events stay distinct", () => {
   const names = Object.values(ANALYTICS_EVENTS);
@@ -151,4 +151,21 @@ test("page context waits for a non-empty title and drops cancelled navigations",
   notify?.();
   notify?.();
   assert.deepEqual(titles, ["Pricing", "Download"]);
+});
+
+test("analytics excludes credentials, parameters and fragments from referrers", () => {
+  const origin = "https://rustfs.com";
+  assert.equal(analyticsReferrer(origin + "/demo/?q=test#hash", origin), origin + "/demo/");
+  assert.equal(analyticsReferrer("https://user:pass@outside.example/personal?query=x#page", origin), "https://outside.example");
+  assert.equal(analyticsReferrer("https://rustfs.com.example/security?x=1", origin), "https://rustfs.com.example");
+  for (const url of ["", "invalid", "about:blank", "file:///tmp/test"]) {
+    assert.equal(analyticsReferrer(url, origin), "");
+  }
+});
+
+test("rejects expired and future-dated decisions", t => {
+  const { record } = mockTag(t);
+  assert.equal(parseConsent(record(true, Date.now() + 60_000)), null);
+  assert.equal(parseConsent(record(true, Date.now() - CONSENT_LIFETIME_MS)), null);
+  assert.equal(parseConsent(record(true))?.analytics, true);
 });
