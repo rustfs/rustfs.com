@@ -428,7 +428,7 @@ const handler = {
 const worker = {
   async fetch(request: Request, env: SiteEnv): Promise<Response> {
     const result = await handler.fetch(request, env);
-    if (!/^text\/html(?:;|$)/i.test(result.headers.get("Content-Type") || "")) return result;
+    if (!/^text\/html[ \t]*(?:;|$)/i.test(result.headers.get("Content-Type") || "")) return result;
     const headers = new Headers(result.headers);
     preventBeaconInjection(headers);
     return new Response(result.body, { status: result.status, statusText: result.statusText, headers });

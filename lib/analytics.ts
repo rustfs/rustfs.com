@@ -22,11 +22,33 @@ export type ConsentRecord = {
 }
 
 const WITHDRAWN_KEY = CONSENT_STORAGE_KEY + '-withdrawn'
+const DENIAL_COOKIE = '__Host-rustfs-analytics-off'
 let blockedInDocument = false
+
+function hasWithdrawal() {
+  if (blockedInDocument) return true
+  try {
+    if (window.sessionStorage?.getItem(WITHDRAWN_KEY)) return true
+  } catch { /* Session storage is optional. */ }
+  if (typeof document === 'undefined') return false
+  try {
+    return document.cookie.split(';').some(item => item.trim() === DENIAL_COOKIE + '=1')
+  } catch {
+    return true
+  }
+}
+
+function setDenialCookie(denied: boolean) {
+  if (typeof document === 'undefined') return
+  try {
+    const age = denied ? CONSENT_LIFETIME_MS / 1000 : 0
+    document.cookie = `${DENIAL_COOKIE}=1; Max-Age=${age}; Path=/; Secure; SameSite=Lax`
+  } catch { /* Keep the in-memory and session safeguards. */ }
+}
 
 export function getConsentSnapshot() {
   try {
-    if (blockedInDocument || window.sessionStorage?.getItem(WITHDRAWN_KEY)) return null
+    if (hasWithdrawal()) return null
     const record = window.localStorage.getItem(CONSENT_STORAGE_KEY)
     // Let the external store see expiry even if storage cannot be cleared.
     return parseConsent(record) ? record : null
@@ -59,17 +81,19 @@ export function persistConsent(analytics: boolean) {
   const value = JSON.stringify(consent)
   try {
     window.localStorage.setItem(CONSENT_STORAGE_KEY, value)
-    if (window.localStorage.getItem(CONSENT_STORAGE_KEY) === value) {
-      window.sessionStorage?.removeItem(WITHDRAWN_KEY)
+    const current = window.localStorage.getItem(CONSENT_STORAGE_KEY)
+    if (current === value) {
+      try { window.sessionStorage?.removeItem(WITHDRAWN_KEY) } catch { /* Optional. */ }
+      setDenialCookie(false)
       blockedInDocument = false
       if (getConsentSnapshot() === value) return true
     }
   } catch { /* A read-only store may still return a previous grant. */ }
 
-  // Never mistake an earlier grant for a successful write. Do not reload
-  // into stale permission if the browser refuses both writes and removal.
-  try { window.localStorage.removeItem(CONSENT_STORAGE_KEY) } catch { /* Read-only. */ }
+  // Do not delete another tab's decision after a concurrent write. A
+  // host-only denial also protects a new tab after storage recovers.
   blockConsentForVisit()
+  setDenialCookie(true)
   return false
 }
 

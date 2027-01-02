@@ -209,3 +209,38 @@ test("a readable stale grant cannot override a failed withdrawal or renewal", (t
     assert.equal(parseConsent(getConsentSnapshot())?.analytics, true);
   }
 });
+
+test("an inaccessible session store does not suppress a verified local decision", t => {
+  const { record } = mockTag(t);
+  let value = record(false);
+  Object.defineProperty(window, "sessionStorage", { get() { throw new DOMException("Disabled", "SecurityError"); } });
+  Object.assign(window, {
+    localStorage: {
+      getItem: () => value,
+      setItem: (_key: string, next: string) => { value = next; },
+    },
+  });
+  for (const allowed of [true, false]) {
+    assert.equal(persistConsent(allowed), true);
+    assert.equal(parseConsent(getConsentSnapshot())?.analytics, allowed);
+  }
+});
+
+test("a failed verification preserves a concurrent decision", t => {
+  const { record } = mockTag(t);
+  const other = record(false, Date.now() - 2);
+  let value: string | null = other;
+  let race = true;
+  Object.assign(window, {
+    localStorage: {
+      getItem: () => value,
+      setItem: (_key: string, next: string) => { value = race ? other : next; },
+      removeItem: () => { value = null; },
+    },
+  });
+  assert.equal(persistConsent(true), false);
+  assert.equal(value, other);
+  assert.equal(getConsentSnapshot(), null);
+  race = false;
+  assert.equal(persistConsent(false), true);
+});

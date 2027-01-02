@@ -65,17 +65,28 @@ function withdrawalChannel() {
   }
 }
 
+let activeChannel: BroadcastChannel | null = null
+
+function getBrowserConsent() {
+  const raw = getConsentSnapshot()
+  // A read-only tab needs a working path to receive a withdrawal.
+  if (!activeChannel && parseConsent(raw)?.analytics) return null
+  return raw
+}
+
 function subscribeToConsent(onStoreChange: () => void) {
   checkSavedConsent()
   const handleStorage = (event: StorageEvent) => {
     if (event.key !== CONSENT_STORAGE_KEY && event.key !== null) return
-    if (window.gtag && !parseConsent(getConsentSnapshot())?.analytics) {
+    checkSavedConsent()
+    if (window.gtag && !parseConsent(getBrowserConsent())?.analytics) {
       disableAnalytics()
     }
     onStoreChange()
   }
 
   const channel = withdrawalChannel()
+  activeChannel = channel
   if (channel) {
     channel.onmessage = (event) => {
       if (event.data !== 'withdraw') return
@@ -89,6 +100,7 @@ function subscribeToConsent(onStoreChange: () => void) {
 
   return () => {
     channel?.close()
+    activeChannel = null
     window.removeEventListener('storage', handleStorage)
     window.removeEventListener(CONSENT_EVENT, onStoreChange)
   }
@@ -213,13 +225,16 @@ function GoogleAnalytics({ measurementId }: { measurementId: string }) {
 export function CookieConsentProvider({ children }: { children: React.ReactNode }) {
   const rawConsent = useSyncExternalStore(
     subscribeToConsent,
-    getConsentSnapshot,
+    getBrowserConsent,
     getServerConsentSnapshot,
   )
   const consent = useMemo(() => parseConsent(rawConsent), [rawConsent])
   // A tab may outlive its stored decision. Re-check on wake as well as on
   // the deadline, using short intervals within the browser timeout limit.
   useEffect(() => {
+    if (!consent?.analytics && window.gtag && !window[`ga-disable-${GOOGLE_ANALYTICS_ID}`]) {
+      disableAnalytics()
+    }
     if (!consent) return
     let timer: number
     const check = () => {
@@ -254,12 +269,10 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
   const saveConsent = useCallback((analytics: boolean) => {
     const shouldReload = consent?.analytics === true && !analytics
 
-    const saved = persistConsent(analytics)
+    const saved = (!analytics || activeChannel !== null) && persistConsent(analytics)
     if (!analytics || !saved) disableAnalytics()
     if (!saved) {
-      const channel = withdrawalChannel()
-      channel?.postMessage('withdraw')
-      channel?.close()
+      try { activeChannel?.postMessage('withdraw') } catch { /* The page may be closing. */ }
     }
     window.dispatchEvent(new Event(CONSENT_EVENT))
     setDismissedForVisit(!saved)

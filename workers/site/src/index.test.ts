@@ -523,7 +523,7 @@ test("HTML keeps its caching policy and prevents injected analytics on pages and
 
 test("explicit and fallback HTML errors prevent beacon injection for GET and HEAD", async () => {
   const env = assetsEnv(() => new Response("Missing", {
-    status: 404, headers: { "Content-Type": "text/html; charset=utf-8" },
+    status: 404, headers: { "Content-Type": "text/html ; charset=utf-8" },
   }));
   for (const path of ["/404/", "/_not-found/", "/missing/index.md"]) {
     for (const method of ["GET", "HEAD"]) {
