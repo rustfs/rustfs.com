@@ -1,0 +1,15 @@
+name = "rustfs-demo-pageview"
+main = "index.mjs"
+compatibility_date = "2026-06-01"
+workers_dev = false
+preview_urls = false
+
+# Keep these exact. A wildcard would also intercept API traffic and deep links.
+routes = [
+  { pattern = "https://play.rustfs.com/rustfs/console/", zone_name = "rustfs.com" },
+  { pattern = "https://play.rustfs.com/rustfs/console/__rustfs-public-visit.v1.js", zone_name = "rustfs.com" },
+  { pattern = "https://play.rustfs.com/rustfs/console/__rustfs-public-visit.v1.css", zone_name = "rustfs.com" },
+  { pattern = "https://demo.rustfs.com/rustfs/console/", zone_name = "rustfs.com" },
+  { pattern = "https://demo.rustfs.com/rustfs/console/__rustfs-public-visit.v1.js", zone_name = "rustfs.com" },
+  { pattern = "https://demo.rustfs.com/rustfs/console/__rustfs-public-visit.v1.css", zone_name = "rustfs.com" },
+]
