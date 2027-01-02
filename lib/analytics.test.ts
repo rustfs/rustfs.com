@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { analyticsReferrer, CONSENT_LIFETIME_MS, parseConsent, ANALYTICS_EVENTS, isDemoHref, trackAnalyticsEvent, trackDownloadClick, trackInstallCommandCopy, withPageTitle } from "./analytics.ts";
+import { checkSavedConsent, getConsentSnapshot, persistConsent, analyticsReferrer, CONSENT_LIFETIME_MS, parseConsent, ANALYTICS_EVENTS, isDemoHref, trackAnalyticsEvent, trackDownloadClick, trackInstallCommandCopy, withPageTitle } from "./analytics.ts";
 
 test("demo, download, and contact events stay distinct", () => {
   const names = Object.values(ANALYTICS_EVENTS);
@@ -168,4 +168,44 @@ test("rejects expired and future-dated decisions", t => {
   assert.equal(parseConsent(record(true, Date.now() + 60_000)), null);
   assert.equal(parseConsent(record(true, Date.now() - CONSENT_LIFETIME_MS)), null);
   assert.equal(parseConsent(record(true))?.analytics, true);
+});
+
+test("a readable stale grant cannot override a failed withdrawal or renewal", (t) => {
+  const { events, record } = mockTag(t);
+  let current = record(true);
+  const denied = new Map<string, string>();
+  let readOnly = true;
+  const write = (value: string) => {
+    if (readOnly) throw new DOMException("Read only", "SecurityError");
+    current = value;
+  };
+  Object.assign(window, {
+    localStorage: {
+      getItem: () => current,
+      setItem: (_: string, value: string) => write(value),
+      removeItem: () => write(""),
+    },
+    sessionStorage: {
+      getItem: (key: string) => denied.get(key),
+      setItem: (key: string, value: string) => denied.set(key, value),
+      removeItem: (key: string) => denied.delete(key),
+    },
+  });
+  checkSavedConsent();
+  assert.equal(getConsentSnapshot(), null);
+  readOnly = false;
+  assert.ok(persistConsent(true));
+  for (const choice of [false, true]) {
+    readOnly = true;
+    assert.ok(getConsentSnapshot());
+    assert.equal(persistConsent(choice), false);
+    assert.equal(getConsentSnapshot(), null);
+    assert.equal(denied.size, 1);
+    trackDownloadClick("/download/", "Download", "header");
+    assert.deepEqual(events, []);
+    readOnly = false;
+    assert.ok(persistConsent(true));
+    assert.equal(denied.size, 0);
+    assert.equal(parseConsent(getConsentSnapshot())?.analytics, true);
+  }
 });

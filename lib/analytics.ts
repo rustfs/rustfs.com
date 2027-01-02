@@ -21,12 +21,61 @@ export type ConsentRecord = {
   version: typeof CONSENT_VERSION
 }
 
+const WITHDRAWN_KEY = CONSENT_STORAGE_KEY + '-withdrawn'
+let blockedInDocument = false
+
 export function getConsentSnapshot() {
   try {
-    return window.localStorage.getItem(CONSENT_STORAGE_KEY)
+    if (blockedInDocument || window.sessionStorage?.getItem(WITHDRAWN_KEY)) return null
+    const record = window.localStorage.getItem(CONSENT_STORAGE_KEY)
+    // Let the external store see expiry even if storage cannot be cleared.
+    return parseConsent(record) ? record : null
   } catch {
     return null
   }
+}
+
+// Before restoring an existing grant, make sure it can still be withdrawn.
+// Use a separate key so a concurrent change to the real record is never lost.
+export function checkSavedConsent() {
+  if (!parseConsent(getConsentSnapshot())?.analytics) return
+  // Tabs opened together must not remove each other's temporary entries.
+  const key = CONSENT_STORAGE_KEY + '-check-' + Math.random().toString(36).slice(2)
+  try {
+    window.localStorage.setItem(key, '1')
+    const written = window.localStorage.getItem(key) === '1'
+    window.localStorage.removeItem(key)
+    if (written && window.localStorage.getItem(key) === null) return
+  } catch { /* The browser only permits reads. */ }
+  blockConsentForVisit()
+}
+
+export function persistConsent(analytics: boolean) {
+  const consent: ConsentRecord = {
+    analytics,
+    updatedAt: new Date().toISOString(),
+    version: CONSENT_VERSION,
+  }
+  const value = JSON.stringify(consent)
+  try {
+    window.localStorage.setItem(CONSENT_STORAGE_KEY, value)
+    if (window.localStorage.getItem(CONSENT_STORAGE_KEY) === value) {
+      window.sessionStorage?.removeItem(WITHDRAWN_KEY)
+      blockedInDocument = false
+      if (getConsentSnapshot() === value) return true
+    }
+  } catch { /* A read-only store may still return a previous grant. */ }
+
+  // Never mistake an earlier grant for a successful write. Do not reload
+  // into stale permission if the browser refuses both writes and removal.
+  try { window.localStorage.removeItem(CONSENT_STORAGE_KEY) } catch { /* Read-only. */ }
+  blockConsentForVisit()
+  return false
+}
+
+export function blockConsentForVisit() {
+  blockedInDocument = true
+  try { window.sessionStorage?.setItem(WITHDRAWN_KEY, '1') } catch { /* Remain off in memory. */ }
 }
 
 export function parseConsent(rawConsent: string | null | undefined): ConsentRecord | null {

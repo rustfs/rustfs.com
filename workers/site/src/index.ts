@@ -290,7 +290,7 @@ function preventBeaconInjection(headers: Headers) {
   }
 }
 
-const worker = {
+const handler = {
   async fetch(request: Request, env: SiteEnv): Promise<Response> {
     const url = new URL(request.url);
     if (!sitePath(url.pathname, url.origin)) {
@@ -409,7 +409,6 @@ const worker = {
     if (contentType.includes("text/html") || isMachinePath(url.pathname)) {
       const headers = new Headers(response.headers);
       if (contentType.includes("text/html")) {
-        preventBeaconInjection(headers);
         headers.set("Vary", "Accept");
         if (response.ok) headers.set("Link", linkHeader);
         else headers.delete("Link");
@@ -422,6 +421,17 @@ const worker = {
     }
 
     return response;
+  },
+};
+
+// Asset fallbacks can also return HTML for a missing Markdown URL or 404.
+const worker = {
+  async fetch(request: Request, env: SiteEnv): Promise<Response> {
+    const result = await handler.fetch(request, env);
+    if (!/^text\/html(?:;|$)/i.test(result.headers.get("Content-Type") || "")) return result;
+    const headers = new Headers(result.headers);
+    preventBeaconInjection(headers);
+    return new Response(result.body, { status: result.status, statusText: result.statusText, headers });
   },
 };
 
