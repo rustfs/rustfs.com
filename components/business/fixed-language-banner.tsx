@@ -1,17 +1,20 @@
 'use client'
 
 import { SITE_CONFIG } from '@/app.config'
+import {
+  LANGUAGE_DISMISSAL_KEY,
+  rememberLanguageDismissal,
+  shouldOfferChineseSite,
+} from '@/lib/language-preference'
 import { X } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
-
-const STORAGE_KEY = 'rustfs-language-banner-dismissed'
 
 function subscribeLanguagePreference(onStoreChange: () => void) {
   if (typeof window === 'undefined') return () => {}
 
   const timer = window.setTimeout(onStoreChange, 0)
   const handleStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY) onStoreChange()
+    if (event.key === LANGUAGE_DISMISSAL_KEY) onStoreChange()
   }
 
   window.addEventListener('storage', handleStorage)
@@ -25,10 +28,7 @@ function subscribeLanguagePreference(onStoreChange: () => void) {
 function getLanguagePreferenceSnapshot() {
   if (typeof window === 'undefined') return false
 
-  const isDismissed = localStorage.getItem(STORAGE_KEY) === 'true'
-  const isChinese = navigator.language.toLowerCase().startsWith('zh')
-
-  return isChinese && !isDismissed
+  return shouldOfferChineseSite(navigator.language)
 }
 
 export default function FixedLanguageBanner() {
@@ -41,7 +41,7 @@ export default function FixedLanguageBanner() {
 
   const handleDismiss = () => {
     setIsDismissed(true)
-    localStorage.setItem(STORAGE_KEY, 'true')
+    rememberLanguageDismissal()
   }
 
   const handleGoToChinese = () => {

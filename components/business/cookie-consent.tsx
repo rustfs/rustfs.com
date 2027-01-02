@@ -92,10 +92,18 @@ function storeConsent(analytics: boolean) {
     try { window.localStorage.removeItem(CONSENT_STORAGE_KEY) } catch { /* Storage is unavailable. */ }
   }
   window.dispatchEvent(new Event(CONSENT_EVENT))
+  return parseConsent(getConsentSnapshot())?.analytics === analytics
 }
 
 function clearGoogleAnalyticsCookies() {
-  const cookieNames = document.cookie
+  let cookies: string
+  try {
+    cookies = document.cookie
+  } catch {
+    // Browsers can block cookie access along with local storage.
+    return
+  }
+  const cookieNames = cookies
     .split(';')
     .map((cookie) => cookie.split('=')[0]?.trim())
     .filter((name): name is string => Boolean(name))
@@ -118,7 +126,9 @@ function clearGoogleAnalyticsCookies() {
       if (domain === null) continue
 
       const domainAttribute = domain ? `; Domain=${domain}` : ''
-      document.cookie = `${cookieName}=; Max-Age=0; Path=/; SameSite=Lax${domainAttribute}`
+      try {
+        document.cookie = `${cookieName}=; Max-Age=0; Path=/; SameSite=Lax${domainAttribute}`
+      } catch { /* Cookies are blocked. */ }
     }
   }
 }
@@ -234,6 +244,7 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
     }
   }, [consent])
 
+  const [dismissedForVisit, setDismissedForVisit] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [draftAnalytics, setDraftAnalytics] = useState(false)
 
@@ -246,7 +257,9 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
     const shouldReload = consent?.analytics === true && !analytics
 
     if (!analytics) disableAnalytics()
-    storeConsent(analytics)
+    // Keep analytics disabled when the browser cannot save a choice.
+    // Dismiss the prompt for this visit without simulating a stored grant.
+    setDismissedForVisit(!storeConsent(analytics))
     setSettingsOpen(false)
 
     if (shouldReload) window.location.reload()
@@ -268,7 +281,7 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
         <GoogleAnalytics measurementId={GOOGLE_ANALYTICS_ID} />
       ) : null}
 
-      {isClientReady && !consent && !settingsOpen ? (
+      {isClientReady && !consent && !dismissedForVisit && !settingsOpen ? (
         <section
           aria-labelledby="cookie-consent-title"
           className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-background/95 shadow-[0_-12px_40px_rgba(0,0,0,0.12)] backdrop-blur"
