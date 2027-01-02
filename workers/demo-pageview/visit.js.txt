@@ -1,0 +1,147 @@
+// Only the public demo entry document. No SDK, routing, referrer, or console data.
+(function () {
+  'use strict';
+  // The Worker marks only the original public document. The SPA may already
+  // have changed its URL when consent arrives. Never inspect the active route.
+  if (window.top !== window || !document.currentScript?.hasAttribute('data-rustfs-public-entry')) return;
+  const origin = location.origin;
+  if (origin !== 'https://play.rustfs.com' && origin !== 'https://demo.rustfs.com') return;
+  if (document.getElementById('rfs-ph-choice')) return;
+  const entry = origin + '/rustfs/console/';
+  let sent = false;
+  const visitor = '__Secure-rfs-ph';
+  const session = '__Secure-rfs-ph-session';
+  function write(name, id, seconds) {
+    document.cookie = name + '=' + id + '; Max-Age=' + seconds + '; Domain=rustfs.com; Path=/; Secure; SameSite=Lax';
+  }
+  function readCookie(name) {
+    const id = document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith(name + '='))?.slice(name.length + 1);
+    return id && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) ? id : '';
+  }
+  function reset() {
+    try {
+      write(visitor, '', 0);
+      write(session, '', 0);
+    } catch { /* Blocked cookies never enable collection. */ }
+  }
+
+  function page() {
+    if (sent || document.visibilityState !== 'visible') return;
+    sent = true;
+    try {
+      let id = readCookie(visitor);
+      if (!id) {
+        id = window.crypto.randomUUID();
+        write(visitor, id, 180 * 86400);
+        if (readCookie(visitor) !== id) return;
+      }
+      const sid = readCookie(session) || window.crypto.randomUUID();
+      write(session, sid, 1800);
+      if (readCookie(session) !== sid) return;
+
+      const properties = {
+        $process_person_profile: false,
+        $session_id: sid,
+        $host: new URL(origin).hostname,
+        $current_url: entry,
+        $pathname: '/rustfs/console/',
+        $lib: 'rustfs-web',
+        $lib_version: '1',
+      };
+      // Public ingestion token, never a personal API key. Keep requests
+      // independent of navigation and never send HTTP cookies or referrers.
+      void fetch('https://us.i.posthog.com/i/v0/e/', {
+        method: 'POST', keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          api_key: 'phc_n7tkEzFGmYYewweqVJeFuEPAbnvABFFpqyRP2revNwAk',
+          event: '$pageview', distinct_id: id, properties,
+        }),
+      }).catch(() => {});
+    } catch { /* Analytics must never interrupt a visit or a download. */ }
+  }
+
+  const key = 'rustfs-posthog-choice-v1';
+  const denial = '__Host-rustfs-analytics-off';
+  const lifetime = 180 * 86400;
+  const copy = ['Allow PostHog (US) to count this demo page visit using cookies shared across RustFS sites? No console actions or session recordings.', 'Cookie policy', 'Reject', 'Allow analytics', 'Cookie settings'];
+  let blocked = false;
+  let timeout;
+  function readChoice() {
+    try {
+      if (blocked || document.cookie.split(';').some(c => c.trim() === denial + '=1')) return null;
+      const saved = JSON.parse(localStorage.getItem(key));
+      const age = Date.now() - saved?.time;
+      if (typeof saved?.allow !== 'boolean' || !Number.isSafeInteger(saved.time) || !(age >= 0 && age < lifetime * 1000)) return null;
+      if (saved.allow) {
+        const probe = key + '-test';
+        localStorage.setItem(probe, '1');
+        if (localStorage.getItem(probe) !== '1') return null;
+        localStorage.removeItem(probe);
+      }
+      return saved;
+    } catch { return null; }
+  }
+  function element(type, text) {
+    const el = document.createElement(type);
+    if (text) el.textContent = text;
+    return el;
+  }
+  const banner = element('section');
+  banner.id = 'rfs-ph-choice';
+  banner.setAttribute('aria-label', copy[4]);
+  const info = element('p', copy[0] + ' ');
+  const link = element('a', copy[1]);
+  link.referrerPolicy = 'no-referrer';
+  link.href = 'https://rustfs.com/cookie-policy/';
+  info.append(link);
+  const settings = element('button', copy[4]);
+  settings.id = 'rfs-ph-settings';
+  const reject = element('button', copy[2]);
+  const accept = element('button', copy[3]);
+  for (const button of [settings, reject, accept]) button.type = 'button';
+  banner.append(info, reject, accept);
+  function display(open) {
+    banner.hidden = !open;
+    settings.hidden = open;
+  }
+  function refresh() {
+    clearTimeout(timeout);
+    const choice = readChoice();
+    if (choice?.allow) page();
+    else if (sent) reset();
+    display(!choice);
+    if (choice) timeout = setTimeout(refresh, Math.max(1, Math.min(2147483647, choice.time + lifetime * 1000 - Date.now())));
+  }
+  function save(allow) {
+    blocked = true;
+    if (!allow) reset();
+    try {
+      const raw = JSON.stringify({ allow, time: Date.now() });
+      localStorage.setItem(key, raw);
+      if (localStorage.getItem(key) === raw) {
+        document.cookie = denial + '=; Max-Age=0; Secure; Path=/; SameSite=Lax';
+        blocked = false;
+      }
+    } catch { /* Fail closed if the choice cannot be stored. */ }
+    if (blocked && !allow) {
+      try { document.cookie = denial + '=1; Max-Age=' + lifetime + '; Secure; Path=/; SameSite=Lax'; } catch { /* Stay blocked. */ }
+      try { localStorage.removeItem(key); } catch { /* Stay blocked. */ }
+    }
+    refresh();
+    display(false);
+    settings.focus({ preventScroll: true });
+  }
+  reject.addEventListener('click', () => save(false));
+  accept.addEventListener('click', () => save(true));
+  settings.addEventListener('click', () => { display(true); reject.focus({ preventScroll: true }); });
+  window.addEventListener('storage', e => { if (!e.key || e.key === key) refresh(); });
+  window.addEventListener('pageshow', refresh);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && banner.hidden) refresh(); });
+  function mount() {
+    document.body.append(banner, settings);
+    refresh();
+  }
+  if (document.body) mount();
+  else document.addEventListener('DOMContentLoaded', mount, {once: true});
+})();
