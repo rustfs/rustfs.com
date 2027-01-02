@@ -85,7 +85,14 @@ export default function CookiePolicyPage() {
                     <td className="border-b border-border px-4 py-3">RustFS</td>
                     <td className="border-b border-border px-4 py-3">Stores your analytics choice and the policy version in local storage.</td>
                     <td className="border-b border-border px-4 py-3">Necessary</td>
-                    <td className="border-b border-border px-4 py-3">Expires after 6 months</td>
+                    <td className="border-b border-border px-4 py-3">Expires after 180 days</td>
+                  </tr>
+                  <tr>
+                    <td className="border-b border-border px-4 py-3 font-mono text-xs text-foreground">__Host-rustfs-analytics-off / rustfs-cookie-consent-withdrawn</td>
+                    <td className="border-b border-border px-4 py-3">RustFS</td>
+                    <td className="border-b border-border px-4 py-3">Keeps analytics off if a choice cannot be saved. The fallback cookie applies only to this host. The session flag applies to this tab.</td>
+                    <td className="border-b border-border px-4 py-3">Necessary</td>
+                    <td className="border-b border-border px-4 py-3">Up to 180 days for the cookie and until the tab closes for the session flag. A new saved choice clears both in this tab.</td>
                   </tr>
                   <tr>
                     <td className="border-b border-border px-4 py-3 font-mono text-xs text-foreground">theme</td>

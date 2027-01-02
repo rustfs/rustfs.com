@@ -4,11 +4,12 @@ import {
   CONSENT_LIFETIME_MS,
   CONSENT_STORAGE_KEY,
   analyticsReferrer,
-  CONSENT_VERSION,
+  persistConsent,
+  blockConsentForVisit,
+  checkSavedConsent,
   getConsentSnapshot,
   parseConsent,
   withPageTitle,
-  type ConsentRecord,
 } from '@/lib/analytics'
 import { Button } from '@/components/ui/button'
 import {
@@ -54,21 +55,52 @@ type CookieConsentContextValue = {
 
 const CookieConsentContext = createContext<CookieConsentContextValue | null>(null)
 
+// Read-only storage cannot deliver a storage event. This same-origin
+// fallback only carries withdrawal, never permission to start tracking.
+function withdrawalChannel() {
+  try {
+    return new BroadcastChannel(CONSENT_EVENT)
+  } catch {
+    return null
+  }
+}
+
+let activeChannel: BroadcastChannel | null = null
+
+function getBrowserConsent() {
+  const raw = getConsentSnapshot()
+  // A read-only tab needs a working path to receive a withdrawal.
+  if (!activeChannel && parseConsent(raw)?.analytics) return null
+  return raw
+}
+
 function subscribeToConsent(onStoreChange: () => void) {
+  checkSavedConsent()
   const handleStorage = (event: StorageEvent) => {
     if (event.key !== CONSENT_STORAGE_KEY && event.key !== null) return
-    if (window.gtag && !parseConsent(getConsentSnapshot())?.analytics) {
+    checkSavedConsent()
+    if (window.gtag && !parseConsent(getBrowserConsent())?.analytics) {
       disableAnalytics()
-      window.location.reload()
-      return
     }
     onStoreChange()
   }
 
+  const channel = withdrawalChannel()
+  activeChannel = channel
+  if (channel) {
+    channel.onmessage = (event) => {
+      if (event.data !== 'withdraw') return
+      blockConsentForVisit()
+      if (window.gtag) disableAnalytics()
+      onStoreChange()
+    }
+  }
   window.addEventListener('storage', handleStorage)
   window.addEventListener(CONSENT_EVENT, onStoreChange)
 
   return () => {
+    channel?.close()
+    activeChannel = null
     window.removeEventListener('storage', handleStorage)
     window.removeEventListener(CONSENT_EVENT, onStoreChange)
   }
@@ -76,23 +108,6 @@ function subscribeToConsent(onStoreChange: () => void) {
 
 function getServerConsentSnapshot() {
   return undefined
-}
-
-function storeConsent(analytics: boolean) {
-  const consent: ConsentRecord = {
-    analytics,
-    updatedAt: new Date().toISOString(),
-    version: CONSENT_VERSION,
-  }
-
-  try {
-    window.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(consent))
-  } catch {
-    // Fail closed when storage is disabled or full. Discard an older opt-in.
-    try { window.localStorage.removeItem(CONSENT_STORAGE_KEY) } catch { /* Storage is unavailable. */ }
-  }
-  window.dispatchEvent(new Event(CONSENT_EVENT))
-  return parseConsent(getConsentSnapshot())?.analytics === analytics
 }
 
 function clearGoogleAnalyticsCookies() {
@@ -162,6 +177,7 @@ function GoogleAnalytics({ measurementId }: { measurementId: string }) {
     }
 
     if (previousPathname.current === null) {
+      const resume = Boolean(window.gtag && window[`ga-disable-${measurementId}`])
       window[`ga-disable-${measurementId}`] = false
       window.dataLayer ||= []
       window.gtag ||= function () {
@@ -169,16 +185,16 @@ function GoogleAnalytics({ measurementId }: { measurementId: string }) {
         // eslint-disable-next-line prefer-rest-params
         window.dataLayer.push(arguments)
       }
-      window.gtag('consent', 'default', {
+      window.gtag('consent', resume ? 'update' : 'default', {
         ad_personalization: 'denied',
         ad_storage: 'denied',
         ad_user_data: 'denied',
         analytics_storage: 'granted',
       })
-      window.gtag('js', new Date())
+      if (!resume) window.gtag('js', new Date())
       // Keep page context at global scope so the next route can replace it.
       window.gtag('set', page)
-      window.gtag('config', measurementId, {
+      if (!resume) window.gtag('config', measurementId, {
         allow_ad_personalization_signals: false,
         allow_google_signals: false,
         anonymize_ip: true,
@@ -209,28 +225,25 @@ function GoogleAnalytics({ measurementId }: { measurementId: string }) {
 export function CookieConsentProvider({ children }: { children: React.ReactNode }) {
   const rawConsent = useSyncExternalStore(
     subscribeToConsent,
-    getConsentSnapshot,
+    getBrowserConsent,
     getServerConsentSnapshot,
   )
   const consent = useMemo(() => parseConsent(rawConsent), [rawConsent])
   // A tab may outlive its stored decision. Re-check on wake as well as on
   // the deadline, using short intervals within the browser timeout limit.
   useEffect(() => {
+    if (!consent?.analytics && window.gtag && !window[`ga-disable-${GOOGLE_ANALYTICS_ID}`]) {
+      disableAnalytics()
+    }
     if (!consent) return
     let timer: number
     const check = () => {
       window.clearTimeout(timer)
       const current = parseConsent(getConsentSnapshot())
-      if (consent.analytics && !current?.analytics) {
-        disableAnalytics()
-        window.location.reload()
-        return
-      }
-      if (!current) {
-        try { window.localStorage.removeItem(CONSENT_STORAGE_KEY) } catch { /* Storage blocked. */ }
-        window.dispatchEvent(new Event(CONSENT_EVENT))
-        return
-      }
+      if (consent.analytics && !current?.analytics) disableAnalytics()
+      // Do not reload an active form or console when a decision expires.
+      window.dispatchEvent(new Event(CONSENT_EVENT))
+      if (!current) return
       const remaining = Date.parse(current.updatedAt) + CONSENT_LIFETIME_MS - Date.now()
       timer = window.setTimeout(check, Math.max(1, Math.min(remaining, 86_400_000)))
     }
@@ -256,13 +269,16 @@ export function CookieConsentProvider({ children }: { children: React.ReactNode 
   const saveConsent = useCallback((analytics: boolean) => {
     const shouldReload = consent?.analytics === true && !analytics
 
-    if (!analytics) disableAnalytics()
-    // Keep analytics disabled when the browser cannot save a choice.
-    // Dismiss the prompt for this visit without simulating a stored grant.
-    setDismissedForVisit(!storeConsent(analytics))
+    const saved = (!analytics || activeChannel !== null) && persistConsent(analytics)
+    if (!analytics || !saved) disableAnalytics()
+    if (!saved) {
+      try { activeChannel?.postMessage('withdraw') } catch { /* The page may be closing. */ }
+    }
+    window.dispatchEvent(new Event(CONSENT_EVENT))
+    setDismissedForVisit(!saved)
     setSettingsOpen(false)
 
-    if (shouldReload) window.location.reload()
+    if (shouldReload && saved) window.location.reload()
   }, [consent])
 
   const contextValue = useMemo<CookieConsentContextValue>(() => ({
